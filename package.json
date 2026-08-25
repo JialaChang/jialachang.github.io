@@ -1,0 +1,13 @@
+{
+  "name": "jialachang-github-io",
+  "private": true,
+  "version": "1.0.0",
+  "description": "個人作品集網站，以純 HTML / CSS / JS 建構",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

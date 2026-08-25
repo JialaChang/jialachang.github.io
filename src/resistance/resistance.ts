@@ -588,7 +588,7 @@ class MapView {
 
   /** 取得省會座標（院轄市以本身位置為準） */
   private capitalPoint(id: ProvinceId): { x: number; y: number; name?: string } {
-    const c = CAPITALS[id];
+    const c = CAPITALS[id as Exclude<ProvinceId, MunicipalityId>];
     if (c) return { x: c.x, y: c.y, name: c.name };
     const p = this.game.get(id);
     return { x: p.cx, y: p.cy };
