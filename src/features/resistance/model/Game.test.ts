@@ -1,7 +1,26 @@
 import { describe, expect, it } from 'vitest';
+import { ADJACENCY, MAP_DATA } from '../data/mapData';
+import { DORMANT_MUNICIPALITY } from '../data/scenario';
 import { Game } from './Game';
+import type { ProvinceId } from './types';
 
 describe('Game', () => {
+  it('keeps every adjacency mutual', () => {
+    for (const { id } of MAP_DATA.shapes) {
+      for (const neighbor of ADJACENCY[id]) {
+        expect(ADJACENCY[neighbor], `${neighbor} -> ${id}`).toContain(id);
+      }
+    }
+  });
+
+  it('leaves dormant municipalities out of play', () => {
+    const game = new Game();
+
+    for (const id of Object.keys(DORMANT_MUNICIPALITY) as ProvinceId[]) {
+      expect(game.provinces.has(id)).toBe(false);
+    }
+  });
+
   it('merges troops moved between own provinces', () => {
     const game = new Game();
     const [event] = game.execAction('hebei', 'beiping', 5);

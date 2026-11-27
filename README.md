@@ -83,4 +83,6 @@ npm run dev
 
 ## 授權與來源
 
-抗戰頁的省界改繪自 Wikimedia Commons《空白中華民國全圖.svg》（CC BY-SA 4.0）：逐省提取向量路徑後處理，將東北九省合併回 1930 年代三省、院轄市與海南併回所屬省份、修正原檔察哈爾誤標問題並簡化座標。該作品同樣以 CC BY-SA 4.0 釋出。
+抗戰頁地圖改繪自 [《空白中華民國全圖》](https://commons.wikimedia.org/wiki/File:%E7%A9%BA%E7%99%BD%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E5%85%A8%E5%9C%96.svg)（Lilauid，CC BY-SA 4.0）：東北九省併回三省、海南併入廣東、院轄市獨立成圖形、修正察哈爾誤標並簡化座標。
+
+改繪後的地圖同樣採用 CC BY-SA 4.0，可由 [docs/china-map.svg](./docs/china-map.svg) 下載。

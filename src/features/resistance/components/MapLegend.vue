@@ -4,7 +4,9 @@
   <div class="legend-row"><span class="badge-demo">12</span>駐軍數（單位：萬人）</div>
   <div class="legend-row"><span class="dot-demo"></span>院轄市</div>
   <div class="legend-row"><span class="star-demo">★</span>首都</div>
-  <p class="muted credit">底圖改繪自 Wikimedia Commons《空白中華民國全圖》（CC BY-SA 4.0）</p>
+  <p class="muted credit">
+    底圖改繪自 Wikimedia Commons Lilauid《空白中華民國全圖》（CC BY-SA 4.0）
+  </p>
 </template>
 
 <style scoped>

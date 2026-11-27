@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { MAP_DATA } from '../data/mapData';
+import { ADJACENCY, MAP_DATA, MUNICIPALITY_LABEL_OFFSET } from '../data/mapData';
 import { DORMANT_MUNICIPALITY, INITIAL_ARMIES } from '../data/scenario';
 import type { Game } from '../model/Game';
 import type { ProvinceId, ProvinceShape } from '../model/types';
+import { provinceBorderPath } from './provinceBorders';
 import { starPath } from './starPath';
 import ArmyBadge from './ArmyBadge.vue';
 import CityNode from './CityNode.vue';
@@ -45,6 +46,16 @@ const areas = computed(() =>
   }),
 );
 
+// Drawn above every fill, since municipalities would otherwise cover half of a border.
+// Dormant municipalities have no outline of their own, so borders stay intact around them.
+const borderPath = provinceBorderPath(
+  MAP_DATA.shapes.filter(({ id }) => !(id in MUNICIPALITY_LABEL_OFFSET)),
+  MAP_DATA.shapes
+    .filter(({ id }) => id in MUNICIPALITY_LABEL_OFFSET && !(id in DORMANT_MUNICIPALITY))
+    // A municipality borders nothing but the province it lies in.
+    .map(({ id, d }) => ({ d, hostId: ADJACENCY[id][0]! })),
+);
+
 const provinces = computed(() => Array.from(props.game.provinces.values()));
 const regions = computed(() => provinces.value.filter((province) => !province.isMunicipality));
 
@@ -79,6 +90,7 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
         :d="area.d"
         @click="area.clickable && emit('select', area.id)"
       />
+      <path class="province-border" :d="borderPath" />
       <path v-if="game.selectedId" class="selection-outline" :d="shapeOf(game.selectedId).d" />
     </g>
 
@@ -140,11 +152,17 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
 }
 
 .province {
-  stroke: var(--ink);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
   cursor: pointer;
   transition: filter 0.12s ease;
+}
+
+.province-border {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
 .province.roc {
@@ -181,12 +199,13 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
 }
 
 .province.municipality {
+  stroke: var(--ink);
   stroke-width: 0.9;
+  stroke-linejoin: round;
 }
 
 .province.dormant {
   pointer-events: none;
-  stroke: none;
 }
 
 .province-label {
