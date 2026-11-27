@@ -10,6 +10,7 @@ const emit = defineEmits<{ titleClick: [] }>();
 const NAV_ITEMS = [
   { label: '詩詞推薦', to: PAGE_PATHS.poem },
   { label: '三體模擬', to: PAGE_PATHS.threebody },
+  { label: '抗戰到底', to: PAGE_PATHS.resistance },
 ];
 
 // Outlasts the meteor shower the click triggers.

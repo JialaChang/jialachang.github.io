@@ -21,6 +21,12 @@ const pageRoutes: RouteRecordRaw[] = [
     component: () => import('@/features/threebody/ThreeBodyView.vue'),
     meta: { title: '三體模擬' },
   },
+  {
+    name: 'resistance',
+    path: PAGE_PATHS.resistance,
+    component: () => import('@/features/resistance/ResistanceView.vue'),
+    meta: { title: '抗戰到底' },
+  },
 ];
 
 const legacyRoutes: RouteRecordRaw[] = Object.entries(LEGACY_PATHS).map(([path, redirect]) => ({

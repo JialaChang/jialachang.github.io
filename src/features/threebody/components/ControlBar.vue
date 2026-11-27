@@ -33,6 +33,8 @@ const emit = defineEmits<{ reset: []; togglePause: []; toggleSettings: []; home:
 button {
   display: grid;
   place-items: center;
+  /* The size excludes the border; buttons default to border-box. */
+  box-sizing: content-box;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
