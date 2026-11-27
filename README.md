@@ -15,7 +15,7 @@
 
 ## 本地開發
 
-需要 Node.js 22.18 以上的 22 版，或 24.12 以上（見 `package.json` 的 `engines`）；CI 使用 Node.js 24。
+需要 Node.js 26（目前的 LTS）或以上；CI 使用 Node.js 26。
 
 ```bash
 npm ci
