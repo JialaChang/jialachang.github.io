@@ -15,6 +15,12 @@ const pageRoutes: RouteRecordRaw[] = [
     component: () => import('@/features/poem/PoemView.vue'),
     meta: { title: '詩詞推薦' },
   },
+  {
+    name: 'threebody',
+    path: PAGE_PATHS.threebody,
+    component: () => import('@/features/threebody/ThreeBodyView.vue'),
+    meta: { title: '三體模擬' },
+  },
 ];
 
 const legacyRoutes: RouteRecordRaw[] = Object.entries(LEGACY_PATHS).map(([path, redirect]) => ({

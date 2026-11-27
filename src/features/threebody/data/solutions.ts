@@ -1,8 +1,12 @@
-/**
- * 三體問題特殊解資料庫  
- * 包含星體的質量、位置、速度
- */
-export const specialSolutions = [
+import type { BodyState } from '../simulation/physics';
+
+export interface Solution {
+  name: string;
+  stars: BodyState[];
+}
+
+// Initial conditions that produce known periodic or hierarchical three-body orbits.
+export const SPECIAL_SOLUTIONS: Solution[] = [
   {
     name: 'Figure-8 8字型',
     stars: [
@@ -30,8 +34,16 @@ export const specialSolutions = [
   {
     name: '翻轉八字',
     stars: [
-      { mass: 1, pos: [0.97000436, -0.1718888, -0.1718888], vel: [0.466203685, 0.3057287, 0.3057287] },
-      { mass: 1, pos: [-0.97000436, 0.1718888, 0.1718888], vel: [0.466203685, 0.3057287, 0.3057287] },
+      {
+        mass: 1,
+        pos: [0.97000436, -0.1718888, -0.1718888],
+        vel: [0.466203685, 0.3057287, 0.3057287],
+      },
+      {
+        mass: 1,
+        pos: [-0.97000436, 0.1718888, 0.1718888],
+        vel: [0.466203685, 0.3057287, 0.3057287],
+      },
       { mass: 1, pos: [0, 0, 0], vel: [-0.93240737, -0.6114574, -0.6114574] },
     ],
   },
@@ -40,7 +52,7 @@ export const specialSolutions = [
     stars: [
       { mass: 1, pos: [1.333333, 0.5, 0], vel: [-0.707107, 0, 0.288675] },
       { mass: 1, pos: [1.333333, -0.5, 0], vel: [0.707107, 0, 0.288675] },
-      { mass: 1, pos: [-2.666667, 0, 0], vel: [0, 0, -0.577350] },
+      { mass: 1, pos: [-2.666667, 0, 0], vel: [0, 0, -0.57735] },
     ],
   },
   {
@@ -50,5 +62,5 @@ export const specialSolutions = [
       { mass: 1.0, pos: [1, 0, 0], vel: [0.505639, 0.289239, -0.00634784] },
       { mass: 1.1, pos: [0, 0, 0.617173], vel: [-0.919344, -0.525889, 0] },
     ],
-  }
+  },
 ];

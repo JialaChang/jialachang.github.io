@@ -7,7 +7,10 @@ import GlassPanel from './GlassPanel.vue';
 defineProps<{ collapsed: boolean }>();
 const emit = defineEmits<{ titleClick: [] }>();
 
-const NAV_ITEMS = [{ label: '詩詞推薦', to: PAGE_PATHS.poem }];
+const NAV_ITEMS = [
+  { label: '詩詞推薦', to: PAGE_PATHS.poem },
+  { label: '三體模擬', to: PAGE_PATHS.threebody },
+];
 
 // Outlasts the meteor shower the click triggers.
 const GLOW_DURATION_MS = 6000;
