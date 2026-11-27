@@ -5,8 +5,30 @@
   --font-serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
 }
 
-/* Home and the three-body simulator: glass over deep space. */
-:root[data-page='home'],
+/* Home: the instrument panel of an observatory looking at a distant star system. */
+:root[data-page='home'] {
+  --void: #030407;
+  --panel: rgb(5 6 9 / 0.95);
+
+  --ui-text: rgb(233 235 240);
+  --ui-text-dim: rgb(233 235 240 / 0.74);
+  --ui-text-faint: rgb(233 235 240 / 0.54);
+  --ui-surface: transparent;
+  --ui-surface-hover: rgb(168 150 255 / 0.12);
+  --ui-border: rgb(233 235 240 / 0.16);
+  --ui-border-hover: rgb(168 150 255 / 0.55);
+  /* Lavender marks whatever is selected; the star keeps its own warm light. */
+  --ui-accent: rgb(168 150 255);
+  --ui-accent-soft: rgb(168 150 255 / 0.18);
+  --ui-accent-faint: rgb(168 150 255 / 0.05);
+  --ui-solid-surface: var(--ui-accent);
+  --ui-solid-hover: rgb(196 184 255);
+  --ui-solid-text: rgb(12 9 28);
+  --ui-radius: 0;
+  --ui-lift: 0;
+}
+
+/* The three-body simulator: glass over deep space. */
 :root[data-page='threebody'] {
   --ui-text: rgb(255 255 255);
   --ui-text-dim: rgb(255 255 255 / 0.55);

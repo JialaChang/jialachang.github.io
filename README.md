@@ -55,6 +55,8 @@ npm run dev
     ├── styles/             ← 主題色與共用樣式
     └── features/
         ├── home/           ← 主頁
+        │   ├── system/     ← 星系資料與幾何運算
+        │   └── rendering/  ← Canvas 與 WebGL 繪製
         ├── poem/           ← 詩詞推薦頁
         ├── threebody/      ← 三體模擬器
         │   ├── simulation/ ← 物理運算
@@ -79,8 +81,8 @@ npm run dev
 | Vue 3、Vue Router | 介面與路由 |
 | Vite、TypeScript | 建置與型別檢查 |
 | Three.js r160 | 三體模擬器 3D 渲染 |
-| Google Fonts — LXGW WenKai Mono TC | 主頁中文字型 |
-| Google Fonts — Noto Serif TC | 詩詞頁、抗戰頁中文字型 |
+| Google Fonts — Cormorant Garamond、IBM Plex Mono | 主頁標題與數據字型 |
+| Google Fonts — Noto Serif TC | 主頁、詩詞頁、抗戰頁中文字型 |
 
 ## 授權與來源
 

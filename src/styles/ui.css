@@ -37,7 +37,7 @@
   background: var(--ui-surface-hover);
   border-color: var(--ui-border-hover);
   box-shadow: var(--ui-shadow-hover, none);
-  transform: translateY(-2px);
+  transform: translateY(var(--ui-lift, -2px));
 }
 
 .ui-button:where(:active):not(:disabled) {

@@ -1,0 +1,129 @@
+import { HUD } from './palette';
+import { createRandom } from '../system/random';
+import { orbitPoint } from '../system/starSystem';
+
+const TAU = Math.PI * 2;
+const INK = '208,218,236';
+const SEGMENTS = 120;
+const ASTEROIDS = 650;
+// Radii as multiples of the system scale.
+const BELT_RADIUS = 1.22;
+const SCALE_RADIUS = 1.68;
+
+export interface Plane {
+  // Screen position of the star.
+  x: number;
+  y: number;
+  tilt: number;
+}
+
+function point({ x, y, tilt }: Plane, radius: number, angle: number): [number, number] {
+  const [px, py] = orbitPoint(radius, angle, tilt);
+  return [x + px, y + py];
+}
+
+// A graduated orbit: bright just behind the planet, fading round the ecliptic.
+export function drawOrbit(
+  context: CanvasRenderingContext2D,
+  plane: Plane,
+  options: { radius: number; angle: number; highlighted: boolean; alpha: number },
+): void {
+  const { radius, angle, highlighted, alpha } = options;
+  const color = highlighted ? HUD : INK;
+  const step = TAU / SEGMENTS;
+
+  for (let i = 0; i < SEGMENTS; i++) {
+    const middle = angle - (i + 0.5) * step;
+    const trail = (1 - i / SEGMENTS) ** 4;
+    // The far side is dimmer, which gives the plane depth.
+    const depth = Math.sin(middle) > 0 ? 1 : 0.55;
+    const strength = ((highlighted ? 0.3 : 0.13) + trail * 0.6) * depth * alpha;
+    context.strokeStyle = `rgba(${color},${strength})`;
+    context.lineWidth = 0.7 + trail * 1.4;
+    context.beginPath();
+    for (let j = 0; j <= 3; j++) {
+      context.lineTo(...point(plane, radius, angle - (i + j / 3) * step));
+    }
+    context.stroke();
+  }
+
+  context.strokeStyle = `rgba(${color},${(highlighted ? 0.55 : 0.26) * alpha})`;
+  context.lineWidth = 0.8;
+  context.beginPath();
+  for (let degrees = 0; degrees < 360; degrees += 10) {
+    const at = (degrees / 360) * TAU;
+    const [px, py] = point(plane, radius, at);
+    const length = Math.hypot(px - plane.x, py - plane.y) || 1;
+    const reach = degrees % 90 === 0 ? 7 : 2.5;
+    context.moveTo(px, py);
+    context.lineTo(px - ((px - plane.x) / length) * reach, py - ((py - plane.y) / length) * reach);
+  }
+  context.stroke();
+}
+
+// The outer bearing scale, like the rim of an astrolabe.
+export function drawBearingScale(
+  context: CanvasRenderingContext2D,
+  plane: Plane,
+  scale: number,
+  zoom: number,
+  alpha: number,
+): void {
+  const radius = scale * SCALE_RADIUS * zoom;
+  context.lineWidth = 0.7;
+  for (const [factor, strength] of [
+    [1, 0.16],
+    [1.035, 0.07],
+  ] as const) {
+    context.strokeStyle = `rgba(${INK},${strength * alpha})`;
+    context.beginPath();
+    for (let i = 0; i <= 180; i++) {
+      context.lineTo(...point(plane, radius * factor, (i / 180) * TAU));
+    }
+    context.stroke();
+  }
+
+  context.strokeStyle = `rgba(${INK},${0.22 * alpha})`;
+  context.beginPath();
+  for (let degrees = 0; degrees < 360; degrees += 3) {
+    const at = (degrees / 360) * TAU;
+    context.moveTo(...point(plane, radius, at));
+    context.lineTo(...point(plane, radius * (degrees % 30 === 0 ? 1.035 : 1.012), at));
+  }
+  context.stroke();
+
+  context.fillStyle = `rgba(${INK},${0.4 * alpha})`;
+  context.font = '300 9px "IBM Plex Mono", monospace';
+  context.textAlign = 'center';
+  for (let degrees = 0; degrees < 360; degrees += 60) {
+    const [px, py] = point(plane, radius * 1.075, (degrees / 360) * TAU);
+    context.fillText(`${String(degrees).padStart(3, '0')}°`, px, py + 3);
+  }
+  context.textAlign = 'start';
+}
+
+export function createAsteroids() {
+  const random = createRandom(808);
+  return Array.from({ length: ASTEROIDS }, () => ({
+    radius: BELT_RADIUS + (random() + random() - 1) * 0.07,
+    angle: random() * TAU,
+    lift: (random() - 0.5) * 0.02,
+    size: 0.5 + random() ** 4 * 1.8,
+    alpha: 0.2 + random() * 0.45,
+  }));
+}
+
+export function drawAsteroids(
+  context: CanvasRenderingContext2D,
+  plane: Plane,
+  asteroids: ReturnType<typeof createAsteroids>,
+  options: { scale: number; zoom: number; time: number; alpha: number },
+): void {
+  const { scale, zoom, time, alpha } = options;
+  for (const rock of asteroids) {
+    const angle = rock.angle + time * 0.075;
+    const [px, py] = point(plane, scale * rock.radius * zoom, angle);
+    context.fillStyle = `rgba(182,168,150,${rock.alpha * alpha})`;
+    context.fillRect(px, py + rock.lift * scale * zoom, rock.size, rock.size);
+  }
+}
