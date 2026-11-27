@@ -24,12 +24,11 @@ import {
   type Body,
   type BodyState,
 } from '../simulation/physics';
+import { FixedStepClock } from '../simulation/FixedStepClock';
 import { createBackgroundStars } from './backgroundStars';
 import { Trail } from './Trail';
 
 export const DEFAULT_TRAIL_SECONDS = 15;
-// Caps the catch-up work after the tab has been in the background.
-const MAX_FRAME_SECONDS = 0.1;
 const CAMERA_DISTANCE = 3;
 const BLOOM = { strength: 1.2, radius: 1.2, threshold: 0.1 };
 
@@ -52,7 +51,7 @@ export class ThreeBodyScene {
   private readonly visuals: StarVisual[];
   private maxTrailPoints = DEFAULT_TRAIL_SECONDS / STEP_INTERVAL;
   private frame: number | null = null;
-  private lastTimestamp: number | null = null;
+  private readonly clock = new FixedStepClock();
 
   constructor(
     host: HTMLElement,
@@ -101,6 +100,7 @@ export class ThreeBodyScene {
     });
     this.visuals.forEach(({ trail }) => trail.clear());
     recenterOnMass(this.bodies);
+    this.clock.discard();
     this.camera.position.set(0, 0, CAMERA_DISTANCE);
   }
 
@@ -173,14 +173,11 @@ export class ThreeBodyScene {
   private readonly animate = (timestamp: number): void => {
     this.frame = requestAnimationFrame(this.animate);
 
-    this.lastTimestamp ??= timestamp;
-    const elapsed = Math.min((timestamp - this.lastTimestamp) / 1000, MAX_FRAME_SECONDS);
-    this.lastTimestamp = timestamp;
-
-    if (!this.paused) {
-      for (let remaining = elapsed; remaining >= STEP_INTERVAL; remaining -= STEP_INTERVAL) {
-        this.step();
-      }
+    const steps = this.clock.advance(timestamp);
+    if (this.paused) {
+      this.clock.discard();
+    } else {
+      for (let i = 0; i < steps; i++) this.step();
     }
 
     this.bodies.forEach((body, i) => this.visuals[i]?.mesh.position.copy(body.position));
