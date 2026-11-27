@@ -1,0 +1,10 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+/* Lets each page lay out its elements as direct children of body. */
+#app {
+  display: contents;
+}

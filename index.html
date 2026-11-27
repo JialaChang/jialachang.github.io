@@ -1,74 +1,21 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="author" content="Starle" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Starle Web</title>
 
-<head>
-
-  <!-- Meta 資訊與 SEO 設定 -->
-  <meta charset="UTF-8">
-  <meta name="author" content="Starle">
-  <meta name="description" content="">
-  <meta name="keywords" content="">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="revised" content="2026/4/17">
-  <title>Starle Web</title>
-
-  <link rel="icon" href="./favicon.png" type="image/png">
-  
-  
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="stylesheet" href="./src/index/index.css">    
-
-</head>
-
-<body>
-  <div class="main-wrapper">
-
-    <section class="page-section" id="main">
-      <div class="nebula"></div>
-      <div class="stars"></div>
-      <div class="sstar-container"></div>
-      
-      <div class="clock">
-        <div class="time">00:00:00</div>
-        <div class="date">000.00.00</div>
-      </div>
-      <main class="glass-panel">
-        <div class="panel-inner">
-          <header>
-            <h1>Starle Web</h1>
-            <div class="subtitle">
-              ✧ 寶劍鋒從磨礪出 ✧<br/>
-              ✧ 梅花香自苦寒來 ✧
-            </div>
-          </header>
-
-          <nav class="nav-list">
-            <a href="./src/poem/poem.html" class="nav-item">詩詞推薦</a>
-            <a href="./src/threebody/threebody.html" class="nav-item">三體模擬</a>
-            <a href="./src/resistance/resistance.html" class="nav-item">抗戰到底</a>
-          </nav>
-        </div>
-      </main>
-    </section>
-
-    <section class="page-section" id="about">
-      <h1 style="font-family: var(--font-chinese)">關於我</h1>
-      <main class="glass-panel">
-        <div class="social-links">
-          <a href="https://github.com/JialaChang" class="social-link" target="_blank" rel="noopener" aria-label="GitHub">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 2.87-.39c.97.01 1.95.13 2.87.39 2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/>
-            </svg>
-          </a>
-        </div>
-      </main>
-    </section>
-
-  </div>
-
-  <script src="./src/index/index.js" ></script>
-  <script src="./src/index/main.js" ></script>
-  
-</body>
-
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+Mono+TC&family=Noto+Serif+TC:wght@400;600;700;900&display=swap"
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

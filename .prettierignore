@@ -1,0 +1,5 @@
+dist/
+package-lock.json
+*.md
+# Generated path data; reformatting it only adds noise.
+src/features/resistance/data/mapData.ts
