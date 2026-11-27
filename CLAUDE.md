@@ -23,13 +23,15 @@ npm test              # Vitest
 
 - `index.html`, `src/main.ts`, `src/App.vue` — single entry point
 - `src/router/` — `paths.ts` lists page and legacy URLs; it is shared with the build plugin, so keep it free of Vue and DOM imports
-- `src/composables/` — shared helpers that clean up on unmount (window events, timers, frame throttling)
+- `src/composables/` — shared helpers that clean up on unmount (window events, timers, frame throttling, wheel/key/swipe step input)
+- `src/components/` — shared components (`HomeLink`, `SvgIcon`)
+- `src/styles/` — `base.css`, `themes.css` (per-page `--ui-*` tokens) and `ui.css` (shared `ui-*` classes)
 - `src/features/<page>/` — one folder per page (`home`, `poem`, `threebody`, `resistance`) with its view, components, composables, data and page CSS
   - `threebody/`: `simulation/` (pure physics) → `rendering/` (three.js, pinned to 0.160.0) → Vue UI
   - `resistance/`: `model/` (pure game rules) → `composables/useResistanceGame.ts` (controller) → components (SVG map and panels). `data/mapData.ts` is adapted from a Wikimedia Commons map (CC BY-SA 4.0); keep the attribution
 - `build/spaEntries.ts` — copies `index.html` to a file per route, legacy URL and `404.html` so deep links work on GitHub Pages
 
-To add a page: add its path to `src/router/paths.ts`, a route in `src/router/index.ts`, and a link in `MainPanel.vue`.
+To add a page: add its path to `src/router/paths.ts`, a route in `src/router/index.ts`, a link in `MainPanel.vue` and a theme in `themes.css`.
 
 ## Commit messages
 
@@ -52,6 +54,7 @@ Write commit messages in English, in this format:
 
 - Vue components use `<script setup lang="ts">`.
 - Keep game rules and physics free of Vue and DOM code so they can be unit tested. Do not make three.js objects reactive.
+- Reuse the `ui-*` classes (glass, button, icon button, range, scroll) and `--ui-*` tokens before writing new styles; add colours as theme tokens, not literals in components. Keep shared selectors at single-class specificity so scoped rules can override them.
 - Prefer scoped styles. Page-wide rules go in the page's CSS file and must be guarded by `[data-page='<route name>']`, because every page shares one document.
 - Anything registered on `window` or scheduled with a timer or animation frame must be released on unmount.
 

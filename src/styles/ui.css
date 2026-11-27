@@ -1,0 +1,138 @@
+/*
+ * Building blocks shared by the pages. Keep every selector at single-class specificity so a
+ * scoped component rule can always override it.
+ */
+
+.ui-glass {
+  background: var(--ui-glass);
+  border: 1px solid var(--ui-border);
+  -webkit-backdrop-filter: blur(var(--ui-blur, 20px)) saturate(140%);
+  backdrop-filter: blur(var(--ui-blur, 20px)) saturate(140%);
+  box-shadow: var(--ui-shadow);
+}
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 0.25s var(--ease-smooth),
+    background 0.25s var(--ease-smooth),
+    border-color 0.25s var(--ease-smooth),
+    box-shadow 0.25s var(--ease-smooth),
+    transform 0.25s var(--ease-smooth);
+}
+
+.ui-button:where(:hover, :focus-visible):not(:disabled) {
+  background: var(--ui-surface-hover);
+  border-color: var(--ui-border-hover);
+  box-shadow: var(--ui-shadow-hover, none);
+  transform: translateY(-2px);
+}
+
+.ui-button:where(:active):not(:disabled) {
+  transform: translateY(0) scale(0.96);
+}
+
+.ui-button:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.ui-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ui-button--solid {
+  background: var(--ui-solid-surface);
+  border-color: transparent;
+  color: var(--ui-solid-text);
+}
+
+.ui-button--solid:where(:hover, :focus-visible):not(:disabled) {
+  background: var(--ui-solid-hover);
+  border-color: transparent;
+}
+
+.ui-icon-button {
+  width: var(--ui-icon-button-size, 2.75rem);
+  height: var(--ui-icon-button-size, 2.75rem);
+  padding: 0;
+  border-radius: 50%;
+}
+
+.ui-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border-hover) transparent;
+}
+
+.ui-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ui-range:focus {
+  outline: none;
+}
+
+.ui-range::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ui-border);
+}
+
+.ui-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  box-shadow: 0 0 8px var(--ui-accent);
+  transition: transform 0.15s ease;
+}
+
+.ui-range:hover::-webkit-slider-thumb,
+.ui-range:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.ui-range::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ui-border);
+}
+
+.ui-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  box-shadow: 0 0 8px var(--ui-accent);
+}
+
+/* Entrance animation. Use `backwards` fill so it does not block later transitions. */
+@keyframes ui-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}

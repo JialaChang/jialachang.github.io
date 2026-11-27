@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue';
-import { PAGE_PATHS } from '@/router/paths';
+import HomeLink from '@/components/HomeLink.vue';
 import PoemCard from './components/PoemCard.vue';
 import { useCardCarousel } from './composables/useCardCarousel';
 import { POEMS } from './data/poems';
@@ -17,7 +17,7 @@ function onCardClick(event: MouseEvent, index: number): void {
 </script>
 
 <template>
-  <RouterLink :to="PAGE_PATHS.home" class="back-link">← 返回主頁</RouterLink>
+  <HomeLink class="back-link ui-button ui-glass" />
   <h1>詩詞推薦</h1>
 
   <main
@@ -52,42 +52,17 @@ h1 {
   font-weight: 700;
   letter-spacing: 0.5rem;
   text-indent: 0.5rem; /* offsets the trailing letter-spacing so the title stays centred */
-  color: var(--text-main);
-  border-bottom: 0.25rem solid var(--text-main);
+  color: var(--ui-text);
+  border-bottom: 0.25rem solid var(--ui-text);
 }
 
 .back-link {
+  --ui-blur: 6px;
   z-index: 10;
   position: fixed;
   top: 1.25rem;
   left: 1.25rem;
-  padding: 0.5rem 1.1rem;
-  border-radius: 999px;
-
-  background: rgba(255, 255, 255, 0.75);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(47, 79, 79, 0.25);
-
   font-size: 0.95rem;
-  text-decoration: none;
-  color: #708090;
-  transition:
-    color 0.3s ease,
-    border-color 0.3s ease,
-    box-shadow 0.3s ease,
-    transform 0.3s ease;
-
-  &:hover {
-    color: var(--text-main);
-    border-color: var(--text-main);
-    box-shadow: 0 2px 10px rgba(47, 79, 79, 0.15);
-    transform: scale(1.05);
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
 }
 
 .scroll-hint {
@@ -95,7 +70,7 @@ h1 {
   margin-bottom: 1.25rem;
   font-size: 0.85rem;
   letter-spacing: 0.3rem;
-  color: var(--text-main);
+  color: var(--ui-text);
   opacity: 0.45;
 }
 

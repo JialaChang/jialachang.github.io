@@ -50,8 +50,9 @@ npm run dev
     ├── main.ts
     ├── App.vue
     ├── router/             ← 路由與舊網址對照
+    ├── components/         ← 跨頁共用元件
     ├── composables/        ← 跨頁共用邏輯
-    ├── styles/
+    ├── styles/             ← 主題色與共用樣式
     └── features/
         ├── home/           ← 主頁
         ├── poem/           ← 詩詞推薦頁

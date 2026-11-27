@@ -1,5 +1,5 @@
 <template>
-  <main class="glass-panel">
+  <main class="glass-panel ui-glass">
     <slot />
   </main>
 </template>
@@ -15,20 +15,9 @@
   padding: clamp(1.5rem, 3vw, 3rem);
   border-radius: 2rem;
 
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--star-white) 6%, transparent),
-    color-mix(in srgb, var(--star-white) 2%, transparent)
-  );
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid var(--glass-border);
   text-align: center;
-  box-shadow:
-    0 24px 60px rgb(0 0 0 / 0.45),
-    inset 0 1px 0 rgb(255 255 255 / 0.1);
   /* `backwards` rather than `both`: a held end state would block later transitions. */
-  animation: rise-in 0.9s var(--ease-spring) backwards;
+  animation: ui-rise-in 0.9s var(--ease-spring) backwards;
 }
 
 @media screen and (max-width: 768px) {

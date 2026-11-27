@@ -16,7 +16,7 @@
   gap: 10px;
   font-size: 0.86rem;
   padding: 4px 0;
-  color: rgba(227, 217, 188, 0.8);
+  color: var(--ui-text-muted);
 }
 
 .swatch {
@@ -37,9 +37,9 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #1c1811;
-  border: 2px solid #6fa3dd;
-  color: #fff8e4;
+  background: var(--marker);
+  border: 2px solid var(--roc-bright);
+  color: var(--map-label);
   font-weight: 900;
   font-size: 0.72rem;
   display: inline-flex;
@@ -51,8 +51,8 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #1c1811;
-  border: 2px solid #f4ecd6;
+  background: var(--marker);
+  border: 2px solid var(--map-label);
   display: inline-block;
   margin: 0 6px;
 }

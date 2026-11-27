@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { onMounted, useTemplateRef } from 'vue';
-import { useRouter } from 'vue-router';
-import { PAGE_PATHS } from '@/router/paths';
+import { useTemplateRef } from 'vue';
 import ControlBar from './components/ControlBar.vue';
 import MonitorTab from './components/MonitorTab.vue';
 import ParameterTab from './components/ParameterTab.vue';
@@ -10,7 +8,6 @@ import SolutionTab from './components/SolutionTab.vue';
 import { useThreeBody } from './composables/useThreeBody';
 import './threebody.css';
 
-const router = useRouter();
 const canvasHost = useTemplateRef<HTMLElement>('canvasHost');
 const {
   isPaused,
@@ -24,12 +21,6 @@ const {
   applySolution,
   setTrailSeconds,
 } = useThreeBody(canvasHost);
-
-onMounted(() => {
-  console.log(
-    '「太陽快落下去了，你們的孩子居然不害怕？」\n「當然不害怕，她知道明天太陽還會升起來的。」',
-  );
-});
 </script>
 
 <template>
@@ -41,7 +32,6 @@ onMounted(() => {
       @reset="reset"
       @toggle-pause="togglePause"
       @toggle-settings="isSettingsOpen = !isSettingsOpen"
-      @home="router.push(PAGE_PATHS.home)"
     />
 
     <SettingsPanel v-model:active-tab="activeTab" :open="isSettingsOpen">

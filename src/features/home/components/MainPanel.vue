@@ -42,7 +42,12 @@ function onTitleClick(): void {
       </header>
 
       <nav>
-        <RouterLink v-for="item in NAV_ITEMS" :key="item.to" :to="item.to" class="nav-item">
+        <RouterLink
+          v-for="item in NAV_ITEMS"
+          :key="item.to"
+          :to="item.to"
+          class="nav-item ui-button"
+        >
           {{ item.label }}
         </RouterLink>
       </nav>
@@ -86,7 +91,7 @@ function onTitleClick(): void {
 
 header,
 .nav-item {
-  animation: rise-in 0.9s var(--ease-spring) backwards;
+  animation: ui-rise-in 0.9s var(--ease-spring) backwards;
 }
 
 .nav-item:nth-child(1) {
@@ -100,26 +105,15 @@ header,
 }
 
 .nav-item {
-  display: block;
+  display: flex;
   position: relative;
   overflow: hidden;
   margin: 1.5rem auto;
   padding: 0.75rem;
-  border-radius: 3rem;
-  background: var(--glass-navbg);
-  border: 1px solid var(--glass-border);
 
-  text-decoration: none;
-  color: var(--text-primary);
   font-size: clamp(0.7rem, 5vw, 1.4rem);
   font-weight: 500;
   letter-spacing: clamp(4px, 1vw, 15px);
-
-  transition:
-    background 0.4s var(--ease-smooth),
-    border-color 0.4s var(--ease-smooth),
-    transform 0.4s var(--ease-smooth),
-    box-shadow 0.4s var(--ease-smooth);
 
   /* Sheen that sweeps across on hover. */
   &::before {
@@ -129,7 +123,7 @@ header,
     background: linear-gradient(
       105deg,
       transparent 40%,
-      color-mix(in srgb, var(--star-white) 12%, transparent) 50%,
+      color-mix(in srgb, var(--ui-text) 12%, transparent) 50%,
       transparent 60%
     );
     transform: translateX(-100%);
@@ -137,25 +131,9 @@ header,
     pointer-events: none;
   }
 
-  &:hover,
-  &:focus-visible {
-    background: color-mix(in srgb, var(--star-white) 15%, transparent);
-    border-color: color-mix(in srgb, var(--star-white) 25%, transparent);
-    transform: translateY(-2px);
-    box-shadow: 0 0 16px rgb(0 0 0 / 0.3);
-
-    &::before {
-      transform: translateX(100%);
-    }
-  }
-
-  &:active {
-    transform: translateY(0) scale(0.97);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--glow-blue);
-    outline-offset: 2px;
+  &:hover::before,
+  &:focus-visible::before {
+    transform: translateX(100%);
   }
 }
 

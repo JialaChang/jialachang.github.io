@@ -10,6 +10,7 @@ const emit = defineEmits<{ select: [solution: Solution] }>();
       v-for="solution in SPECIAL_SOLUTIONS"
       :key="solution.name"
       type="button"
+      class="ui-button"
       @click="emit('select', solution)"
     >
       {{ solution.name }}
@@ -27,30 +28,9 @@ const emit = defineEmits<{ select: [solution: Solution] }>();
 }
 
 button {
-  background: var(--input-color);
-  border: 1px solid var(--input-border);
-  color: var(--text-color);
+  --ui-radius: 10px;
   padding: 0.85rem 1rem;
-  border-radius: 10px;
-  cursor: pointer;
-  font-family: inherit;
   font-size: 0.9rem;
   letter-spacing: 0.05em;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.15s ease;
-}
-
-button:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent-glow);
-  box-shadow: 0 0 16px rgba(124, 158, 255, 0.15);
-  transform: translateY(-1px);
-}
-
-button:active {
-  transform: translateY(0) scale(0.98);
 }
 </style>

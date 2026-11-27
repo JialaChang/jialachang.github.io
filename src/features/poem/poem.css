@@ -1,11 +1,5 @@
 :root[data-page='poem'] {
-  --text-main: rgb(47, 79, 79);
   --text-poem: rgb(68, 68, 68);
-}
-
-:root[data-page='poem'],
-[data-page='poem'] body {
-  height: 100%;
 }
 
 [data-page='poem'] body {
@@ -15,10 +9,9 @@
   overflow: hidden;
 
   background-color: #f4f7f6;
-  background-image: radial-gradient(var(--text-main) 0.4px, transparent 0.8px);
+  background-image: radial-gradient(var(--ui-text) 0.4px, transparent 0.8px);
   background-size: 30px 30px;
 
-  font-size: 16px;
   color: rgb(51, 51, 51);
-  font-family: 'Noto Serif TC', 'PMingLiU', '標楷體', cursive;
+  font-family: var(--font-serif);
 }

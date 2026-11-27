@@ -19,13 +19,21 @@ const pageRoutes: RouteRecordRaw[] = [
     name: 'threebody',
     path: PAGE_PATHS.threebody,
     component: () => import('@/features/threebody/ThreeBodyView.vue'),
-    meta: { title: '三體模擬' },
+    meta: {
+      title: '三體模擬',
+      quote:
+        '「太陽快落下去了，你們的孩子居然不害怕？」\n「當然不害怕，她知道明天太陽還會升起來的。」',
+    },
   },
   {
     name: 'resistance',
     path: PAGE_PATHS.resistance,
     component: () => import('@/features/resistance/ResistanceView.vue'),
-    meta: { title: '抗戰到底' },
+    meta: {
+      title: '抗戰到底',
+      quote:
+        '「我們始終相信，暴力是不能打垮我們的。終有一天，會由敵人製造的廢墟中出現嶄新的國家，只要地球存在，這個國家就將繼續存在。敵如進攻南京，我們就保衛南京。敵如進攻四川，我們就保衛四川。只要敵人繼續侵略，我們就繼續抵抗。敵人不懂得中國領土是不可征服的，中國是毀滅不了的。在敵人侵略下，中國只要有一處自由場所，國民政府將依然作為最高權力機關存在。」── 蔣介石',
+    },
   },
 ];
 
@@ -41,8 +49,9 @@ export const router = createRouter({
 });
 
 router.afterEach((to) => {
-  const { title } = to.meta;
+  const { title, quote } = to.meta;
   document.title = title ? `${SITE_NAME} — ${title}` : SITE_NAME;
   // Page-level html/body styles key off this attribute so they cannot leak between routes.
   document.documentElement.dataset.page = String(to.name);
+  if (quote) console.log(quote);
 });

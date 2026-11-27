@@ -1,18 +1,14 @@
 import { nextTick, onMounted, ref, type Ref } from 'vue';
 import { useFrameThrottle } from '@/composables/useFrameThrottle';
-import { useTimers } from '@/composables/useTimers';
+import { useStepInput } from '@/composables/useStepInput';
 import { useWindowEvent } from '@/composables/useWindowEvent';
 
-const WHEEL_COOLDOWN_MS = 400;
-// Filters out the tiny deltas trackpads emit while resting.
-const WHEEL_MIN_DELTA = 4;
+const STEP_COOLDOWN_MS = 400;
 // Pointer travel below this counts as a click rather than a drag.
 const CLICK_SLOP_PX = 5;
 
 export function useCardCarousel(track: Readonly<Ref<HTMLElement | null>>) {
   const isDragging = ref(false);
-  const timers = useTimers();
-  let isCoolingDown = false;
   let dragStartX = 0;
   let dragStartScroll = 0;
 
@@ -91,24 +87,16 @@ export function useCardCarousel(track: Readonly<Ref<HTMLElement | null>>) {
     scrollToCard(nearestIndex());
   }
 
-  useWindowEvent(
-    'wheel',
-    (event) => {
-      if (event.ctrlKey) return; // keep Ctrl+wheel zoom
-      event.preventDefault();
-      if (isCoolingDown || Math.abs(event.deltaY) < WHEEL_MIN_DELTA) return;
-
-      isCoolingDown = true;
-      scrollToCard(nearestIndex() + Math.sign(event.deltaY));
-      timers.setTimeout(() => (isCoolingDown = false), WHEEL_COOLDOWN_MS);
+  useStepInput(
+    (direction) => {
+      const current = nearestIndex();
+      const next = current + direction;
+      if (next < 0 || next >= cards().length) return false;
+      scrollToCard(next);
+      return true;
     },
-    { passive: false },
+    { cooldownMs: STEP_COOLDOWN_MS, keys: { next: 'ArrowRight', previous: 'ArrowLeft' } },
   );
-
-  useWindowEvent('keydown', (event) => {
-    if (event.key === 'ArrowRight') scrollToCard(nearestIndex() + 1);
-    if (event.key === 'ArrowLeft') scrollToCard(nearestIndex() - 1);
-  });
 
   useWindowEvent('resize', updateArc);
   onMounted(updateArc);

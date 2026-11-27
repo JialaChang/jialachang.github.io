@@ -10,7 +10,6 @@
   likewise CC BY-SA 4.0.
 -->
 <script setup lang="ts">
-import { onMounted } from 'vue';
 import GameMap from './components/GameMap.vue';
 import MapSheet from './components/MapSheet.vue';
 import MoveDialog from './components/MoveDialog.vue';
@@ -29,12 +28,6 @@ const {
   cancelMove,
   endTurn,
 } = useResistanceGame();
-
-onMounted(() => {
-  console.log(
-    '「我們始終相信，暴力是不能打垮我們的。終有一天，會由敵人製造的廢墟中出現嶄新的國家，只要地球存在，這個國家就將繼續存在。敵如進攻南京，我們就保衛南京。敵如進攻四川，我們就保衛四川。只要敵人繼續侵略，我們就繼續抵抗。敵人不懂得中國領土是不可征服的，中國是毀滅不了的。在敵人侵略下，中國只要有一處自由場所，國民政府將依然作為最高權力機關存在。」── 蔣介石',
-  );
-});
 </script>
 
 <template>

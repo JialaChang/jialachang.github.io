@@ -29,6 +29,7 @@ function onTrailInput(event: Event): void {
       <input
         id="point-time-input"
         type="range"
+        class="ui-range"
         min="0"
         :max="MAX_TRAIL_SECONDS"
         step="1"
@@ -88,20 +89,20 @@ function onTrailInput(event: Event): void {
 .input-container label {
   margin-right: 1rem;
   font-size: 0.85rem;
-  color: var(--text-dim);
+  color: var(--ui-text-dim);
   white-space: nowrap;
 }
 
-.input-container input {
+.input-container input[type='number'] {
   width: 0;
   flex-grow: 1;
   height: 2rem;
   padding: 0 0.5rem;
   box-sizing: border-box;
 
-  border: 1px solid var(--input-border);
-  background: var(--input-color);
-  color: var(--text-input);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
   border-radius: 8px;
   font-family: inherit;
   font-size: 0.85rem;
@@ -115,14 +116,14 @@ function onTrailInput(event: Event): void {
     background 0.2s ease;
 }
 
-.input-container input:hover {
-  border-color: rgba(255, 255, 255, 0.3);
+.input-container input[type='number']:hover {
+  border-color: var(--ui-border-hover);
 }
 
-.input-container input:focus {
-  border-color: var(--accent);
-  background: rgba(124, 158, 255, 0.08);
-  box-shadow: 0 0 0 3px rgba(124, 158, 255, 0.18);
+.input-container input[type='number']:focus {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+  box-shadow: 0 0 0 3px var(--ui-accent-soft);
 }
 
 .input-container .vector-inputs {
@@ -150,9 +151,9 @@ function onTrailInput(event: Event): void {
   left: 0;
   transform: translateX(-50%);
 
-  background: rgba(13, 17, 30, 0.85);
-  border: 1px solid var(--input-border);
-  color: var(--text-color);
+  background: rgb(13 17 30 / 0.85);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-text);
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 0.8rem;
@@ -177,56 +178,6 @@ input[type='number']::-webkit-outer-spin-button {
 }
 input[type='number'] {
   appearance: textfield;
-}
-
-input[type='range'] {
-  -webkit-appearance: none;
-  appearance: none;
-  background: transparent;
-  border: none;
-  outline: none;
-  padding: 0;
-  box-shadow: none;
-}
-input[type='range']::-webkit-slider-runnable-track {
-  width: 100%;
-  height: 5px;
-  cursor: pointer;
-  background: var(--input-border);
-  border-radius: 3px;
-}
-input[type='range']::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  margin-top: -5.5px;
-  height: 16px;
-  width: 16px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
-}
-input[type='range']::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-  box-shadow: 0 0 14px var(--accent-glow);
-}
-input[type='range']::-moz-range-track {
-  width: 100%;
-  height: 5px;
-  cursor: pointer;
-  background: var(--input-border);
-  border-radius: 3px;
-}
-input[type='range']::-moz-range-thumb {
-  height: 16px;
-  width: 16px;
-  border: none;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
-  cursor: pointer;
 }
 
 @media screen and (max-width: 768px) {

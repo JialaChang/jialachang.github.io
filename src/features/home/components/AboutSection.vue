@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SvgIcon from '@/components/SvgIcon.vue';
 import GlassPanel from './GlassPanel.vue';
 
 const GITHUB_ICON =
@@ -11,14 +12,12 @@ const GITHUB_ICON =
     <div class="social-links">
       <a
         href="https://github.com/JialaChang"
-        class="social-link"
+        class="social-link ui-button ui-icon-button"
         target="_blank"
         rel="noopener"
         aria-label="GitHub"
       >
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path :d="GITHUB_ICON" />
-        </svg>
+        <SvgIcon :path="GITHUB_ICON" />
       </a>
     </div>
   </GlassPanel>
@@ -37,41 +36,6 @@ h1 {
 }
 
 .social-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  background: var(--glass-navbg);
-  border: 1px solid var(--glass-border);
-  color: var(--text-primary);
-  transition:
-    background 0.4s var(--ease-smooth),
-    border-color 0.4s var(--ease-smooth),
-    transform 0.4s var(--ease-smooth),
-    box-shadow 0.4s var(--ease-smooth);
-
-  svg {
-    width: 1.5rem;
-    height: 1.5rem;
-  }
-
-  &:hover,
-  &:focus-visible {
-    background: color-mix(in srgb, var(--star-white) 15%, transparent);
-    border-color: color-mix(in srgb, var(--star-white) 25%, transparent);
-    transform: translateY(-2px);
-    box-shadow: 0 0 16px rgb(0 0 0 / 0.3);
-  }
-
-  &:active {
-    transform: translateY(0) scale(0.94);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--glow-blue);
-    outline-offset: 2px;
-  }
+  --ui-icon-button-size: 3rem;
 }
 </style>

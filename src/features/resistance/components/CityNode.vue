@@ -77,14 +77,14 @@ const anchor = computed(() => {
 }
 
 .city-leader {
-  stroke: rgba(244, 236, 214, 0.75);
+  stroke: var(--ui-text-muted);
   stroke-width: 1;
   pointer-events: none;
 }
 
 .city-dot {
-  fill: #1c1811;
-  stroke: #f4ecd6;
+  fill: var(--marker);
+  stroke: var(--map-label);
   stroke-width: 1.6;
   pointer-events: none;
 }
@@ -94,12 +94,12 @@ const anchor = computed(() => {
 }
 
 .city-label {
-  font-family: 'Noto Serif TC', 'Songti TC', serif;
+  font-family: var(--font-serif);
   font-weight: 600;
   font-size: 11px;
-  fill: #f4ecd6;
+  fill: var(--map-label);
   paint-order: stroke;
-  stroke: rgba(20, 16, 10, 0.6);
+  stroke: var(--label-halo);
   stroke-width: 2.6;
   pointer-events: none;
 }
@@ -112,10 +112,10 @@ const anchor = computed(() => {
 .sel-ring {
   display: none;
   fill: none;
-  stroke: #e8c547;
+  stroke: var(--highlight);
   stroke-width: 2.6;
   pointer-events: none;
-  filter: drop-shadow(0 0 4px rgba(232, 197, 71, 0.8));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--highlight) 80%, transparent));
 }
 
 .city-node.selected .sel-ring {
@@ -123,21 +123,21 @@ const anchor = computed(() => {
 }
 
 .city-node.selected .city-dot {
-  stroke: #e8c547;
+  stroke: var(--highlight);
   stroke-width: 2.4;
 }
 
 .city-node.selected .city-label {
-  fill: #e8c547;
+  fill: var(--highlight);
 }
 
 .city-node.targetable .city-dot {
-  stroke: #fff6dd;
+  stroke: var(--map-label);
   stroke-width: 2.2;
 }
 
 .city-node.targetable .city-label {
-  fill: #fff6dd;
+  fill: var(--map-label);
 }
 
 /* A seat of government: the star replaces the dot and the name turns gold. */
@@ -145,7 +145,7 @@ const anchor = computed(() => {
   display: none;
 }
 .city-node.capital .city-label {
-  fill: #e8c547;
+  fill: var(--highlight);
   font-weight: 900;
   font-size: 12.5px;
 }

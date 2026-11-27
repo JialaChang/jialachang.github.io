@@ -1,7 +1,12 @@
 html,
 body {
+  height: 100%;
   margin: 0;
   padding: 0;
+}
+
+body {
+  font-size: 16px;
 }
 
 /* Lets each page lay out its elements as direct children of body. */

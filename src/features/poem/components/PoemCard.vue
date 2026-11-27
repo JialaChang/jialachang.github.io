@@ -34,8 +34,8 @@ defineProps<{ poem: Poem }>();
 
   background-color: white;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-  border-left: 5px solid var(--text-main);
-  border-right: 5px solid var(--text-main);
+  border-left: 5px solid var(--ui-text);
+  border-right: 5px solid var(--ui-text);
   text-align: center;
 
   /* transform and opacity are driven by the scroll position, so they must not transition. */
@@ -60,14 +60,14 @@ defineProps<{ poem: Poem }>();
 }
 
 .poem-card:hover {
-  box-shadow: 0 10px 20px rgba(47, 79, 79, 0.7);
+  box-shadow: 0 10px 20px color-mix(in srgb, var(--ui-text) 70%, transparent);
 }
 
 .poem-card::after {
   content: '◈';
   display: block;
   margin-top: 1.5rem;
-  color: var(--text-main);
+  color: var(--ui-text);
   opacity: 0.5;
   font-size: 1.5em;
 }
@@ -104,7 +104,7 @@ h2 {
 .poem-title .divider {
   flex: 0 0 45px;
   height: 1px;
-  background-color: var(--text-main);
+  background-color: var(--ui-text);
 }
 
 p {

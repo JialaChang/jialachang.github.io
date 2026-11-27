@@ -191,11 +191,11 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
 /* A separate overlay keeps the outline above neighbouring fills, so its width stays even. */
 .selection-outline {
   fill: none;
-  stroke: #e8c547;
+  stroke: var(--highlight);
   stroke-width: 3.5;
   stroke-linejoin: round;
   pointer-events: none;
-  filter: drop-shadow(0 0 5px rgba(232, 197, 71, 0.75));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--highlight) 75%, transparent));
 }
 
 .province.municipality {
@@ -209,19 +209,19 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
 }
 
 .province-label {
-  font-family: 'Noto Serif TC', 'Songti TC', serif;
+  font-family: var(--font-serif);
   font-weight: 600;
-  fill: #f4ecd6;
+  fill: var(--map-label);
   paint-order: stroke;
-  stroke: rgba(20, 16, 10, 0.55);
+  stroke: var(--label-halo);
   stroke-width: 2.4;
   pointer-events: none;
   text-anchor: middle;
 }
 
 .capital-star {
-  fill: #e8c547;
-  stroke: #1c1811;
+  fill: var(--highlight);
+  stroke: var(--marker);
   stroke-width: 1.2;
   pointer-events: none;
 }

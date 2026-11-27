@@ -24,7 +24,7 @@ const { time, date } = useClock();
   text-align: center;
   cursor: pointer;
   transition: margin 1s var(--ease-glide);
-  animation: rise-in 0.9s var(--ease-spring) backwards;
+  animation: ui-rise-in 0.9s var(--ease-spring) backwards;
 
   .time {
     font-size: clamp(2.5rem, 10vw, 3.5rem);
@@ -64,7 +64,7 @@ const { time, date } = useClock();
   }
 
   &:hover .time {
-    color: var(--text-primary);
+    color: var(--ui-text);
   }
 
   &:not(.expanded):hover .time {

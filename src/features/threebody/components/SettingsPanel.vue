@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import SvgIcon from '@/components/SvgIcon.vue';
 import type { SettingsTab } from '../composables/useThreeBody';
 import { ICONS } from '../data/icons';
-import SvgIcon from './SvgIcon.vue';
 
 defineProps<{ open: boolean }>();
 const activeTab = defineModel<SettingsTab>('activeTab', { required: true });
@@ -14,7 +14,7 @@ const TABS: { id: SettingsTab; title: string }[] = [
 </script>
 
 <template>
-  <div class="setting-panel" :class="{ show: open }">
+  <div class="setting-panel ui-glass" :class="{ show: open }">
     <div class="tab-header">
       <button
         v-for="tab in TABS"
@@ -31,7 +31,7 @@ const TABS: { id: SettingsTab; title: string }[] = [
     <div
       v-for="tab in TABS"
       :key="tab.id"
-      class="tab-pane"
+      class="tab-pane ui-scroll"
       :class="{ active: tab.id === activeTab }"
     >
       <h4>{{ tab.title }}</h4>
@@ -46,15 +46,6 @@ const TABS: { id: SettingsTab; title: string }[] = [
   width: 100%;
   height: 80vh;
   border-radius: 1.5rem;
-
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  backdrop-filter: blur(20px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 24px 60px rgba(0, 0, 0, 0.45);
-
   flex-direction: column;
   align-items: center;
   overflow: hidden;
@@ -62,14 +53,7 @@ const TABS: { id: SettingsTab; title: string }[] = [
 
 .setting-panel.show {
   display: flex;
-  animation: panel-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-@keyframes panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
+  animation: ui-rise-in 0.28s var(--ease-smooth);
 }
 
 .tab-header {
@@ -78,8 +62,8 @@ const TABS: { id: SettingsTab; title: string }[] = [
   margin: 1.25rem 0 0.5rem;
   padding: 0.3rem;
 
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--input-border);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 999px;
 }
 
@@ -113,9 +97,9 @@ const TABS: { id: SettingsTab; title: string }[] = [
 
 .tab-header > button.show {
   opacity: 1;
-  background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: 0 0 12px var(--accent-glow);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+  box-shadow: 0 0 12px var(--ui-accent-glow);
 }
 
 .tab-pane {
@@ -125,33 +109,15 @@ const TABS: { id: SettingsTab; title: string }[] = [
   min-height: 0;
   flex-direction: column;
   align-items: center;
-  overflow-y: auto;
   padding-bottom: 1.5rem;
-
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 
 .tab-pane.active {
   display: flex;
 }
 
-/* Fallback for browsers without scrollbar-width / scrollbar-color. */
-.tab-pane::-webkit-scrollbar {
-  width: 6px;
-}
-
-.tab-pane::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 3px;
-}
-
-.tab-pane::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
 h4 {
-  color: var(--text-dim);
+  color: var(--ui-text-dim);
   margin: 0.75rem 0 0.25rem;
   font-size: 0.85rem;
   font-weight: 600;

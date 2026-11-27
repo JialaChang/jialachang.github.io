@@ -1,14 +1,3 @@
-/* Styled after a 1930s general-staff operations map. */
-:root[data-page='resistance'] {
-  --table: #17140f;
-  --paper: #e3d9bc;
-  --ink: #3a3226;
-  --roc: #2f5d8f;
-  --japan: #a83a2e;
-  --gold: #c9a227;
-  --seal: #b5482f;
-}
-
 /* :where() keeps the reset at zero specificity so component rules always win. */
 :where([data-page='resistance']) * {
   box-sizing: border-box;
@@ -16,17 +5,12 @@
   padding: 0;
 }
 
-:root[data-page='resistance'],
-[data-page='resistance'] body {
-  height: 100%;
-}
-
 [data-page='resistance'] body {
   background:
     radial-gradient(1200px 700px at 45% 30%, rgba(255, 240, 200, 0.05), transparent 70%),
     var(--table);
   color: var(--paper);
-  font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+  font-family: var(--font-serif);
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -34,7 +18,7 @@
 
 /* Low specificity so a component can still restyle a muted element. */
 :where([data-page='resistance']) .muted {
-  color: rgba(227, 217, 188, 0.45);
+  color: var(--ui-text-dim);
   font-size: 0.88rem;
 }
 

@@ -1,20 +1,13 @@
 :root[data-page='home'] {
-  --star-white: rgb(255 255 255);
-  --sky-blue: rgb(165 216 255);
-
-  --text-primary: var(--star-white);
-  --text-secondary: color-mix(in srgb, var(--star-white) 80%, transparent);
-  --glass-navbg: color-mix(in srgb, var(--star-white) 5%, transparent);
-  --glass-border: color-mix(in srgb, var(--star-white) 10%, transparent);
-  --glow-blue: color-mix(in srgb, var(--sky-blue) 65%, transparent);
-  --glow-wblue: color-mix(in srgb, var(--sky-blue) 30%, transparent);
+  --text-secondary: color-mix(in srgb, var(--ui-text) 80%, transparent);
+  --glow-blue: color-mix(in srgb, var(--ui-accent) 65%, transparent);
+  --glow-wblue: color-mix(in srgb, var(--ui-accent) 30%, transparent);
 
   --font-main: 'Trebuchet MS', 'LXGW WenKai Mono TC', sans-serif;
   --font-chinese: 'LXGW WenKai Mono TC', serif;
 
   --ease-spring: cubic-bezier(0.34, 1.25, 0.64, 1);
   --ease-glide: cubic-bezier(0.34, 1.15, 0.64, 1);
-  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
 
   --layer-background: -1;
   --layer-content: 1;
@@ -33,19 +26,10 @@
   background: radial-gradient(ellipse at 50% 35%, #0a0e1cd0 0%, #020205d0 70%);
   perspective: 1000px;
 
-  font-size: 16px;
   font-family: var(--font-main);
-  color: var(--text-primary);
+  color: var(--ui-text);
 
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* Global on purpose: several scoped components share this entrance animation. */
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
 }

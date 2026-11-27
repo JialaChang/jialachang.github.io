@@ -27,8 +27,8 @@ const toHex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 <style scoped>
 .data-card {
   width: 70%;
-  background: var(--input-color);
-  border: 1px solid var(--input-border);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 10px;
   padding: 1rem 1.1rem;
   margin-top: 1rem;
@@ -42,18 +42,18 @@ const toHex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
   font-weight: 400;
   font-size: 1rem;
   letter-spacing: 0.08em;
-  color: var(--text-color);
+  color: var(--ui-text);
   margin-bottom: 0.2rem;
 }
 
 .data-row {
   font-size: 0.85rem;
-  color: var(--text-dim);
+  color: var(--ui-text-dim);
 }
 
 .data-row span {
   float: right;
-  color: var(--text-color);
+  color: var(--ui-text);
   font-family: Consolas, 'SF Mono', monospace;
   font-variant-numeric: tabular-nums;
 }

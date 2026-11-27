@@ -23,15 +23,22 @@ function setHalf(): void {
         <span class="move-count">{{ troops }}</span>
         <span class="move-unit">萬人</span>
       </div>
-      <input v-model.number="troops" type="range" min="1" :max="from.army" aria-label="出兵數量" />
+      <input
+        v-model.number="troops"
+        class="ui-range"
+        type="range"
+        min="1"
+        :max="from.army"
+        aria-label="出兵數量"
+      />
       <div class="move-quick">
-        <button type="button" @click="troops = 1">1</button>
-        <button type="button" @click="setHalf">一半</button>
-        <button type="button" @click="troops = from.army">全部</button>
+        <button type="button" class="ui-button" @click="troops = 1">1</button>
+        <button type="button" class="ui-button" @click="setHalf">一半</button>
+        <button type="button" class="ui-button" @click="troops = from.army">全部</button>
       </div>
       <div class="move-actions">
-        <button type="button" class="btn-ghost" @click="emit('cancel')">取消</button>
-        <button type="button" class="btn-solid" @click="emit('confirm', troops)">
+        <button type="button" class="ui-button" @click="emit('cancel')">取消</button>
+        <button type="button" class="ui-button ui-button--solid" @click="emit('confirm', troops)">
           {{ isAttack ? '進攻' : '出發' }}
         </button>
       </div>
@@ -53,8 +60,8 @@ function setHalf(): void {
 
 .move-card {
   width: min(360px, 100%);
-  background: #201c15;
-  border: 1px solid rgba(227, 217, 188, 0.35);
+  background: var(--table-raised);
+  border: 1px solid var(--ui-border-hover);
   box-shadow: 0 14px 50px rgba(0, 0, 0, 0.65);
   padding: 20px 22px;
 }
@@ -82,13 +89,11 @@ function setHalf(): void {
 }
 
 .move-unit {
-  color: rgba(227, 217, 188, 0.6);
+  color: var(--ui-text-dim);
   font-size: 0.85rem;
 }
 
-input[type='range'] {
-  width: 100%;
-  accent-color: var(--gold);
+input {
   margin: 10px 0 14px;
 }
 
@@ -100,17 +105,8 @@ input[type='range'] {
 
 .move-quick button {
   flex: 1;
-  font-family: inherit;
   font-size: 0.86rem;
   padding: 7px 0;
-  background: none;
-  border: 1px solid rgba(227, 217, 188, 0.35);
-  color: var(--paper);
-  cursor: pointer;
-}
-
-.move-quick button:hover {
-  background: rgba(227, 217, 188, 0.12);
 }
 
 .move-actions {
@@ -120,27 +116,9 @@ input[type='range'] {
 
 .move-actions button {
   flex: 1;
-  font-family: inherit;
   font-weight: 600;
   font-size: 0.95rem;
   letter-spacing: 0.2em;
   padding: 10px 0;
-  cursor: pointer;
-}
-
-.move-actions .btn-ghost {
-  background: none;
-  border: 1px solid rgba(227, 217, 188, 0.35);
-  color: rgba(227, 217, 188, 0.75);
-}
-
-.move-actions .btn-solid {
-  background: var(--paper);
-  border: none;
-  color: var(--table);
-}
-
-.move-actions .btn-solid:hover {
-  background: #fff3d6;
 }
 </style>

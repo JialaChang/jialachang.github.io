@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PAGE_PATHS } from '@/router/paths';
+import HomeLink from '@/components/HomeLink.vue';
 import { NATION_NAME } from '../data/scenario';
 import type { NationId } from '../model/types';
 
@@ -14,11 +14,16 @@ const emit = defineEmits<{ endTurn: [] }>();
       <span class="turn-label">當前行動方</span>
       <span class="turn-faction" :class="faction">{{ NATION_NAME[faction] }}</span>
       <span class="turn-label">第 {{ turn }} 回合</span>
-      <button type="button" class="end-turn-btn" :disabled="ended" @click="emit('endTurn')">
+      <button
+        type="button"
+        class="end-turn-btn ui-button ui-button--solid"
+        :disabled="ended"
+        @click="emit('endTurn')"
+      >
         結束回合
       </button>
     </div>
-    <RouterLink class="home-btn" :to="PAGE_PATHS.home">返回主頁</RouterLink>
+    <HomeLink class="home-btn ui-button" />
   </header>
 </template>
 
@@ -29,7 +34,7 @@ const emit = defineEmits<{ endTurn: [] }>();
   align-items: center;
   gap: 16px;
   padding: 14px 24px;
-  border-bottom: 1px solid rgba(227, 217, 188, 0.18);
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .title {
@@ -43,7 +48,7 @@ const emit = defineEmits<{ endTurn: [] }>();
   font-weight: 400;
   font-size: 1rem;
   letter-spacing: 0.25em;
-  color: rgba(227, 217, 188, 0.55);
+  color: var(--ui-text-dim);
 }
 
 .turn-box {
@@ -55,7 +60,7 @@ const emit = defineEmits<{ endTurn: [] }>();
 }
 
 .turn-label {
-  color: rgba(227, 217, 188, 0.55);
+  color: var(--ui-text-dim);
   letter-spacing: 0.1em;
 }
 
@@ -68,57 +73,22 @@ const emit = defineEmits<{ endTurn: [] }>();
 }
 
 .turn-faction.roc {
-  color: #7fa8d4;
+  color: var(--roc-bright);
 }
 .turn-faction.jap {
-  color: #d97b6b;
+  color: var(--japan-bright);
 }
 
-.end-turn-btn {
-  font-family: inherit;
-  font-weight: 600;
+.end-turn-btn,
+.home-btn {
   font-size: 0.9rem;
+  font-weight: 600;
   letter-spacing: 0.25em;
-  padding: 8px 20px 8px 24px; /* offsets the trailing letter-spacing */
-  color: var(--table);
-  background: var(--paper);
-  border: none;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.end-turn-btn:hover {
-  background: #fff3d6;
-}
-.end-turn-btn:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
+  padding: 8px 16px 8px 20px; /* offsets the trailing letter-spacing */
 }
 
 .home-btn {
   justify-self: end;
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 0.9rem;
-  letter-spacing: 0.25em;
-  padding: 8px 16px 8px 20px; /* offsets the trailing letter-spacing */
-  color: rgba(227, 217, 188, 0.75);
-  background: none;
-  border: 1px solid rgba(227, 217, 188, 0.35);
-  text-decoration: none;
-  transition:
-    color 0.15s ease,
-    background 0.15s ease;
-}
-
-.home-btn:hover {
-  color: var(--paper);
-  background: rgba(227, 217, 188, 0.12);
-}
-
-.home-btn:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
 }
 
 /* Two rows: title and home button, then the turn info centred below. */

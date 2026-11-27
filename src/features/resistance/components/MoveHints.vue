@@ -39,7 +39,7 @@ const targets = computed(() => props.targetIds.map((id) => ({ id, ...hintPoint(i
 
 <style scoped>
 .move-hint {
-  stroke: #fff6dd;
+  stroke: var(--map-label);
   stroke-width: 1.7;
   stroke-dasharray: 7 5;
   fill: none;
@@ -55,29 +55,29 @@ const targets = computed(() => props.targetIds.map((id) => ({ id, ...hintPoint(i
 }
 
 .capital-target {
-  fill: #fff6dd;
-  stroke: #1c1811;
+  fill: var(--map-label);
+  stroke: var(--marker);
   stroke-width: 1.4;
   pointer-events: none;
 }
 
 .capital-name {
-  font-family: 'Noto Serif TC', 'Songti TC', serif;
+  font-family: var(--font-serif);
   font-size: 10px;
   font-weight: 600;
-  fill: #fff6dd;
+  fill: var(--map-label);
   paint-order: stroke;
-  stroke: rgba(20, 16, 10, 0.65);
+  stroke: var(--label-halo);
   stroke-width: 2.4;
   pointer-events: none;
   text-anchor: middle;
 }
 
 .capital-origin {
-  fill: #e8c547;
+  fill: var(--highlight);
 }
 .capital-origin-name {
-  fill: #e8c547;
+  fill: var(--highlight);
   font-weight: 900;
 }
 </style>

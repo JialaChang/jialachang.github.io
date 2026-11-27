@@ -47,17 +47,17 @@ defineProps<{ game: Game; provinceId: ProvinceId | null; log: LogEntry[] }>();
 }
 
 .panel-block {
-  border: 1px solid rgba(227, 217, 188, 0.22);
+  border: 1px solid var(--ui-border);
   padding: 14px 16px;
-  background: rgba(227, 217, 188, 0.04);
+  background: var(--ui-surface);
 }
 
 .panel-heading {
   font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0.45em;
-  color: rgba(227, 217, 188, 0.6);
-  border-bottom: 1px solid rgba(227, 217, 188, 0.18);
+  color: var(--ui-text-dim);
+  border-bottom: 1px solid var(--ui-border);
   padding-bottom: 8px;
   margin-bottom: 10px;
   cursor: pointer;
@@ -72,7 +72,7 @@ defineProps<{ game: Game; provinceId: ProvinceId | null; log: LogEntry[] }>();
 }
 
 .panel-heading:hover {
-  color: rgba(227, 217, 188, 0.9);
+  color: var(--ui-text-muted);
 }
 
 /* Disclosure arrow. */
@@ -99,7 +99,7 @@ details.panel-block:not([open]) > .panel-heading {
 .howto {
   font-size: 0.84rem;
   line-height: 1.75;
-  color: rgba(227, 217, 188, 0.75);
+  color: var(--ui-text-muted);
   padding-left: 1.4em;
 }
 

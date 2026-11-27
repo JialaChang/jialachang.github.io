@@ -17,20 +17,20 @@ defineProps<{ x: number; y: number; army: number; owner: NationId; city?: boolea
 }
 
 .army-badge circle {
-  fill: #1c1811;
+  fill: var(--marker);
   stroke-width: 2.6;
 }
 
 .army-badge.roc circle {
-  stroke: #6fa3dd;
+  stroke: var(--roc-bright);
 }
 .army-badge.jap circle {
-  stroke: #e0705a;
+  stroke: var(--japan-bright);
 }
 
 .army-badge text {
-  fill: #fff8e4;
-  font-family: 'Noto Serif TC', serif;
+  fill: var(--map-label);
+  font-family: var(--font-serif);
   font-weight: 900;
   font-size: 15px;
   text-anchor: middle;

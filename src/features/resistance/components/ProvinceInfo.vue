@@ -49,9 +49,9 @@ const info = computed(() => {
 }
 
 .info-owner.roc {
-  color: #7fa8d4;
+  color: var(--roc-bright);
 }
 .info-owner.jap {
-  color: #d97b6b;
+  color: var(--japan-bright);
 }
 </style>
