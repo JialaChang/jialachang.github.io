@@ -180,7 +180,7 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
   filter: drop-shadow(0 0 5px rgba(232, 197, 71, 0.75));
 }
 
-.province.city {
+.province.municipality {
   stroke-width: 0.9;
 }
 

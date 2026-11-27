@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import type { LogEntry } from '../composables/useResistanceGame';
+import type { EventKind } from '../model/types';
 
 defineProps<{ entries: LogEntry[] }>();
+
+const HIGHLIGHT: Partial<Record<EventKind, string>> = {
+  battleWin: 'log-battle',
+  battleLose: 'log-battle',
+  capitalFell: 'log-capture',
+  gameOver: 'log-capture',
+};
 </script>
 
 <template>
   <ul class="battle-log">
-    <li
-      v-for="entry in entries"
-      :key="entry.id"
-      :class="entry.kind !== 'move' && `log-${entry.kind}`"
-    >
+    <li v-for="entry in entries" :key="entry.id" :class="HIGHLIGHT[entry.kind]">
       <span class="log-turn">第{{ entry.turn }}回合</span>{{ entry.text }}
     </li>
   </ul>
