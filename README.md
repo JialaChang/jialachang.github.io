@@ -1,6 +1,6 @@
 # Starle Web
 
-個人作品集網站，以純 HTML / CSS / JS 建構
+個人作品集網站，以 Vue 3 + TypeScript 建構的單頁應用
 
 **網站連結**：[jialachang.github.io](https://jialachang.github.io/)
 
@@ -13,53 +13,74 @@
   <img src="./docs/resistance.png" width="48%" alt="抗戰到底・一九三七">
 </p>
 
+## 本地開發
+
+需要 Node.js 22.18 以上的 22 版，或 24.12 以上（見 `package.json` 的 `engines`）；CI 使用 Node.js 24。
+
+```bash
+npm ci
+npm run dev
+```
+
+| 指令 | 用途 |
+|------|------|
+| `npm run dev` | 啟動開發伺服器 |
+| `npm run build` | 型別檢查並建置到 `dist/` |
+| `npm run preview` | 預覽建置結果 |
+| `npm run lint` / `npm run lint:fix` | ESLint 檢查／自動修正 |
+| `npm run format` / `npm run format:check` | Prettier 排版／檢查 |
+| `npm run type-check` | 僅做型別檢查 |
+| `npm test` | 執行 Vitest 單元測試 |
+
+## 部署
+
+推送到 `main` 後，GitHub Actions（`.github/workflows/deploy.yml`）會執行檢查、建置並部署到 GitHub Pages。Pull request 只執行檢查與建置。
+
+儲存庫的 **Settings → Pages → Source** 需設為 **GitHub Actions**。
+
 ## 專案結構
 
 ```
-StarleWeb/
-├── index.html              ← 網站入口
+.
+├── index.html              ← 唯一入口
+├── build/                  ← 為每個路由產生 HTML 的 Vite plugin
+├── public/                 ← 原樣複製的靜態檔案
 ├── docs/                   ← README 截圖
 └── src/
-    ├── index/              ← 主頁
-    │   ├── index.js
-    │   ├── main.js
-    │   ├── index.css
-    │   ├── main.css
-    │   └── about.css
-    ├── threebody/          ← 三體模擬器
-    │   ├── threebody.html
-    │   ├── threebody.js
-    │   ├── threebody.css
-    │   └── solutions.js
-    ├── poem/               ← 詩詞推薦頁
-    │   ├── poem.html
-    │   ├── poem.js
-    │   └── poem.css
-    └── resistance/         ← 抗戰到底・一九三七
-        ├── resistance.html
-        ├── resistance.ts
-        ├── mapdata.ts
-        ├── resistance.css
-        └── assets/         ← 背景史料照片
+    ├── main.ts
+    ├── App.vue
+    ├── router/             ← 路由與舊網址對照
+    ├── composables/        ← 跨頁共用邏輯
+    ├── styles/
+    └── features/
+        ├── home/           ← 主頁
+        ├── poem/           ← 詩詞推薦頁
+        ├── threebody/      ← 三體模擬器
+        │   ├── simulation/ ← 物理運算
+        │   └── rendering/  ← three.js 渲染
+        └── resistance/     ← 抗戰到底・一九三七
+            ├── model/      ← 遊戲規則
+            ├── data/       ← 地圖與開局資料
+            └── assets/     ← 背景史料照片
 ```
 
-## 外部依賴
+| 頁面 | 網址 |
+|------|------|
+| 主頁 | `/` |
+| 詩詞推薦 | `/poem` |
+| 三體模擬 | `/threebody` |
+| 抗戰到底 | `/resistance` |
 
-所有依賴皆透過 CDN 載入，無需本地安裝：
+## 主要依賴
 
 | 依賴 | 用途 |
 |------|------|
+| Vue 3、Vue Router | 介面與路由 |
+| Vite、TypeScript | 建置與型別檢查 |
 | Three.js r160 | 三體模擬器 3D 渲染 |
-| Google Fonts — Montserrat | 主頁英文字型 |
 | Google Fonts — LXGW WenKai Mono TC | 主頁中文字型 |
 | Google Fonts — Noto Serif TC | 詩詞頁、抗戰頁中文字型 |
 
-## 本地預覽
+## 授權與來源
 
-三體模擬器使用 ES6 模組，需透過 HTTP 伺服器開啟（直接點開 `threebody.html` 會因瀏覽器安全限制無法載入）：
-
-```bash
-python3 -m http.server 8080
-# or
-npx serve .
-```
+抗戰頁的省界改繪自 Wikimedia Commons《空白中華民國全圖.svg》（CC BY-SA 4.0）：逐省提取向量路徑後處理，將東北九省合併回 1930 年代三省、院轄市與海南併回所屬省份、修正原檔察哈爾誤標問題並簡化座標。該作品同樣以 CC BY-SA 4.0 釋出。

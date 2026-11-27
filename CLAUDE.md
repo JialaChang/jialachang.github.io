@@ -1,0 +1,66 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project overview
+
+Starle Web — a personal portfolio site (`jialachang.github.io`): a Vue 3 + TypeScript single-page app built with Vite and deployed to GitHub Pages by GitHub Actions. Fonts come from Google Fonts; everything else is bundled from npm.
+
+## Commands
+
+```bash
+npm ci
+npm run dev           # development server
+npm run build         # type-check, then build to dist/
+npm run preview       # serve the build
+npm run lint
+npm run format        # format:check to verify only
+npm run type-check
+npm test              # Vitest
+```
+
+## Structure
+
+- `index.html`, `src/main.ts`, `src/App.vue` — single entry point
+- `src/router/` — `paths.ts` lists page and legacy URLs; it is shared with the build plugin, so keep it free of Vue and DOM imports
+- `src/composables/` — shared helpers that clean up on unmount (window events, timers, frame throttling)
+- `src/features/<page>/` — one folder per page (`home`, `poem`, `threebody`, `resistance`) with its view, components, composables, data and page CSS
+  - `threebody/`: `simulation/` (pure physics) → `rendering/` (three.js, pinned to 0.160.0) → Vue UI
+  - `resistance/`: `model/` (pure game rules) → `composables/useResistanceGame.ts` (controller) → components (SVG map and panels). `data/mapData.ts` is adapted from a Wikimedia Commons map (CC BY-SA 4.0); keep the attribution
+- `build/spaEntries.ts` — copies `index.html` to a file per route, legacy URL and `404.html` so deep links work on GitHub Pages
+
+To add a page: add its path to `src/router/paths.ts`, a route in `src/router/index.ts`, and a link in `MainPanel.vue`.
+
+## Commit messages
+
+Write commit messages in English, in this format:
+
+```
+<type>(<scope>): <short summary of the change>
+
+- <change 1>
+- <change 2>
+- <change 3>
+```
+
+- `type`: `feat`, `fix`, `refactor`, `perf`, `style`, `test`, `docs`, `build`, `ci` or `chore`
+- `scope`: the affected area, such as `home`, `poem`, `threebody`, `resistance`, `site` or `repo`
+- Summary: imperative mood, no trailing period
+- Body: one bullet per notable change, separated from the summary by a blank line
+
+## Code conventions
+
+- Vue components use `<script setup lang="ts">`.
+- Keep game rules and physics free of Vue and DOM code so they can be unit tested. Do not make three.js objects reactive.
+- Prefer scoped styles. Page-wide rules go in the page's CSS file and must be guarded by `[data-page='<route name>']`, because every page shares one document.
+- Anything registered on `window` or scheduled with a timer or animation frame must be released on unmount.
+
+## Comments
+
+- Write comments in English.
+- Explain why, not what. Remove comments that restate the code.
+- No decorative banner comments.
+
+## Interface text
+
+User-facing text is Traditional Chinese (`zh-TW`). Page titles follow `Starle Web — <頁面名稱>` (set through route `meta.title`).
