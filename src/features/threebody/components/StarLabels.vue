@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue';
-import { STARS } from '../data/stars';
+import { PLANET_NAME, STARS } from '../data/stars';
 import type { ScreenPoint } from '../rendering/ThreeBodyScene';
 
 defineProps<{ followed: number | null }>();
+// In the order the scene lists its bodies.
+const NAMES = [...STARS.map(({ name }) => name), PLANET_NAME];
 const emit = defineEmits<{ select: [index: number] }>();
 const labels = useTemplateRef<HTMLElement[]>('labels');
 
 // Written straight to the DOM: this runs every frame, too often for reactive state.
-function place(points: ScreenPoint[]): void {
+function place(points: ScreenPoint[], hovered: number | null): void {
   labels.value?.forEach((label) => {
-    const point = points[Number(label.dataset.index)];
+    const index = Number(label.dataset.index);
+    const point = points[index];
     if (!point) return;
+    label.classList.toggle('hovered', index === hovered);
     // Anchored on the upper right of the disc, so the name never covers the surface.
     const reach = point.radius * Math.SQRT1_2;
     label.style.transform = `translate(${point.x + reach}px, ${point.y - reach}px)`;
@@ -25,8 +29,8 @@ defineExpose({ place });
 <template>
   <div class="star-labels">
     <span
-      v-for="(star, index) in STARS"
-      :key="star.name"
+      v-for="(name, index) in NAMES"
+      :key="name"
       ref="labels"
       class="star-label"
       :data-index="index"
@@ -34,11 +38,11 @@ defineExpose({ place });
       <button
         type="button"
         :class="{ followed: followed === index }"
-        :aria-label="`${followed === index ? '停止跟隨' : '跟隨'} ${star.name}`"
+        :aria-label="`${followed === index ? '停止跟隨' : '跟隨'} ${name}`"
         :title="followed === index ? '停止跟隨' : '跟隨'"
         @click="emit('select', index)"
       >
-        {{ star.name }}
+        {{ name }}
       </button>
     </span>
   </div>
@@ -81,7 +85,8 @@ button {
 
 button:hover,
 button:focus-visible,
-button.followed {
+button.followed,
+.hovered button {
   color: var(--ui-accent);
 }
 
@@ -101,7 +106,10 @@ button::before {
   transform-origin: right;
 }
 
-button.followed::before {
+button:hover::before,
+button:focus-visible::before,
+button.followed::before,
+.hovered button::before {
   background: var(--ui-accent);
 }
 </style>

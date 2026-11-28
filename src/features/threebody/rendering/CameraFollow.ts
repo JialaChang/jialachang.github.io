@@ -25,11 +25,19 @@ export class CameraFollow {
     return this.followed !== null;
   }
 
-  follow(index: number | null, camera: PerspectiveCamera, centre: Vector3): void {
+  follow(
+    index: number | null,
+    camera: PerspectiveCamera,
+    centre: Vector3,
+    closeness = FOLLOW_DISTANCE,
+  ): void {
     if (index === this.followed) return;
     const distance = camera.position.distanceTo(centre);
-    if (this.followed === null) this.homeDistance = distance;
-    this.distanceGoal = index === null ? this.homeDistance : Math.min(distance, FOLLOW_DISTANCE);
+    const starting = this.followed === null;
+    if (starting) this.homeDistance = distance;
+    // Coming from the overview never pulls away; between targets each gets its own distance.
+    const close = starting ? Math.min(distance, closeness) : closeness;
+    this.distanceGoal = index === null ? this.homeDistance : close;
     this.followed = index;
     this.retargeting = true;
     this.travelling = true;

@@ -3,8 +3,22 @@ import HomeLink from '@/components/HomeLink.vue';
 import SvgIcon from '@/components/SvgIcon.vue';
 import { ICONS } from '../data/icons';
 
-defineProps<{ paused: boolean; observatoryOpen: boolean }>();
-const emit = defineEmits<{ reset: []; togglePause: []; toggleSettings: [] }>();
+import type { Drawer } from '../composables/useThreeBody';
+
+defineProps<{
+  paused: boolean;
+  speed: number;
+  canSkip: boolean;
+  drawer: Drawer | null;
+  // The observatory appears once a civilisation has succeeded.
+  unlocked: boolean;
+}>();
+const emit = defineEmits<{
+  skip: [];
+  togglePause: [];
+  cycleSpeed: [];
+  toggleDrawer: [drawer: Drawer];
+}>();
 </script>
 
 <template>
@@ -12,11 +26,12 @@ const emit = defineEmits<{ reset: []; togglePause: []; toggleSettings: [] }>();
     <button
       type="button"
       class="ui-button ui-icon-button ui-glass"
-      aria-label="重新開始"
-      title="重新開始"
-      @click="emit('reset')"
+      aria-label="跳過這一輪"
+      title="跳過這一輪"
+      :disabled="!canSkip"
+      @click="emit('skip')"
     >
-      <SvgIcon :path="ICONS.reset" />
+      <SvgIcon :path="ICONS.skip" />
     </button>
     <button
       type="button"
@@ -29,14 +44,36 @@ const emit = defineEmits<{ reset: []; togglePause: []; toggleSettings: [] }>();
     </button>
     <button
       type="button"
-      class="ui-button ui-icon-button ui-glass"
-      aria-label="觀測站"
-      title="觀測站"
-      :aria-expanded="observatoryOpen"
-      @click="emit('toggleSettings')"
+      class="ui-button ui-icon-button ui-glass speed"
+      :aria-label="`播放速度 ${speed} 倍`"
+      title="播放速度"
+      @click="emit('cycleSpeed')"
     >
-      <SvgIcon :path="ICONS.settings" />
+      {{ speed }}×
     </button>
+    <button
+      type="button"
+      class="ui-button ui-icon-button ui-glass"
+      aria-label="文明檔案"
+      title="文明檔案"
+      :aria-expanded="drawer === 'archive'"
+      @click="emit('toggleDrawer', 'archive')"
+    >
+      <SvgIcon :path="ICONS.archive" />
+    </button>
+    <Transition name="unlock">
+      <button
+        v-if="unlocked"
+        type="button"
+        class="ui-button ui-icon-button ui-glass"
+        aria-label="觀測站"
+        title="觀測站"
+        :aria-expanded="drawer === 'observatory'"
+        @click="emit('toggleDrawer', 'observatory')"
+      >
+        <SvgIcon :path="ICONS.settings" />
+      </button>
+    </Transition>
     <HomeLink class="ui-button ui-icon-button ui-glass" title="返回主頁">
       <SvgIcon :path="ICONS.home" />
     </HomeLink>
@@ -62,9 +99,25 @@ const emit = defineEmits<{ reset: []; togglePause: []; toggleSettings: [] }>();
   backdrop-filter: none;
 }
 
+.speed {
+  font-family: var(--ui-font-mono);
+  font-size: 0.95rem;
+}
+
 button[aria-expanded='true'] {
   border-color: var(--ui-accent);
   color: var(--ui-accent);
+}
+
+.unlock-enter-active {
+  transition:
+    opacity 1.2s ease,
+    transform 1.2s var(--ui-ease-release);
+}
+
+.unlock-enter-from {
+  opacity: 0;
+  transform: scale(0.4);
 }
 
 @media screen and (max-width: 768px) {
@@ -78,6 +131,10 @@ button[aria-expanded='true'] {
 @media (prefers-reduced-motion: reduce) {
   .control-container {
     animation: none;
+  }
+
+  .unlock-enter-active {
+    transition: none;
   }
 }
 </style>

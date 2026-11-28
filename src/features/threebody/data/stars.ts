@@ -39,6 +39,8 @@ export const STARS: StarMeta[] = [
   },
 ];
 
+export const PLANET_NAME = '三體星';
+
 export const INITIAL_STATES: BodyState[] = [
   { mass: 1.1, pos: [0, 0, 0.617173], vel: [-0.919344, -0.525889, 0] },
   { mass: 1.0, pos: [-1, 0, 0], vel: [0.505639, 0.289239, 0.00634784] },

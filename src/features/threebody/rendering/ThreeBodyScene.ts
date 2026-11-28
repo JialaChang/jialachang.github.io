@@ -3,33 +3,41 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { StarMeta } from '../data/stars';
 import {
   STEP_INTERVAL,
-  computeAccelerations,
-  createBody,
-  integrate,
-  recenterOnMass,
-  resetBody,
+  TIME_STEP,
   velocityOf,
   type Body,
   type BodyState,
 } from '../simulation/physics';
+import { starRadius, starScale } from '../simulation/starSize';
+import type { Round } from '../story/round';
 import { FixedStepClock } from '../simulation/FixedStepClock';
 import { createBackgroundStars } from './backgroundStars';
 import { CameraFollow } from './CameraFollow';
 import { createDeepSky } from './deepSky';
+import { Departure } from './Departure';
 import { pickStar } from './pickStar';
-import { STAR_RADIUS, Star } from './Star';
+import { Planet, PLANET_RADIUS } from './Planet';
+import { planetFocus } from './planetFocus';
+import { Star } from './Star';
 import { StarPointer } from './StarPointer';
 import { Trail, type TrailViewport } from './Trail';
 
 export const DEFAULT_TRAIL_SECONDS = 15;
-const CAMERA_DISTANCE = 3;
-const CAMERA_RANGE = { min: 0.3, max: 80 };
+// The planet comes after the three stars wherever bodies are listed by index.
+export const PLANET_INDEX = 3;
+const PLANET_TRAIL_COLOR = 0x6fa8e8;
+// Far enough to take in the planet's sun as well.
+const PLANET_FOLLOW_DISTANCE = 1.2;
+const CAMERA_DISTANCE = 3.5;
+const CAMERA_RANGE = { min: 0.22, max: 80 };
+// Until the viewer chooses a zoom, the camera keeps the whole system in view.
+// `margin` and `base` allow for the room names take and for bodies nearer the camera than
+// the centre; `rate` is how fast it reframes.
+const FRAMING = { margin: 1.15, base: 1, min: 2.8, max: 9, rate: 1.2 };
 // Sharper screens gain little from more pixels and pay for every one of them.
 const MAX_PIXEL_RATIO = 1.5;
 // A long stall must not make the star surfaces leap ahead.
 const MAX_FRAME_SECONDS = 0.1;
-// Keeps extreme masses typed into the form from hiding or filling the view.
-const STAR_SCALE_RANGE = { min: 0.5, max: 2.5 };
 // The camera starts to drift once it has been left alone this long.
 const IDLE_BEFORE_ROTATE_MS = 8000;
 const AUTO_ROTATE_SPEED = 0.35;
@@ -51,6 +59,10 @@ export interface ScreenPoint {
 
 export class ThreeBodyScene {
   paused = false;
+  // How many seconds of story pass in one real second.
+  speed = 1;
+  // Stops story time while the stage is hidden.
+  held = false;
 
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(75, 1, 0.1, 10000);
@@ -72,18 +84,25 @@ export class ThreeBodyScene {
   private lastFrameTime: number | null = null;
   private starSeconds = 0;
   private viewHeight = 1;
-  private readonly bodies: Body[];
   private readonly visuals: StarVisual[];
+  private readonly planet = new Planet();
+  private readonly planetTrail: Trail;
+  private readonly velocity = new Vector3();
+  private autoFrame = true;
+  private readonly departure = new Departure(this.trailViewport);
+  // Where the camera looks when it follows the planet.
+  private readonly focus = new Vector3();
+  private distanceAtStart = 0;
   private maxTrailPoints = DEFAULT_TRAIL_SECONDS / STEP_INTERVAL;
   private frame: number | null = null;
   private readonly clock = new FixedStepClock();
 
   constructor(
     host: HTMLElement,
-    stars: StarMeta[],
-    states: BodyState[],
-    private readonly onFrame: (timestamp: number) => void,
-    onPickStar: (index: number) => void,
+    private readonly stars: StarMeta[],
+    private round: Round,
+    private readonly onFrame: (timestamp: number, seconds: number) => void,
+    onPickStar: (index: number | null) => void,
   ) {
     const canvas = this.renderer.domElement;
     canvas.style.position = 'fixed';
@@ -102,18 +121,22 @@ export class ThreeBodyScene {
     this.controls.addEventListener('end', this.onControlEnd);
     this.pointer = new StarPointer(
       canvas,
-      (x, y) => pickStar(this.projectStars(), x, y),
+      (x, y) => pickStar(this.projectBodies(), x, y),
       onPickStar,
     );
 
-    this.bodies = states.map(createBody);
     this.visuals = stars.map((meta, i) => this.createVisual(meta, i));
+    this.planetTrail = new Trail(PLANET_TRAIL_COLOR, this.maxTrailPoints, this.trailViewport);
     this.scene.background = this.deepSky.texture;
-    this.scene.add(this.background.points);
-    this.resizeStars();
-
-    recenterOnMass(this.bodies);
+    this.scene.add(
+      this.background.points,
+      this.planetTrail.mesh,
+      this.planet.group,
+      this.planet.debris.points,
+      this.departure.fleet.group,
+    );
     this.resize();
+    this.load(round, false);
   }
 
   start(): void {
@@ -121,31 +144,56 @@ export class ThreeBodyScene {
     this.frame = requestAnimationFrame(this.animate);
   }
 
-  reset(states: BodyState[]): void {
-    this.bodies.forEach((body, i) => {
-      const state = states[i];
-      if (state) resetBody(body, state);
+  // Puts another universe on stage, keeping the viewer's angle on it.
+  load(round: Round, followPlanet: boolean): void {
+    this.round = round;
+    this.departure.clear(this.camera);
+    this.controls.enabled = true;
+    this.visuals.forEach(({ star, trail }, i) => {
+      trail.clear();
+      star.group.scale.setScalar(starScale(round.world.stars[i]?.mass ?? 1));
     });
-    this.visuals.forEach(({ trail }) => trail.clear());
-    this.resizeStars();
-    recenterOnMass(this.bodies);
+    this.planetTrail.clear();
+    this.planet.reset();
+    planetFocus(round.world.planet.position, round.world.stars, this.focus);
     this.clock.discard();
+    this.autoFrame = true;
     this.cameraFollow.reset();
     this.controls.enablePan = true;
     this.controls.target.set(0, 0, 0);
-    this.camera.position.set(0, 0, CAMERA_DISTANCE);
+    this.camera.position.setLength(this.framingDistance());
+    if (followPlanet) {
+      this.follow(PLANET_INDEX);
+      this.cameraFollow.update(this.camera, this.controls.target, this.focusPoints(), 0, true);
+    }
   }
 
-  // Centres the view on a star, or on the whole system again when given null.
+  // True while a departure is being filmed and the camera takes no orders.
+  get filming(): boolean {
+    return this.departure.filming;
+  }
+
+  // The body under the resting mouse.
+  get hovered(): number | null {
+    return this.pointer.hovered;
+  }
+
+  // Centres the view on a star or the planet, or on the whole system when given null.
   follow(index: number | null): void {
-    this.cameraFollow.follow(index, this.camera, this.controls.target);
+    if (this.filming) return;
+    // A narrow screen needs to stand further off to hold the same width.
+    const narrow = Math.max(0.6, Math.min(1, this.camera.aspect));
+    const closeness = index === PLANET_INDEX ? PLANET_FOLLOW_DISTANCE / narrow : undefined;
+    this.cameraFollow.follow(index, this.camera, this.controls.target, closeness);
+    // Back in the overview the framing chooses the distance again.
+    if (index === null && this.autoFrame) this.cameraFollow.releaseZoom();
     // Panning would only be undone on the next frame.
     this.controls.enablePan = !this.cameraFollow.isFollowing;
   }
 
-  // Current positions paired with the velocities the run was started with.
+  // Current positions paired with the velocities the round was started with.
   snapshot(): BodyState[] {
-    return this.bodies.map(({ mass, position, initialVelocity }) => ({
+    return this.round.world.stars.map(({ mass, position, initialVelocity }) => ({
       mass,
       pos: position.toArray(),
       vel: initialVelocity.toArray(),
@@ -153,16 +201,16 @@ export class ThreeBodyScene {
   }
 
   readMotion(): { position: Vector3; velocity: Vector3 }[] {
-    return this.bodies.map((body) => ({
+    return this.round.world.stars.map((body) => ({
       position: body.position.clone(),
       velocity: velocityOf(body, new Vector3()),
     }));
   }
 
-  // Valid after a frame has rendered, which is when onFrame runs.
-  projectStars(): ScreenPoint[] {
+  // The stars and then the planet. Valid after a frame has rendered, which is when onFrame runs.
+  projectBodies(): ScreenPoint[] {
     const { clientWidth: width, clientHeight: height } = this.renderer.domElement;
-    return this.bodies.map(({ position }, i) => {
+    return this.bodies().map(({ position }, i) => {
       const radius = this.pixelRadius(i, position);
       const { x, y, z } = this.projected.copy(position).project(this.camera);
       return {
@@ -170,7 +218,7 @@ export class ThreeBodyScene {
         y: ((1 - y) / 2) * height,
         radius,
         distance: this.camera.position.distanceTo(position),
-        visible: z < 1,
+        visible: z < 1 && (i !== PLANET_INDEX || this.planet.present),
       };
     });
   }
@@ -178,6 +226,7 @@ export class ThreeBodyScene {
   setTrailSeconds(seconds: number): void {
     this.maxTrailPoints = seconds / STEP_INTERVAL;
     this.visuals.forEach(({ trail }) => trail.resize(this.maxTrailPoints));
+    this.planetTrail.resize(this.maxTrailPoints);
   }
 
   dispose(): void {
@@ -192,6 +241,9 @@ export class ThreeBodyScene {
       star.dispose();
       trail.dispose();
     }
+    this.planet.dispose();
+    this.planetTrail.dispose();
+    this.departure.fleet.dispose();
     this.deepSky.dispose();
     this.background.dispose();
     this.renderer.dispose();
@@ -207,79 +259,169 @@ export class ThreeBodyScene {
     return { star, trail };
   }
 
-  // How large a star looks from where the camera is.
+  private bodies(): Body[] {
+    return [...this.round.world.stars, this.round.world.planet];
+  }
+
+  // How large a body looks from where the camera is.
   private pixelRadius(index: number, position: Vector3): number {
-    const size = STAR_RADIUS * (this.visuals[index]?.star.group.scale.x ?? 1);
+    const star = this.round.world.stars[index];
+    const size = star ? starRadius(star.mass) : PLANET_RADIUS;
     const pixelsPerUnit = (this.viewHeight / 2) * this.camera.projectionMatrix.elements[5]!;
     return (size * pixelsPerUnit) / this.camera.position.distanceTo(position);
   }
 
-  // Size follows the cube root of mass, as for a body of constant density.
-  private resizeStars(): void {
-    this.bodies.forEach(({ mass }, i) => {
-      const visual = this.visuals[i];
-      if (!visual) return;
-      const { min, max } = STAR_SCALE_RANGE;
-      const scale = Math.min(max, Math.max(min, Math.cbrt(mass)));
-      visual.star.group.scale.setScalar(scale);
-    });
+  // Far enough back to hold the furthest body within the narrower side of the screen.
+  private framingDistance(): number {
+    const { stars, planet, fate } = this.round.world;
+    const seen = fate ? stars : [...stars, planet];
+    const reach = Math.max(...seen.map(({ position }) => position.length()));
+    const narrow = Math.min(1, this.camera.aspect);
+    const halfView = Math.tan((this.camera.fov * Math.PI) / 360) * narrow;
+    const { margin, base, min, max } = FRAMING;
+    // A star on its way out is let go of rather than shrinking everything else.
+    return Math.min(max / narrow, Math.max(min, (reach * margin) / halfView + base));
+  }
+
+  // The points the camera can follow, in the order of the labels.
+  private focusPoints(): Vector3[] {
+    return [...this.round.world.stars.map(({ position }) => position), this.focus];
   }
 
   private step(): void {
-    computeAccelerations(this.bodies);
-    this.bodies.forEach((body, i) => {
-      integrate(body);
-      this.visuals[i]?.trail.push(body.position);
-    });
-    recenterOnMass(this.bodies);
+    this.round.step();
+    const { world } = this.round;
+    world.stars.forEach(({ position }, i) => this.visuals[i]?.trail.push(position));
+    if (world.hasPlanet) this.planetTrail.push(world.planet.position);
+    // Left where it is once the planet is gone, so its end stays in the middle of the view.
+    if (world.fate === null || world.fate === 'ejected') {
+      planetFocus(world.planet.position, world.stars, this.focus);
+    }
+  }
+
+  // A fleet that has made it starts the film. The world stands still until it ends.
+  private watchForDeparture(): void {
+    const { world, civilization } = this.round;
+    if (civilization.outcome?.kind !== 'departed' || this.departure.started) return;
+    this.cameraFollow.reset();
+    this.autoFrame = false;
+    this.controls.enabled = false;
+    this.controls.enablePan = true;
+    this.departure.start(
+      world.planet.position,
+      world.stars.map(({ position }) => position),
+      this.framingDistance(),
+      this.camera,
+    );
+  }
+
+  private updatePlanet(seconds: number): void {
+    const { world, civilization } = this.round;
+    const light = this.round.light();
+    // Judged against a comfortable day, and softened so a dim sun still shows.
+    const comfortable = this.round.comfort;
+    const suns = world.stars.map(({ position }, i) => ({
+      position,
+      // The paler surface colour, since pure glow would paint the ground like lava.
+      color: this.stars[i]!.surface.cell,
+      strength: Math.min(1.4, Math.sqrt(light[i]! / comfortable)),
+    }));
+    velocityOf(world.planet, this.velocity);
+    this.planet.update(
+      {
+        position: world.planet.position,
+        velocity: this.velocity,
+        suns,
+        outcome: civilization.outcome,
+        pixelRadius: this.pixelRadius(PLANET_INDEX, world.planet.position),
+      },
+      seconds,
+      (seconds / STEP_INTERVAL) * TIME_STEP,
+    );
   }
 
   private readonly animate = (timestamp: number): void => {
     this.frame = requestAnimationFrame(this.animate);
 
-    const steps = this.clock.advance(timestamp);
-    if (this.paused) {
+    let steps = this.clock.advance(timestamp) * this.speed;
+    if (this.paused || this.held || this.filming) {
       this.clock.discard();
-    } else {
-      for (let i = 0; i < steps; i++) this.step();
+      steps = 0;
     }
+    for (let i = 0; i < steps; i++) {
+      this.step();
+      this.watchForDeparture();
+      if (this.filming) {
+        steps = i + 1;
+        break;
+      }
+    }
+    const seconds = steps * STEP_INTERVAL;
 
-    this.controls.autoRotate =
-      !this.reducedMotion.matches &&
-      !this.interacting &&
-      timestamp - this.lastInteraction > IDLE_BEFORE_ROTATE_MS;
     const elapsed = this.lastFrameTime === null ? 0 : (timestamp - this.lastFrameTime) / 1000;
     this.lastFrameTime = timestamp;
-    this.cameraFollow.update(
-      this.camera,
-      this.controls.target,
-      this.bodies.map(({ position }) => position),
-      elapsed,
-      this.reducedMotion.matches,
-    );
-    this.controls.update(elapsed);
+    const frameSeconds = this.paused ? 0 : Math.min(elapsed, MAX_FRAME_SECONDS);
+    if (this.filming) {
+      this.film(frameSeconds);
+    } else {
+      this.moveCamera(timestamp, elapsed);
+    }
     if (!this.paused && !this.reducedMotion.matches) {
       this.starSeconds += Math.min(elapsed, MAX_FRAME_SECONDS);
     }
-    this.bodies.forEach(({ position }, i) => {
+    this.round.world.stars.forEach(({ position }, i) => {
       const star = this.visuals[i]?.star;
       star?.group.position.copy(position);
       star?.update(this.starSeconds, this.pixelRadius(i, position));
     });
+    this.updatePlanet(seconds);
     this.renderer.render(this.scene, this.camera);
-    this.pointer.updateCursor();
-    this.onFrame(timestamp);
+    this.pointer.update();
+    this.onFrame(timestamp, frameSeconds);
   };
+
+  private film(seconds: number): void {
+    const still = this.reducedMotion.matches;
+    const look = this.departure.update(seconds, this.camera, this.viewHeight, still);
+    if (!look) return;
+    this.controls.target.copy(look);
+    this.controls.enabled = true;
+  }
+
+  private moveCamera(timestamp: number, elapsed: number): void {
+    this.controls.autoRotate =
+      !this.reducedMotion.matches &&
+      !this.interacting &&
+      timestamp - this.lastInteraction > IDLE_BEFORE_ROTATE_MS;
+    if (this.autoFrame && !this.cameraFollow.isFollowing) {
+      const distance = this.camera.position.distanceTo(this.controls.target);
+      const ease = 1 - Math.exp(-FRAMING.rate * Math.min(elapsed, MAX_FRAME_SECONDS));
+      const next = distance + (this.framingDistance() - distance) * ease;
+      this.camera.position.sub(this.controls.target).setLength(next).add(this.controls.target);
+    }
+    this.cameraFollow.update(
+      this.camera,
+      this.controls.target,
+      this.focusPoints(),
+      elapsed,
+      this.reducedMotion.matches,
+    );
+    this.controls.update(elapsed);
+  }
 
   private readonly onControlStart = (): void => {
     this.interacting = true;
     this.cameraFollow.releaseZoom();
+    this.distanceAtStart = this.camera.position.distanceTo(this.controls.target);
   };
 
   // The same clock as animation frame timestamps.
   private readonly onControlEnd = (): void => {
     this.interacting = false;
     this.lastInteraction = performance.now();
+    // A changed zoom is the viewer's choice, so leave it alone until the next universe.
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    if (Math.abs(distance - this.distanceAtStart) > 0.001) this.autoFrame = false;
   };
 
   private readonly resize = (): void => {

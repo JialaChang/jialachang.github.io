@@ -1,9 +1,9 @@
 import { AdditiveBlending, Group, Sprite, SpriteMaterial, type Texture } from 'three';
 import { smoothstep } from '@/math/noise';
 import type { StarMeta } from '../data/stars';
+import { STAR_RADIUS } from '../simulation/starSize';
 import { CORONA_REACH, createCorona, createGlare, createPhotosphere } from './starTextures';
 
-export const STAR_RADIUS = 0.075;
 // A second surface layer turning the other way makes the granulation seem to churn.
 const CHURN_OPACITY = 0.3;
 const SPIN = { surface: 0.012, churn: -0.018, corona: 0.006 };

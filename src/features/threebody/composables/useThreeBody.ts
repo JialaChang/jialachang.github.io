@@ -1,15 +1,18 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue';
 import type { Vector3 } from 'three';
-import { useTimers } from '@/composables/useTimers';
 import { useWindowEvent } from '@/composables/useWindowEvent';
 import type { Solution } from '../data/solutions';
 import { INITIAL_STATES, STARS } from '../data/stars';
 import {
   DEFAULT_TRAIL_SECONDS,
+  PLANET_INDEX,
   ThreeBodyScene,
   type ScreenPoint,
 } from '../rendering/ThreeBodyScene';
 import type { BodyState, Vec3 } from '../simulation/physics';
+import { withPlanet } from '../story/StoryDirector';
+import { isPauseKey } from './pauseKey';
+import { useStory } from './useStory';
 
 // Number inputs yield an empty string while the field is blank or half typed.
 type FieldValue = number | string;
@@ -26,10 +29,13 @@ export interface StarReadout {
 }
 
 export type SettingsTab = 'values' | 'solutions' | 'monitor';
+// The panel open at the side of the screen.
+export type Drawer = 'observatory' | 'archive';
+
+// Story seconds per real second.
+const SPEEDS = [1, 2, 4] as const;
 
 const MONITOR_INTERVAL_MS = 50;
-// Lets one frame render the reset state before motion resumes.
-const RESUME_DELAY_MS = 100;
 const EMPTY_VECTOR = '0.000, 0.000, 0.000';
 
 const toForm = ({ mass, pos, vel }: BodyState): StarForm => ({
@@ -51,25 +57,39 @@ const formatVector = ({ x, y, z }: Vector3) => `${x.toFixed(3)}, ${y.toFixed(3)}
 
 export function useThreeBody(
   host: Readonly<Ref<HTMLElement | null>>,
-  onStarsMoved: (points: ScreenPoint[]) => void,
+  onStarsMoved: (points: ScreenPoint[], hovered: number | null) => void,
 ) {
   const isPaused = ref(false);
-  const isSettingsOpen = ref(false);
+  const drawer = ref<Drawer | null>(null);
   const activeTab = ref<SettingsTab>('values');
   const trailSeconds = ref(DEFAULT_TRAIL_SECONDS);
   const showLabels = ref(true);
-  const followedStar = ref<number | null>(null);
+  const followedBody = ref<number | null>(null);
+  const speed = ref<(typeof SPEEDS)[number]>(1);
   const form = ref<StarForm[]>(INITIAL_STATES.map(toForm));
   const readouts = ref<StarReadout[]>(
     STARS.map(() => ({ position: EMPTY_VECTOR, velocity: EMPTY_VECTOR })),
   );
-  const timers = useTimers();
   // Deliberately not reactive: proxying three.js objects is slow and breaks its internals.
   let scene: ThreeBodyScene | null = null;
   let lastMonitorUpdate = 0;
+  let customUniverses = 0;
+  // Whether the focus is being moved by keyboard rather than by pointer.
+  let tabbing = false;
+  const story = useStory((round, chosen) => {
+    // A civilisation's story opens on its planet; a hand made universe is seen whole.
+    scene?.load(round, !chosen);
+    followedBody.value = chosen ? null : PLANET_INDEX;
+    syncForm();
+  });
 
-  function onFrame(timestamp: number): void {
-    if (scene && showLabels.value) onStarsMoved(scene.projectStars());
+  function onFrame(timestamp: number, seconds: number): void {
+    story.frame(timestamp, seconds, speed.value);
+    if (!scene) return;
+    // The next civilisation waits until it can be seen.
+    scene.held = story.director.phase === 'dark';
+    if (scene.filming) followedBody.value = null;
+    if (showLabels.value) onStarsMoved(scene.projectBodies(), scene.hovered);
     updateMonitor(timestamp);
   }
 
@@ -90,35 +110,47 @@ export function useThreeBody(
   }
 
   function follow(index: number | null): void {
-    followedStar.value = index;
+    followedBody.value = index;
     scene?.follow(index);
   }
 
-  const toggleFollow = (index: number) => follow(followedStar.value === index ? null : index);
+  // Picking the followed body again, or empty sky, lets go.
+  function toggleFollow(index: number | null): void {
+    // Nothing can be picked while it cannot be seen: a click on the dark screen between
+    // civilisations would otherwise lose the planet just as the next one opens.
+    if (scene?.filming || story.director.isDark) return;
+    follow(index === followedBody.value ? null : index);
+  }
+
+  function toggleDrawer(name: Drawer): void {
+    drawer.value = drawer.value === name ? null : name;
+  }
 
   function syncForm(): void {
     if (scene) form.value = scene.snapshot().map(toForm);
   }
 
-  function reset(): void {
-    if (!scene) return;
-    scene.paused = true;
-    scene.reset(
-      form.value.map(({ mass, pos, vel }) => ({
-        mass: parseField(mass, 1),
-        pos: parseVector(pos),
-        vel: parseVector(vel),
-      })),
-    );
-    syncForm();
-    followedStar.value = null;
-    isSettingsOpen.value = false;
-    timers.setTimeout(() => setPaused(false), RESUME_DELAY_MS);
+  // Starts a new universe from the stars in the form, with a planet beside the first.
+  function applyForm(): void {
+    const stars = form.value.map(({ mass, pos, vel }) => ({
+      mass: parseField(mass, 1),
+      pos: parseVector(pos),
+      vel: parseVector(vel),
+    }));
+    story.director.stageCustom(withPlanet(stars, ++customUniverses));
+    drawer.value = null;
+    setPaused(false);
+    story.refresh();
   }
 
   function applySolution({ stars }: Solution): void {
     form.value = stars.map(toForm);
-    reset();
+    applyForm();
+  }
+
+  function cycleSpeed(): void {
+    speed.value = SPEEDS[(SPEEDS.indexOf(speed.value) + 1) % SPEEDS.length]!;
+    if (scene) scene.speed = speed.value;
   }
 
   function setTrailSeconds(seconds: number): void {
@@ -131,14 +163,25 @@ export function useThreeBody(
   useWindowEvent(
     'keydown',
     (event) => {
-      if (event.key === 'Escape' && !isSettingsOpen.value) follow(null);
+      if (event.key === 'Tab') tabbing = true;
+      if (event.key === 'Escape' && !drawer.value && !story.director.isDark) follow(null);
+
+      // The prologue has its own button for the space bar.
+      if (story.director.phase === 'idle') return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (!isPauseKey(event, target as HTMLInputElement | null, tabbing)) return;
+      event.preventDefault();
+      // Otherwise releasing the key would press a button that still has the focus.
+      if (target !== document.body) target?.blur();
+      setPaused(!isPaused.value);
     },
     { capture: true },
   );
+  useWindowEvent('pointerdown', () => (tabbing = false), { capture: true });
 
   onMounted(() => {
     if (!host.value) return;
-    scene = new ThreeBodyScene(host.value, STARS, INITIAL_STATES, onFrame, toggleFollow);
+    scene = new ThreeBodyScene(host.value, STARS, story.director.round, onFrame, toggleFollow);
     syncForm();
     scene.start();
   });
@@ -150,16 +193,31 @@ export function useThreeBody(
 
   return {
     isPaused,
-    isSettingsOpen,
+    drawer,
+    toggleDrawer,
     activeTab,
     trailSeconds,
     showLabels,
-    followedStar,
+    followedBody,
     toggleFollow,
+    speed,
+    cycleSpeed,
     form,
     readouts,
+    story: story.view,
+    beginStory: () => story.director.begin(),
+    skipRound() {
+      story.director.skip();
+      setPaused(false);
+      story.refresh();
+    },
+    restartStory() {
+      story.director.restart();
+      setPaused(false);
+      story.refresh();
+    },
     togglePause: () => setPaused(!isPaused.value),
-    reset,
+    applyForm,
     applySolution,
     setTrailSeconds,
   };

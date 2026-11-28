@@ -1,5 +1,13 @@
 <script setup lang="ts">
-defineProps<{ paused: boolean }>();
+import { EPOCHS } from '../data/epochs';
+
+defineProps<{
+  paused: boolean;
+  number: number;
+  epoch: number;
+  // Share of the way to the last epoch.
+  progress: number;
+}>();
 </script>
 
 <template>
@@ -7,8 +15,32 @@ defineProps<{ paused: boolean }>();
     <h1>三體</h1>
     <p class="subtitle" lang="en">Trisolaris</p>
     <p class="status" :class="{ paused }">
-      {{ paused ? '時間靜止' : '觀測中' }} · 第 <span>1</span> 號文明
+      {{ paused ? '時間靜止' : '觀測中' }} · 第 <span>{{ number }}</span> 號文明
     </p>
+    <div
+      class="progress"
+      role="progressbar"
+      aria-label="文明發展"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-valuenow="Math.round(progress * 100)"
+    >
+      <!-- One cell per epoch to be reached; each fills between its threshold and the next. -->
+      <i
+        v-for="(next, i) in EPOCHS.slice(1)"
+        :key="next.name"
+        :style="{
+          '--fill': Math.min(
+            1,
+            Math.max(
+              0,
+              (progress * EPOCHS.at(-1)!.from - EPOCHS[i]!.from) / (next.from - EPOCHS[i]!.from),
+            ),
+          ),
+        }"
+      ></i>
+    </div>
+    <p class="epoch">{{ EPOCHS[epoch]?.name }}</p>
   </header>
 </template>
 
@@ -71,6 +103,28 @@ h1 {
 
 .status span {
   font-family: var(--ui-font-mono);
+}
+
+.progress {
+  display: flex;
+  gap: 4px;
+  margin-top: 0.75rem;
+}
+
+.progress i {
+  flex: 1;
+  height: 3px;
+  background: linear-gradient(
+    to right,
+    var(--ui-accent) calc(var(--fill) * 100%),
+    var(--ui-border) calc(var(--fill) * 100%)
+  );
+}
+
+.epoch {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.3em;
 }
 
 @keyframes pulse {

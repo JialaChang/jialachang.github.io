@@ -6,12 +6,13 @@ export class StarPointer {
   private press: { id: number; x: number; y: number } | null = null;
   // Where the mouse rests, for the cursor; stars move under it without any event.
   private hover: { x: number; y: number } | null = null;
-  private cursor = '';
+  private over: number | null = null;
 
   constructor(
     private readonly element: HTMLElement,
     private readonly starAt: (x: number, y: number) => number | null,
-    private readonly onPick: (index: number) => void,
+    // Null when the click landed on empty sky.
+    private readonly onPick: (index: number | null) => void,
   ) {
     element.addEventListener('pointerdown', this.onDown);
     element.addEventListener('pointermove', this.onMove);
@@ -20,13 +21,17 @@ export class StarPointer {
     element.addEventListener('pointerleave', this.onLeave);
   }
 
+  // The body under the resting mouse.
+  get hovered(): number | null {
+    return this.over;
+  }
+
   // Call once a frame.
-  updateCursor(): void {
-    const over = this.hover !== null && this.starAt(this.hover.x, this.hover.y) !== null;
-    const cursor = over ? 'pointer' : '';
-    if (cursor === this.cursor) return;
-    this.cursor = cursor;
-    this.element.style.cursor = cursor;
+  update(): void {
+    const over = this.hover ? this.starAt(this.hover.x, this.hover.y) : null;
+    if (over === this.over) return;
+    this.over = over;
+    this.element.style.cursor = over === null ? '' : 'pointer';
   }
 
   dispose(): void {
@@ -59,7 +64,7 @@ export class StarPointer {
     // Judged where the press began, since the star may have moved on by now.
     const index = this.starAt(this.press.x, this.press.y);
     this.press = null;
-    if (index !== null) this.onPick(index);
+    this.onPick(index);
   };
 
   private readonly onCancel = (): void => {

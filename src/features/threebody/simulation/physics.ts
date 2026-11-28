@@ -4,6 +4,9 @@ export const GRAVITY = 1;
 export const TIME_STEP = 0.005;
 // Keeps the force finite when two bodies nearly collide.
 export const SOFTENING = 1e-6;
+// Stars closer than this overlap, and their pull stops growing. Without a limit a single near
+// collision is too violent for the step size and flings them off with energy from nowhere.
+export const CONTACT_DISTANCE = 0.14;
 // Wall-clock seconds represented by one simulation step.
 export const STEP_INTERVAL = 1 / 120;
 
@@ -58,7 +61,8 @@ export function computeAccelerations(bodies: Body[]): void {
       if (other === body) continue;
       offset.subVectors(other.position, body.position);
       // a = G * m / r^3 * r
-      const inverseCube = 1 / Math.pow(offset.lengthSq() + SOFTENING * SOFTENING, 1.5);
+      const separation = Math.max(offset.lengthSq(), CONTACT_DISTANCE * CONTACT_DISTANCE);
+      const inverseCube = 1 / Math.pow(separation, 1.5);
       pull.copy(offset).multiplyScalar(GRAVITY * other.mass * inverseCube);
       body.acceleration.add(pull);
     }
@@ -72,8 +76,9 @@ export function integrate(body: Body): void {
   body.position.add(displacement).addScaledVector(body.acceleration, TIME_STEP * TIME_STEP);
 }
 
-// Integration error would otherwise make the whole system drift off screen.
-export function recenterOnMass(bodies: Body[]): void {
+// Integration error would otherwise make the whole system drift off screen. Passengers are
+// carried along without counting toward the centre.
+export function recenterOnMass(bodies: Body[], passengers: readonly Body[] = []): void {
   let totalMass = 0;
   centerOfMass.set(0, 0, 0);
   for (const body of bodies) {
@@ -82,9 +87,11 @@ export function recenterOnMass(bodies: Body[]): void {
   }
   centerOfMass.divideScalar(totalMass);
 
-  for (const body of bodies) {
-    body.position.sub(centerOfMass);
-    body.previousPosition.sub(centerOfMass);
+  for (const group of [bodies, passengers]) {
+    for (const body of group) {
+      body.position.sub(centerOfMass);
+      body.previousPosition.sub(centerOfMass);
+    }
   }
 }
 

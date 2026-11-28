@@ -6,7 +6,7 @@ import { STARS } from '../data/stars';
 const stars = defineModel<StarForm[]>('stars', { required: true });
 const showLabels = defineModel<boolean>('showLabels', { required: true });
 const props = defineProps<{ trailSeconds: number }>();
-const emit = defineEmits<{ trailInput: [seconds: number] }>();
+const emit = defineEmits<{ trailInput: [seconds: number]; apply: [] }>();
 
 const MAX_TRAIL_SECONDS = 60;
 const THUMB_SIZE_PX = 16;
@@ -81,6 +81,8 @@ function onTrailInput(event: Event): void {
         </div>
       </div>
     </template>
+
+    <button type="button" class="ui-button apply" @click="emit('apply')">用這組參數開始</button>
   </div>
 </template>
 
@@ -92,6 +94,13 @@ function onTrailInput(event: Event): void {
   align-self: stretch;
   flex: 1;
   min-height: 0;
+}
+
+.apply {
+  --ui-radius: 10px;
+  flex-shrink: 0;
+  margin: 1.25rem 0 0.25rem;
+  letter-spacing: 0.15em;
 }
 
 .toggle {

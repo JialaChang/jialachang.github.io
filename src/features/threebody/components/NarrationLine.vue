@@ -27,6 +27,7 @@ p {
   line-height: 1.8;
   letter-spacing: 0.18em;
   text-shadow: var(--ui-narration-shadow);
+  text-wrap: balance;
 }
 
 .line-enter-active,
