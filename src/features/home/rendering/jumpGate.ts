@@ -1,5 +1,6 @@
 import { createRandom } from '../system/random';
 import { GATE } from '../system/targets';
+import { drawGlow } from './sprites';
 
 const TAU = Math.PI * 2;
 const TILT = 0.32;
@@ -126,6 +127,11 @@ function drawVortex(context: CanvasRenderingContext2D, aperture: number, time: n
   context.stroke();
 }
 
+// How far from its centre the gate draws anything: the approach lane stretches furthest.
+export function gateReach({ scale, zoom }: GateFrame): number {
+  return scale * GATE.size * zoom * 3.3 + 16;
+}
+
 export function drawJumpGate(context: CanvasRenderingContext2D, frame: GateFrame): void {
   const { x, y, zoom, scale, time, starX, starY } = frame;
   const ry = scale * GATE.size * zoom;
@@ -240,12 +246,7 @@ export function drawJumpGate(context: CanvasRenderingContext2D, frame: GateFrame
     const [bx, by] = onRing(angle, 1.13);
     context.fillStyle = `rgba(${color},${lit ? 1 : 0.18})`;
     context.fillRect(bx - beacon / 2, by - beacon / 2, beacon, beacon);
-    if (!lit) continue;
-    const glow = context.createRadialGradient(bx, by, 0, bx, by, beacon * 4);
-    glow.addColorStop(0, `rgba(${color},0.45)`);
-    glow.addColorStop(1, `rgba(${color},0)`);
-    context.fillStyle = glow;
-    context.fillRect(bx - beacon * 4, by - beacon * 4, beacon * 8, beacon * 8);
+    if (lit) drawGlow(context, bx, by, beacon * 4, color, 0.45);
   }
 
   context.restore();

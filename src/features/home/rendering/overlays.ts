@@ -1,4 +1,5 @@
 import { HUD } from './palette';
+import type { WriteText } from './textSprites';
 import type { PlanetFrame } from './planetFrame';
 
 const TAU = Math.PI * 2;
@@ -56,9 +57,10 @@ export function drawTargetLabel(
     clearance?: number;
     // Areas the label moves to another corner to stay out of.
     avoid?: readonly Box[];
+    write: WriteText;
   },
 ): Box {
-  const { highlighted, alpha, viewport, star, time, clearance, avoid = [] } = options;
+  const { highlighted, alpha, viewport, star, time, clearance, avoid = [], write } = options;
   const color = highlighted ? HUD : INK;
   const reach = clearance ?? radius * 1.5 + 14;
   // Labels point away from the star to stay clear of it, unless that would leave the screen.
@@ -108,17 +110,23 @@ export function drawTargetLabel(
     }
   }
 
-  context.textAlign = side > 0 ? 'left' : 'right';
-  context.fillStyle = `rgba(${color},${(highlighted ? 1 : 0.88) * alpha})`;
-  context.font = `600 17px ${SERIF}`;
-  context.letterSpacing = '4px';
+  const align = side > 0 ? 'left' : 'right';
   // Right-aligned text would end on its trailing spacing, a gap short of the leader.
-  context.fillText(text.title, elbowX + side * 2 + (side > 0 ? 0 : 4), elbowY - 7);
-  context.letterSpacing = '0px';
-  context.fillStyle = `rgba(${color},${(highlighted ? 0.85 : 0.55) * alpha})`;
-  context.font = `300 10px ${MONO}`;
-  context.fillText(text.caption, elbowX + side * 2, elbowY + 14);
-  context.textAlign = 'start';
+  write(context, text.title, elbowX + side * 2 + (side > 0 ? 0 : 4), elbowY - 7, {
+    font: `600 17px ${SERIF}`,
+    size: 17,
+    spacing: 4,
+    color,
+    alpha: (highlighted ? 1 : 0.88) * alpha,
+    align,
+  });
+  write(context, text.caption, elbowX + side * 2, elbowY + 14, {
+    font: `300 10px ${MONO}`,
+    size: 10,
+    color,
+    alpha: (highlighted ? 0.85 : 0.55) * alpha,
+    align,
+  });
 
   return box;
 }

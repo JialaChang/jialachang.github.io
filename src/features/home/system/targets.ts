@@ -28,11 +28,11 @@ export const STAR = {
   age: '62 億年',
   description: '神話裡，羲和駕著太陽巡行天際；在這裡，整個文明圍著它取暖。',
   swarm: {
-    note: '集能板分批升空，沿各自的軌道繞行，把攔下的星光束送往躍遷門。',
+    note: '八百餘片集能板環繞主星，截取一隅星光，匯成能束送往躍遷門。',
     telemetry: {
       label: '擷取功率',
       base: 4.2,
-      volatility: 0.04,
+      volatility: 0.09,
       min: 3.6,
       max: 4.8,
       format: (value) => `${value.toFixed(2)}% L`,

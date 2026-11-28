@@ -4,7 +4,7 @@ import { createRandom } from './random';
 import { ringNormal, ringPoint3, RINGS } from './rings';
 import { nextReading, orbitAngle, orbitalPeriodDays, orbitPoint, PLANETS } from './starSystem';
 import { GATE } from './targets';
-import { focusAnchor, focusRadius, systemLayout } from './viewport';
+import { focusAnchor, focusRadius, isInView, systemLayout } from './viewport';
 
 describe('star system', () => {
   it('links every page other than home to exactly one planet', () => {
@@ -48,6 +48,14 @@ describe('star system', () => {
       expect(x + radius * 2.4).toBeLessThanOrEqual(width - 440);
       expect(x - radius * 2.4).toBeGreaterThanOrEqual(-20);
     }
+  });
+
+  it('counts a circle as visible only when it reaches into the viewport', () => {
+    const viewport = { width: 100, height: 100 };
+    expect(isInView(viewport, 50, 50, 1)).toBe(true);
+    expect(isInView(viewport, 109, 50, 10)).toBe(true);
+    expect(isInView(viewport, 111, 50, 10)).toBe(false);
+    expect(isInView(viewport, 50, -11, 10)).toBe(false);
   });
 
   it('fits every orbit on screen in both orientations', () => {

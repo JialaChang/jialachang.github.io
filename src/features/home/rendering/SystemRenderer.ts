@@ -4,13 +4,14 @@ import { GATE, targetInfo, type TargetId } from '../system/targets';
 import {
   focusAnchor,
   focusRadius,
+  isInView,
   isNarrow,
   systemLayout,
   type SystemLayout,
   type Viewport,
 } from '../system/viewport';
 import { Background, type SkyLayers } from './background';
-import { drawEnergyLink, drawJumpGate } from './jumpGate';
+import { drawEnergyLink, drawJumpGate, gateReach } from './jumpGate';
 import { MEGASTRUCTURES, type Layer } from './megastructures';
 import { drawPlainPlanet } from './plainPlanet';
 import { createAsteroids, drawAsteroids, drawBearingScale, drawOrbit } from './orbits';
@@ -18,6 +19,7 @@ import { PlanetLayer } from './gl/PlanetLayer';
 import { drawTargetLabel, drawTargetLock, type Box } from './overlays';
 import type { PlanetFrame } from './planetFrame';
 import { PrimaryStar, type StarFrame } from './primaryStar';
+import { TextSprites } from './textSprites';
 
 const CAMERA_RATE = 2.8;
 const POINTER_RATE = 2.5;
@@ -73,6 +75,7 @@ export class SystemRenderer {
   private readonly star = new PrimaryStar();
   private readonly asteroids = createAsteroids();
   private planetFrames: PlanetFrame[] = [];
+  private readonly texts = new TextSprites();
   private gate = { x: 0, y: 0, radius: 0 };
   private starBody = { x: 0, y: 0, radius: 0 };
   private labels = new Map<TargetId, Box>();
@@ -89,6 +92,7 @@ export class SystemRenderer {
   resize(viewport: Viewport, pixelRatio: number): void {
     const isFirst = this.viewport.width === 0;
     this.viewport = viewport;
+    this.texts.resize(pixelRatio);
     this.layout = systemLayout(viewport);
     for (const context of [this.layers.far, this.layers.near]) {
       context.canvas.width = viewport.width * pixelRatio;
@@ -119,6 +123,11 @@ export class SystemRenderer {
   // True while another frame is needed even if nothing moves.
   get isPreparing(): boolean {
     return this.planetLayer?.isPreparing ?? false;
+  }
+
+  // Repaints cached text, for when a web font arrives after it was first drawn.
+  refreshText(): void {
+    this.texts.clear();
   }
 
   dispose(): void {
@@ -176,12 +185,13 @@ export class SystemRenderer {
     near.clearRect(0, 0, viewport.width, viewport.height);
     this.background.draw(this.time, zoom, this.pointer);
 
-    drawBearingScale(far, plane, scale, zoom, 1 - this.focusAmount);
+    drawBearingScale(far, plane, scale, zoom, 1 - this.focusAmount, this.texts.write);
     drawAsteroids(far, plane, this.asteroids, {
       scale,
       zoom,
       time: this.orbitTime,
       alpha: othersAlpha,
+      viewport,
     });
     orbits.forEach(({ radius, angle }, index) => {
       drawOrbit(far, plane, {
@@ -189,6 +199,7 @@ export class SystemRenderer {
         angle,
         highlighted: highlighted === index,
         alpha: index === this.lastFocus ? 1 - this.focusAmount * 0.75 : othersAlpha,
+        viewport,
       });
     });
 
@@ -198,7 +209,7 @@ export class SystemRenderer {
     this.gate = { x: gateX, y: gateY, radius: (scale * GATE.size * zoom) / 1.5 };
     far.globalAlpha = alphaOf('gate');
     drawEnergyLink(far, gate);
-    drawJumpGate(far, gate);
+    if (isInView(viewport, gateX, gateY, gateReach(gate))) drawJumpGate(far, gate);
     far.globalAlpha = 1;
 
     this.planetFrames = PLANETS.map((planet, index) => {
@@ -216,7 +227,11 @@ export class SystemRenderer {
     // Positive angles are on the near side of the orbit, in front of the star.
     const isFront = (index: number) => Math.sin(orbits[index]!.angle) > 0;
     const visible = PLANETS.map((_, index) => index)
-      .filter((index) => this.isOnScreen(this.planetFrames[index]!))
+      .filter((index) => {
+        const { x, y, radius } = this.planetFrames[index]!;
+        // Generous enough to include the megastructures around the disc.
+        return isInView(viewport, x, y, radius * 5);
+      })
       .sort((a, b) => Math.sin(orbits[a]!.angle) - Math.sin(orbits[b]!.angle));
     const drawStructures = (context: CanvasRenderingContext2D, indices: number[], layer: Layer) => {
       for (const index of indices) {
@@ -234,11 +249,14 @@ export class SystemRenderer {
     );
     const starRadius = this.star.radius(star);
     this.starBody = { x: starX, y: starY, radius: starRadius };
-    far.globalAlpha = alphaOf('star');
-    this.star.drawCollectors(far, star, false);
-    this.star.drawBody(far, star);
-    this.star.drawCollectors(far, star, true);
-    far.globalAlpha = 1;
+    // Planet and gate close-ups usually leave the star and its swarm far off screen.
+    if (isInView(viewport, starX, starY, this.star.reach(star))) {
+      far.globalAlpha = alphaOf('star');
+      this.star.drawCollectors(far, star, false);
+      this.star.drawBody(far, star);
+      this.star.drawCollectors(far, star, true);
+      far.globalAlpha = 1;
+    }
     drawStructures(far, visible.filter(isFront), 'back');
 
     const draws = visible.map((index) => ({
@@ -295,6 +313,7 @@ export class SystemRenderer {
         viewport: this.viewport,
         star,
         time: this.time,
+        write: this.texts.write,
         ...options,
       });
       this.labels.set(id, box);
@@ -334,12 +353,5 @@ export class SystemRenderer {
     camera.anchorX += (anchorX - camera.anchorX) * ease;
     camera.anchorY += (anchorY - camera.anchorY) * ease;
     this.focusAmount += ((focus === null ? 0 : 1) - this.focusAmount) * ease;
-  }
-
-  private isOnScreen({ x, y, radius }: PlanetFrame): boolean {
-    // Generous enough to include the megastructures around the disc.
-    const reach = radius * 5;
-    const { width, height } = this.viewport;
-    return x > -reach && x < width + reach && y > -reach && y < height + reach;
   }
 }

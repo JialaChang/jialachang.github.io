@@ -4,11 +4,13 @@ import { useWindowEvent } from '@/composables/useWindowEvent';
 import SystemCanvas from './components/SystemCanvas.vue';
 import SystemTitle from './components/SystemTitle.vue';
 import TargetDashboard from './components/TargetDashboard.vue';
+import { useClock } from './composables/useClock';
 import type { TargetId } from './system/targets';
 import './home.css';
 
 const selected = ref<TargetId | null>(null);
 const highlighted = ref<TargetId | null>(null);
+const { day } = useClock();
 
 // Focus only returns to the hidden target list when the visitor came from it.
 let openedFromList = false;
@@ -51,8 +53,8 @@ useWindowEvent('keydown', (event) => {
       @highlight="highlighted = $event"
     />
     <div class="legend" :class="{ hidden: selected !== null }">
-      <span class="designation">ASTRAEA SYSTEM · 羲和星系 · 0.78 M☉</span>
-      <span>點擊天體</span>
+      <span class="designation">ASTRAEA SYSTEM · 羲和星系 · 持續觀測第 {{ day }} 日</span>
+      <span>點擊天體以鎖定目標</span>
     </div>
     <TargetDashboard ref="dashboard" :selected="selected" @close="close" />
   </main>

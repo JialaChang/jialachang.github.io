@@ -73,7 +73,7 @@ export const PLANETS: readonly Planet[] = [
     ],
     structure: {
       name: '赤道軌道環 · 天梯',
-      note: '環長 7.9 萬公里，一條天梯從環上垂進海面。潮汐把每個時代的字句沖上岸。',
+      note: '環長 7.9 萬公里，一條太空電梯把軌道環接到地表的海上港口。',
       modules: { label: '環段', online: 23, total: 24 },
     },
     page: {
@@ -84,7 +84,7 @@ export const PLANETS: readonly Planet[] = [
     telemetry: {
       label: '結構張力',
       base: 98.2,
-      volatility: 0.08,
+      volatility: 0.18,
       min: 97,
       max: 99.5,
       format: (value) => `${value.toFixed(1)}%`,
@@ -93,8 +93,8 @@ export const PLANETS: readonly Planet[] = [
   {
     id: 'Astraea c',
     numeral: 'II',
-    name: '三日',
-    latinName: 'Trisol',
+    name: '未央',
+    latinName: 'Weiyang',
     kind: 'desert',
     orbitAu: 1.05,
     radius: 6.8,
@@ -111,19 +111,19 @@ export const PLANETS: readonly Planet[] = [
       { gas: 'N₂', share: 6 },
     ],
     structure: {
-      name: '三日 · 人造太陽編隊',
-      note: '三顆人造太陽沿 8 字形軌道飛行。每一次預測都準確，直到它不準確。',
+      name: '庭燎 · 人造太陽編隊',
+      note: '三顆人造太陽沿 8 字形軌道首尾相隨，將夜面映成白晝。',
       modules: { label: '聚變核心', online: 3, total: 3 },
     },
     page: {
       path: PAGE_PATHS.threebody,
       title: '三體模擬',
-      description: '三顆人造太陽互相牽引，沒有人算得出明天的日出。',
+      description: '三個天體互相牽引，沒有人算得出明天的日出。',
     },
     telemetry: {
       label: '混沌指數',
       base: 0.78,
-      volatility: 0.025,
+      volatility: 0.033,
       min: 0.55,
       max: 0.97,
       format: (value) => `λ ${value.toFixed(2)}`,
@@ -132,8 +132,8 @@ export const PLANETS: readonly Planet[] = [
   {
     id: 'Astraea d',
     numeral: 'III',
-    name: '鐵壁',
-    latinName: 'Tiebi',
+    name: '干城',
+    latinName: 'Gancheng',
     kind: 'rust',
     orbitAu: 1.6,
     radius: 6.1,
@@ -150,7 +150,7 @@ export const PLANETS: readonly Planet[] = [
     ],
     structure: {
       name: '軌道要塞環 · 8 段',
-      note: '八段鋼環各自為戰，任何一段失守，其餘七段仍然守著同一顆星球。',
+      note: '八段防禦環分段部署，任何一段失效時，其餘各段仍可獨立運作。',
       modules: { label: '防禦段', online: 8, total: 8 },
     },
     page: {
@@ -160,8 +160,8 @@ export const PLANETS: readonly Planet[] = [
     },
     telemetry: {
       label: '防禦輸出',
-      base: 99.4,
-      volatility: 0.35,
+      base: 98.2,
+      volatility: 0.45,
       min: 94,
       max: 100,
       format: (value) => `${value.toFixed(1)}%`,

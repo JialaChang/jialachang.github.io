@@ -2,6 +2,7 @@ import { onMounted, onUnmounted, ref, watch, type Ref } from 'vue';
 import { useFrameThrottle } from '@/composables/useFrameThrottle';
 import { useWindowEvent } from '@/composables/useWindowEvent';
 import { SystemRenderer } from '../rendering/SystemRenderer';
+import { ResolutionGovernor } from '../system/resolution';
 import type { TargetId } from '../system/targets';
 import { useParallax } from './useParallax';
 
@@ -29,6 +30,7 @@ export function useStarSystem(
   const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hovered = ref<TargetId | null>(null);
   const { offset } = useParallax();
+  const resolution = new ResolutionGovernor();
   let renderer: SystemRenderer | null = null;
   let frame: number | null = null;
   let previous = 0;
@@ -36,8 +38,14 @@ export function useStarSystem(
   function draw(now: number): void {
     frame = null;
     if (!renderer) return;
-    const delta = Math.min(MAX_FRAME_SECONDS, (now - previous) / 1000);
+    const interval = now - previous;
     previous = now;
+    // Only a running loop measures drawing speed. Resizing clears the canvases, so it has to
+    // come before this frame is drawn.
+    if (animate && !renderer.isPreparing && resolution.sample(interval, window.devicePixelRatio)) {
+      resize();
+    }
+    const delta = Math.min(MAX_FRAME_SECONDS, interval / 1000);
     const focus = options.focus();
     renderer.render({
       delta,
@@ -63,8 +71,13 @@ export function useStarSystem(
     if (!element || !renderer) return;
     renderer.resize(
       { width: element.clientWidth, height: element.clientHeight },
-      Math.min(2, window.devicePixelRatio || 1),
+      resolution.pixelRatio(window.devicePixelRatio),
     );
+    requestDraw();
+  }
+
+  function repaintText(): void {
+    renderer?.refreshText();
     requestDraw();
   }
 
@@ -83,10 +96,12 @@ export function useStarSystem(
     previous = performance.now();
     resize();
     // Canvas text does not repaint by itself once the web fonts arrive.
-    void document.fonts.ready.then(requestDraw);
+    document.fonts.addEventListener('loadingdone', repaintText);
+    void document.fonts.ready.then(repaintText);
   });
 
   onUnmounted(() => {
+    document.fonts.removeEventListener('loadingdone', repaintText);
     renderer?.dispose();
     renderer = null;
     if (frame !== null) cancelAnimationFrame(frame);

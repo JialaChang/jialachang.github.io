@@ -4,12 +4,13 @@ import { drawTargetLabel, type Box } from './overlays';
 // Accepts every drawing call; only the returned area is of interest.
 const context = new Proxy({}, { get: () => () => {} }) as CanvasRenderingContext2D;
 
-const place = (avoid: Box[]) =>
+const place = (avoid: Box[], x = 200, y = 400) =>
   drawTargetLabel(
     context,
     { title: '羲和', caption: 'K2V' },
-    { x: 200, y: 400, radius: 10 },
+    { x, y, radius: 10 },
     {
+      write: () => {},
       highlighted: false,
       alpha: 1,
       viewport: { width: 400, height: 800 },
@@ -25,6 +26,14 @@ describe('target label', () => {
     const box = place([]);
     expect(box.right).toBeLessThan(200);
     expect(box.bottom).toBeLessThan(400);
+  });
+
+  it('follows its target by fractions of a pixel', () => {
+    const still = place([]);
+    // Up and to the left of the star, so the label keeps its corner.
+    const moved = place([], 199.7, 399.3);
+    expect(moved.left - still.left).toBeCloseTo(-0.3);
+    expect(moved.top - still.top).toBeCloseTo(-0.7);
   });
 
   it('moves to a free corner when another label is in the way', () => {

@@ -19,6 +19,11 @@ export interface SystemLayout {
   planetScale: number;
 }
 
+// True if any part of the square around a circle lies in the viewport.
+export function isInView({ width, height }: Viewport, x: number, y: number, radius: number) {
+  return x > -radius && x < width + radius && y > -radius && y < height + radius;
+}
+
 export function isNarrow({ width }: Viewport): boolean {
   return width < NARROW_WIDTH;
 }

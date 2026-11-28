@@ -22,6 +22,14 @@ describe('artificial suns', () => {
     }
   });
 
+  it('stay inside the ring that locks on to the planet', () => {
+    for (const time of times) {
+      for (const { x, y } of artificialSunPositions(time, 1)) {
+        expect(Math.hypot(x, y) + HALO_SIZE).toBeLessThan(2.25);
+      }
+    }
+  });
+
   it('follow one path, a third of a lap apart', () => {
     const lap = (Math.PI * 2) / 0.45;
     const [, second] = artificialSunPositions(0, 0);

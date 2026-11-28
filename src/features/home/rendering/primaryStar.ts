@@ -1,11 +1,20 @@
-import { collectorPoint, createSwarm, TRUSSES } from '../system/dysonSwarm';
+import { collectorPoint, createSwarm, OUTER, TRUSSES } from '../system/dysonSwarm';
 import { createFbm, smoothstep } from '../system/noise';
+import { createSprite } from './sprites';
 
 const TAU = Math.PI * 2;
 // The star can be inspected close up, so its surface needs some resolution.
-const SURFACE_SIZE = 192;
+const SURFACE_SIZE = 256;
 
 const TRUSS_STEPS = 160;
+// Reach of the widest halo layer, in star radii.
+const HALO_REACH = 9;
+const HALO_SIZE = 512;
+const STREAMERS = 24;
+
+const PANEL_TRANSIT = 'rgba(52,26,14,0.95)';
+const PANEL_SHADOW = 'rgba(132,108,92,0.5)';
+const PANEL_SUNLIT = 'rgb(255,200,150)';
 
 export interface StarFrame {
   x: number;
@@ -50,49 +59,80 @@ function createPhotosphere(seed: number): HTMLCanvasElement {
   return canvas;
 }
 
+// Three layers of light around the star, flattened into one image.
+function createHalo(): HTMLCanvasElement {
+  return createSprite(HALO_SIZE, HALO_SIZE, (context) => {
+    const centre = HALO_SIZE / 2;
+    const radius = centre / HALO_REACH;
+    for (const [reach, alpha] of [
+      [HALO_REACH, 0.1],
+      [4, 0.2],
+      [1.9, 0.5],
+    ] as const) {
+      const outer = radius * reach;
+      const gradient = context.createRadialGradient(
+        centre,
+        centre,
+        radius * 0.8,
+        centre,
+        centre,
+        outer,
+      );
+      gradient.addColorStop(0, `rgba(255,186,118,${alpha})`);
+      gradient.addColorStop(0.35, `rgba(255,150,86,${alpha * 0.28})`);
+      gradient.addColorStop(1, 'rgba(255,130,70,0)');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, HALO_SIZE, HALO_SIZE);
+    }
+  });
+}
+
+// One coronal streamer, fading from left to right.
+function createStreamer(): HTMLCanvasElement {
+  return createSprite(64, 1, (context) => {
+    const gradient = context.createLinearGradient(0, 0, 64, 0);
+    gradient.addColorStop(0, 'rgba(255,196,130,0.18)');
+    gradient.addColorStop(1, 'rgba(255,196,130,0)');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 64, 1);
+  });
+}
+
 export class PrimaryStar {
   private readonly photosphere = createPhotosphere(71);
   // A second layer turning the other way makes the granulation seem to churn.
   private readonly churn = createPhotosphere(113);
   private readonly swarm = createSwarm();
+  private readonly halo = createHalo();
+  private readonly streamer = createStreamer();
 
   radius({ scale, zoom }: StarFrame): number {
-    return scale * 0.045 * zoom ** 0.6;
+    return scale * 0.06 * zoom ** 0.6;
+  }
+
+  // How far from its centre the star and its collectors draw anything.
+  reach(frame: StarFrame): number {
+    const swarm = frame.scale * OUTER * frame.zoom ** 0.6 * 1.05;
+    return Math.max(this.radius(frame) * HALO_REACH, swarm);
   }
 
   drawBody(context: CanvasRenderingContext2D, frame: StarFrame): void {
     const { x, y, time } = frame;
     const radius = this.radius(frame);
 
-    for (const [reach, alpha] of [
-      [9, 0.1],
-      [4, 0.2],
-      [1.9, 0.5],
-    ] as const) {
-      const outer = radius * reach;
-      const gradient = context.createRadialGradient(x, y, radius * 0.8, x, y, outer);
-      gradient.addColorStop(0, `rgba(255,186,118,${alpha})`);
-      gradient.addColorStop(0.35, `rgba(255,150,86,${alpha * 0.28})`);
-      gradient.addColorStop(1, 'rgba(255,130,70,0)');
-      context.fillStyle = gradient;
-      context.fillRect(x - outer, y - outer, outer * 2, outer * 2);
-    }
+    const halo = radius * HALO_REACH;
+    context.drawImage(this.halo, x - halo, y - halo, halo * 2, halo * 2);
 
     // Coronal streamers that slowly lengthen and recede.
-    context.lineWidth = Math.max(0.5, radius * 0.05);
-    for (let i = 0; i < 24; i++) {
-      const angle = (i / 24) * TAU + Math.sin(i * 7.3) * 0.08 + time * 0.012;
+    const width = Math.max(0.5, radius * 0.05);
+    for (let i = 0; i < STREAMERS; i++) {
+      const angle = (i / STREAMERS) * TAU + Math.sin(i * 7.3) * 0.08 + time * 0.012;
       const length = radius * (1.7 + 1.3 * Math.abs(Math.sin(i * 2.7 + time * 0.25)));
-      const from: [number, number] = [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius];
-      const to: [number, number] = [x + Math.cos(angle) * length, y + Math.sin(angle) * length];
-      const gradient = context.createLinearGradient(...from, ...to);
-      gradient.addColorStop(0, 'rgba(255,196,130,0.18)');
-      gradient.addColorStop(1, 'rgba(255,196,130,0)');
-      context.strokeStyle = gradient;
-      context.beginPath();
-      context.moveTo(...from);
-      context.lineTo(...to);
-      context.stroke();
+      context.save();
+      context.translate(x, y);
+      context.rotate(angle);
+      context.drawImage(this.streamer, radius, -width / 2, length - radius, width);
+      context.restore();
     }
 
     context.save();
@@ -117,6 +157,14 @@ export class PrimaryStar {
     const starRadius = this.radius(frame);
     const grow = Math.min(1.6, Math.max(0.8, reach / 420));
 
+    // Building a colour string for each panel is the costly part, so panels that share a
+    // colour are drawn together and only their opacity is set one by one.
+    const opacity = context.globalAlpha;
+    const transits: number[] = [];
+    const shadows: number[] = [];
+    // The sunlit panels use this unless they are catching the light.
+    context.fillStyle = PANEL_SUNLIT;
+
     for (const collector of this.swarm) {
       const point = collectorPoint(collector, time);
       if (point.front !== front) continue;
@@ -125,15 +173,30 @@ export class PrimaryStar {
       const size = collector.size * grow;
       if (front) {
         // Seen from behind, a panel is dark; against the photosphere it is a transit.
-        const transit = Math.hypot(px - x, py - y) < starRadius;
-        context.fillStyle = transit ? 'rgba(52,26,14,0.95)' : 'rgba(132,108,92,0.5)';
+        const batch = Math.hypot(px - x, py - y) < starRadius ? transits : shadows;
+        batch.push(px - size / 2, py - size / 2, size);
       } else {
         // The far side faces us with its sunlit surface, and a few panels catch the light.
         const glint = Math.max(0, Math.sin(point.angle * 2 + collector.glintPhase)) ** 60;
         const light = 0.32 + 0.3 * Math.max(0, -Math.sin(point.angle)) + glint * 0.6;
-        context.fillStyle = `rgba(255,${200 + 55 * glint},${150 + 105 * glint},${light})`;
+        // A fainter glint than this shifts the colour by one step at most.
+        const glints = glint > 0.01;
+        if (glints) context.fillStyle = `rgb(255,${200 + 55 * glint},${150 + 105 * glint})`;
+        context.globalAlpha = opacity * Math.min(1, light);
+        context.fillRect(px - size / 2, py - size / 2, size, size);
+        if (glints) context.fillStyle = PANEL_SUNLIT;
       }
-      context.fillRect(px - size / 2, py - size / 2, size, size);
+    }
+
+    context.globalAlpha = opacity;
+    for (const [color, batch] of [
+      [PANEL_TRANSIT, transits],
+      [PANEL_SHADOW, shadows],
+    ] as const) {
+      context.fillStyle = color;
+      for (let i = 0; i < batch.length; i += 3) {
+        context.fillRect(batch[i]!, batch[i + 1]!, batch[i + 2]!, batch[i + 2]!);
+      }
     }
   }
 

@@ -6,10 +6,10 @@ export const CORE_SIZE = 0.04;
 export const RING_SIZE = 0.095;
 export const HALO_SIZE = 0.13;
 // From the planet to the crossing point of the eight.
-const DISTANCE = 1.75;
+const DISTANCE = 1.6;
 // Half the width of the eight, across the direction of the star.
-const HALF_WIDTH = 0.75;
-const ASPECT = 0.9;
+const HALF_WIDTH = 0.92;
+const ASPECT = 0.8;
 // Radians per second.
 const SPEED = 0.45;
 

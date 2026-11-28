@@ -8,6 +8,7 @@ import {
 } from '../system/artificialSuns';
 import { PLANETS, type PlanetKind } from '../system/starSystem';
 import type { PlanetFrame } from './planetFrame';
+import { drawGlow } from './sprites';
 
 // Each structure draws its far half before the planet and its near half after it.
 export type Layer = 'back' | 'front';
@@ -61,21 +62,6 @@ function metal(
   gradient.addColorStop(0.8, at(0.85));
   gradient.addColorStop(1, at(1.15));
   return gradient;
-}
-
-function glow(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-  color: string,
-  alpha: number,
-): void {
-  const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
-  gradient.addColorStop(0, `rgba(${color},${alpha})`);
-  gradient.addColorStop(1, `rgba(${color},0)`);
-  context.fillStyle = gradient;
-  context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
 
 // An arc of a flat band with visible thickness, lifted `height` pixels off the ring plane.
@@ -181,70 +167,6 @@ const orbitalRing: Draw = (context, frame, layer) => {
   context.fillRect(dock[0] - radius * 0.04, dock[1] - radius * 0.05, radius * 0.08, radius * 0.1);
 };
 
-function drawStation(context: CanvasRenderingContext2D, frame: PlanetFrame, layer: Layer): void {
-  const { radius, time } = frame;
-  const orbit = { radius: radius * 2.05, squash: 0.36, tilt: 0.32 };
-
-  context.strokeStyle = 'rgba(190,200,216,0.22)';
-  context.lineWidth = 0.8;
-  context.setLineDash([2, 5]);
-  context.beginPath();
-  const [from, to] = layer === 'back' ? [Math.PI, TAU] : [0, Math.PI];
-  context.ellipse(
-    frame.x,
-    frame.y,
-    orbit.radius,
-    orbit.radius * orbit.squash,
-    orbit.tilt,
-    from,
-    to,
-  );
-  context.stroke();
-  context.setLineDash([]);
-
-  const angle = time * 0.22 + 1.2;
-  if (Math.sin(angle) < 0 !== (layer === 'back')) return;
-  const [x, y] = ringPoint(frame, orbit, angle);
-  const size = Math.max(1.6, radius * 0.1);
-
-  context.save();
-  context.translate(x, y);
-  context.rotate(-0.35);
-  // Truss, with two wings of three solar panels each.
-  context.fillStyle = '#8c95a6';
-  context.fillRect(-size * 2.9, -size * 0.05, size * 5.8, size * 0.1);
-  for (const side of [-1, 1]) {
-    for (let panel = 0; panel < 3; panel++) {
-      const left = side * (size * 0.8 + panel * size * 0.72) - (side < 0 ? size * 0.62 : 0);
-      context.fillStyle = panel % 2 ? '#2c4266' : '#385279';
-      context.fillRect(left, -size * 0.6, size * 0.62, size * 1.2);
-      context.fillStyle = '#8c95a6';
-      context.fillRect(left, -size * 0.05, size * 0.62, size * 0.1);
-    }
-  }
-  // Pressurised core and its antenna dish.
-  const hull = context.createLinearGradient(0, -size * 0.8, 0, size * 0.8);
-  hull.addColorStop(0, '#e8ecf2');
-  hull.addColorStop(1, '#3a404c');
-  context.fillStyle = hull;
-  context.beginPath();
-  context.roundRect(-size * 0.45, -size * 0.75, size * 0.9, size * 1.5, size * 0.3);
-  context.fill();
-  context.strokeStyle = '#c8d0dc';
-  context.lineWidth = Math.max(0.6, size * 0.08);
-  context.beginPath();
-  context.moveTo(0, -size * 0.75);
-  context.lineTo(0, -size * 1.15);
-  context.stroke();
-  context.beginPath();
-  context.arc(0, -size * 1.5, size * 0.42, 0.15 * Math.PI, 0.85 * Math.PI);
-  context.stroke();
-  context.restore();
-
-  const glint = Math.max(0, Math.sin(time * 0.7)) ** 40;
-  if (glint > 0.02) glow(context, x, y, size * 5 * glint, '255,248,235', glint);
-}
-
 // A fusion core inside two gimballed confinement rings, so it reads as a machine rather
 // than a star.
 function drawArtificialSun(
@@ -254,7 +176,7 @@ function drawArtificialSun(
   radius: number,
   time: number,
 ): void {
-  glow(context, x, y, Math.max(2, radius * HALO_SIZE), '255,196,120', 0.9);
+  drawGlow(context, x, y, Math.max(2, radius * HALO_SIZE), '255,196,120', 0.9);
 
   // The rings only resolve when the planet is seen close up.
   const detailed = radius > 40;
@@ -312,8 +234,8 @@ function drawArtificialSuns(context: CanvasRenderingContext2D, frame: PlanetFram
   }
 }
 
-const observatory: Draw = (context, frame, layer) => {
-  drawStation(context, frame, layer);
+// Drawn in the near layer only: the whole eight stays clear of the planet.
+const sunFormation: Draw = (context, frame, layer) => {
   if (layer === 'front') drawArtificialSuns(context, frame);
 };
 
@@ -367,12 +289,14 @@ const fortressRing: Draw = (context, frame, layer) => {
     context.fillStyle = metal(context, frame, [190, 180, 168], dim);
     context.fillRect(tx - radius * 0.022, ty - radius * 0.09, radius * 0.044, radius * 0.09);
     const lit = Math.sin(time * 1.6 + i * 0.9) > 0;
-    if (lit) glow(context, tx, ty - radius * 0.095, Math.max(2, radius * 0.05), '255,90,70', dim);
+    if (lit) {
+      drawGlow(context, tx, ty - radius * 0.095, Math.max(2, radius * 0.05), '255,90,70', dim);
+    }
   }
 };
 
 export const MEGASTRUCTURES: Record<PlanetKind, Draw> = {
   ocean: orbitalRing,
-  desert: observatory,
+  desert: sunFormation,
   rust: fortressRing,
 };
