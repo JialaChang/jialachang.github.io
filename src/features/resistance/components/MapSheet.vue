@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue';
+import { usePanZoom } from '@/composables/usePanZoom';
 import gatePhoto from '../assets/nanjing-gate-of-china.jpg';
 import rallyPhoto from '../assets/resist-japan-rally.jpg';
 import rubblePhoto from '../assets/rubble-defense.webp';
 import chargePhoto from '../assets/shanghai-street-charge.jpg';
+import { MAP_DATA } from '../data/mapData';
+import type { ProvinceId } from '../model/types';
+import MapKeys from './MapKeys.vue';
 
 const PHOTOS = [
   { src: chargePhoto, corner: 'top-right' },
@@ -10,6 +15,33 @@ const PHOTOS = [
   { src: rubblePhoto, corner: 'bottom-left' },
   { src: gatePhoto, corner: 'bottom-right' },
 ];
+
+const emit = defineEmits<{ select: [id: ProvinceId] }>();
+
+const viewport = useTemplateRef<HTMLElement>('viewport');
+const sheet = useTemplateRef<HTMLElement>('sheet');
+const sheetSize = { width: MAP_DATA.W, height: MAP_DATA.H };
+
+const {
+  isDragging,
+  onPointerDown,
+  onPointerMove,
+  onPointerEnd,
+  onWheel,
+  zoomIn,
+  zoomOut,
+  showAll,
+} = usePanZoom(
+  viewport,
+  sheet,
+  sheetSize,
+  (target) => {
+    const id = target?.closest('[data-province]')?.getAttribute('data-province');
+    if (id) emit('select', id as ProvinceId);
+  },
+  // The map already has its own margins, and phones need to get close to the small cities.
+  { minZoom: 1, maxZoom: 5, maxFitPadding: 0 },
+);
 </script>
 
 <template>
@@ -24,12 +56,37 @@ const PHOTOS = [
         alt=""
       />
     </div>
-    <div class="map-container">
-      <slot />
+    <div
+      ref="viewport"
+      class="viewport"
+      :class="{ dragging: isDragging }"
+      @wheel.prevent="onWheel"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerEnd"
+      @pointercancel="onPointerEnd"
+    >
+      <div
+        ref="sheet"
+        class="sheet"
+        :style="{ width: `${sheetSize.width}px`, height: `${sheetSize.height}px` }"
+      >
+        <slot />
+      </div>
     </div>
     <div class="cartouche" aria-hidden="true">
       <span class="cartouche-title">中華民國全圖・戰略要覽</span>
       <span class="seal">參謀本部</span>
+    </div>
+    <MapKeys class="map-keys-corner" />
+    <div class="zoom">
+      <button type="button" class="zoom-button ui-button" aria-label="放大" @click="zoomIn">
+        ＋
+      </button>
+      <button type="button" class="zoom-button ui-button" aria-label="縮小" @click="zoomOut">
+        －
+      </button>
+      <button type="button" class="zoom-button ui-button" @click="showAll">全圖</button>
     </div>
   </section>
 </template>
@@ -37,6 +94,9 @@ const PHOTOS = [
 <style scoped>
 .map-sheet {
   position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background:
     linear-gradient(160deg, rgba(255, 250, 230, 0.5), rgba(160, 140, 95, 0.22)), var(--paper);
   border: 1px solid #0c0a07;
@@ -45,11 +105,6 @@ const PHOTOS = [
     inset 0 0 0 8px var(--paper),
     inset 0 0 60px rgba(90, 70, 40, 0.35),
     0 10px 40px rgba(0, 0, 0, 0.6);
-  padding: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 520px;
 }
 
 /* Old photographs "printed" into the paper: sepia, multiplied and faded towards the
@@ -59,92 +114,164 @@ const PHOTOS = [
   inset: 10px; /* stays inside the double frame */
   overflow: hidden;
   pointer-events: none;
-  z-index: 0;
 }
 
+/* Each keeps its own proportions, so the banner and the soldiers are never cropped. */
 .poster-photo {
   position: absolute;
   width: 48%;
-  height: 56%;
-  object-fit: cover;
-  filter: grayscale(1) sepia(0.6) contrast(1.08) brightness(1.1);
+  height: auto;
+  filter: grayscale(1) sepia(0.6) contrast(1.1) brightness(1.06);
   mix-blend-mode: multiply;
-  opacity: 0.32;
+  opacity: 0.34;
 }
 
+/* The fades end inside the photo; reaching past its edges would leave a straight seam. */
 .top-right {
   top: 0;
   right: 0;
-  -webkit-mask-image: radial-gradient(130% 130% at 100% 0%, #000 28%, transparent 74%);
-  mask-image: radial-gradient(130% 130% at 100% 0%, #000 28%, transparent 74%);
+  -webkit-mask-image: radial-gradient(140% 140% at 100% 0%, #000 52%, transparent 71%);
+  mask-image: radial-gradient(140% 140% at 100% 0%, #000 52%, transparent 71%);
 }
 
 .top-left {
   top: 0;
   left: 0;
-  -webkit-mask-image: radial-gradient(130% 130% at 0% 0%, #000 28%, transparent 74%);
-  mask-image: radial-gradient(130% 130% at 0% 0%, #000 28%, transparent 74%);
+  -webkit-mask-image: radial-gradient(130% 130% at 0% 0%, #000 42%, transparent 76%);
+  mask-image: radial-gradient(130% 130% at 0% 0%, #000 42%, transparent 76%);
 }
 
 .bottom-left {
   bottom: 0;
   left: 0;
-  -webkit-mask-image: radial-gradient(130% 130% at 0% 100%, #000 28%, transparent 74%);
-  mask-image: radial-gradient(130% 130% at 0% 100%, #000 28%, transparent 74%);
+  -webkit-mask-image: radial-gradient(130% 130% at 0% 100%, #000 42%, transparent 76%);
+  mask-image: radial-gradient(130% 130% at 0% 100%, #000 42%, transparent 76%);
 }
 
 .bottom-right {
   bottom: 0;
   right: 0;
-  -webkit-mask-image: radial-gradient(130% 130% at 100% 100%, #000 28%, transparent 74%);
-  mask-image: radial-gradient(130% 130% at 100% 100%, #000 28%, transparent 74%);
+  -webkit-mask-image: radial-gradient(130% 130% at 100% 100%, #000 42%, transparent 76%);
+  mask-image: radial-gradient(130% 130% at 100% 100%, #000 42%, transparent 76%);
 }
 
-.map-container {
-  width: 100%;
-  max-width: 1080px;
-  position: relative;
-  z-index: 1;
+.viewport {
+  position: absolute;
+  inset: 10px;
+  overflow: hidden;
+  cursor: grab;
+  /* Every touch gesture is handled here: one finger pans, two pinch. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-/* Vertical map title and red seal. */
+.viewport.dragging,
+.viewport.dragging :deep(*) {
+  cursor: grabbing;
+}
+
+.sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+/* Vertical map title and red seal, set in the sea east of Taiwan. */
 .cartouche {
   position: absolute;
-  top: 34px;
-  right: 34px;
+  right: 22px;
+  bottom: 22px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   pointer-events: none;
 }
 
 .cartouche-title {
   writing-mode: vertical-rl;
   font-weight: 600;
-  font-size: 1.02rem;
-  letter-spacing: 0.5em;
+  font-size: 0.95rem;
+  letter-spacing: 0.35em;
   color: var(--ink);
+  background: var(--paper-card);
   border: 1px solid var(--ink);
-  padding: 14px 6px;
-  background: rgba(255, 250, 230, 0.45);
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+  padding: 12px 5px;
 }
 
 .seal {
   writing-mode: vertical-rl;
   font-weight: 900;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   letter-spacing: 0.2em;
   color: var(--seal);
   border: 2px solid var(--seal);
-  padding: 6px 3px;
+  padding: 5px 2px;
   transform: rotate(-3deg);
   opacity: 0.85;
 }
 
-@media (max-width: 980px) {
+.map-keys-corner {
+  position: absolute;
+  left: 22px;
+  bottom: 22px;
+}
+
+.zoom {
+  --ui-surface: var(--paper-card);
+  --ui-surface-hover: var(--paper);
+  --ui-text: var(--ink);
+  --ui-border: var(--ink);
+  --ui-border-hover: var(--ink);
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  display: flex;
+  gap: 6px;
+}
+
+.zoom-button {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 8px;
+  font-size: 0.8rem;
+}
+
+/* Short or narrow sheets have no spare sea for the title. */
+@media (max-width: 980px), (max-height: 620px) {
   .cartouche {
     display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  /* A tall sheet would shrink the photos to stamps, so they widen and stagger. */
+  .poster-photo {
+    width: 90%;
+  }
+  /* Clear of the zoom buttons, so the banner reads in full. */
+  .top-left {
+    top: 46px;
+  }
+  /* Away from the frame, these two have to fade above and below as well. */
+  .top-right {
+    top: 22%;
+    -webkit-mask-image: radial-gradient(130% 66% at 100% 50%, #000 42%, transparent 76%);
+    mask-image: radial-gradient(130% 66% at 100% 50%, #000 42%, transparent 76%);
+  }
+  .bottom-left {
+    bottom: 22%;
+    -webkit-mask-image: radial-gradient(130% 66% at 0% 50%, #000 42%, transparent 76%);
+    mask-image: radial-gradient(130% 66% at 0% 50%, #000 42%, transparent 76%);
+  }
+
+  .map-keys-corner {
+    left: 16px;
+    bottom: 16px;
   }
 }
 </style>

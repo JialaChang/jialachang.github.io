@@ -11,7 +11,6 @@ import CityNode from './CityNode.vue';
 import MoveHints from './MoveHints.vue';
 
 const props = defineProps<{ game: Game }>();
-const emit = defineEmits<{ select: [id: ProvinceId] }>();
 
 const shapes = new Map(MAP_DATA.shapes.map((shape) => [shape.id, shape]));
 const shapeOf = (id: ProvinceId): ProvinceShape => shapes.get(id)!;
@@ -42,7 +41,7 @@ const areas = computed(() =>
               province.acted && province.owner === props.game.currentNation && province.army > 0,
           },
         ];
-    return { id, d, classes, clickable: !hostId };
+    return { id, d, classes, clickable: !hostId, occupied: province.owner === 'jap' };
   }),
 );
 
@@ -65,13 +64,13 @@ const seats = computed(() =>
     const { cx, cy } = shapeOf(capital.locId);
     // A garrison badge takes precedence over the star.
     const garrisoned = (props.game.provinces.get(capital.locId)?.army ?? 0) > 0;
-    return [{ nation: id, locId: capital.locId, path: starPath(cx, cy, 7, 2.9), garrisoned }];
+    return [{ nation: id, locId: capital.locId, path: starPath(cx, cy, 9, 3.7), garrisoned }];
   }),
 );
 const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId)));
 
 // Labels sit higher where the opening setup puts a badge underneath.
-const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0);
+const labelY = (id: ProvinceId, cy: number) => cy + (INITIAL_ARMIES[id] ? -12 : 6);
 </script>
 
 <template>
@@ -81,15 +80,32 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
     role="img"
     aria-label="中華民國一九三零年代省份地圖"
   >
+    <defs>
+      <!-- Ruled lines mark occupied land, so the two sides differ by more than colour. -->
+      <pattern
+        id="occupied-hatch"
+        width="7"
+        height="7"
+        patternUnits="userSpaceOnUse"
+        patternTransform="rotate(45)"
+      >
+        <line class="hatch-line" x1="0" y1="0" x2="0" y2="7" />
+      </pattern>
+    </defs>
+
     <g>
-      <path
-        v-for="area in areas"
-        :key="area.id"
-        class="province"
-        :class="area.classes"
-        :d="area.d"
-        @click="area.clickable && emit('select', area.id)"
-      />
+      <!-- Faded as one group: paths fading singly would darken where a city overlaps. -->
+      <g class="fills">
+        <template v-for="area in areas" :key="area.id">
+          <path
+            class="province"
+            :class="area.classes"
+            :d="area.d"
+            :data-province="area.clickable ? area.id : undefined"
+          />
+          <path v-if="area.occupied" class="hatch" :d="area.d" />
+        </template>
+      </g>
       <path class="province-border" :d="borderPath" />
       <path v-if="game.selectedId" class="selection-outline" :d="shapeOf(game.selectedId).d" />
     </g>
@@ -102,7 +118,6 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
         class="province-label"
         :x="province.cx"
         :y="labelY(province.id, province.cy)"
-        font-size="14"
       >
         {{ province.name }}
       </text>
@@ -123,12 +138,11 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
           :selected="province.id === game.selectedId"
           :targetable="targets.has(province.id)"
           :is-capital="capitalIds.has(province.id)"
-          @click="emit('select', province.id)"
         />
         <ArmyBadge
           v-else
           :x="province.cx"
-          :y="province.cy + 8"
+          :y="province.cy + 10"
           :army="province.army"
           :owner="province.owner"
         />
@@ -147,8 +161,13 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
 <style scoped>
 .game-map {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
+  overflow: visible;
+}
+
+.fills {
+  opacity: 0.9;
 }
 
 .province {
@@ -159,7 +178,7 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
 .province-border {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 1.6;
+  stroke-width: 1.1;
   stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: none;
@@ -172,16 +191,26 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
   fill: var(--japan);
 }
 
+.hatch {
+  fill: url('#occupied-hatch');
+  pointer-events: none;
+}
+
+.hatch-line {
+  stroke: var(--hatch);
+  stroke-width: 2.2;
+}
+
 .province:hover {
-  filter: brightness(1.18);
+  filter: brightness(1.1);
 }
 
 /* Troops here have already moved this turn. */
 .province.acted {
-  filter: saturate(0.55) brightness(0.9);
+  filter: saturate(0.35) brightness(0.88);
 }
 .province.acted:hover {
-  filter: saturate(0.55) brightness(1);
+  filter: saturate(0.35) brightness(0.96);
 }
 
 .province.selected {
@@ -192,10 +221,10 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
 .selection-outline {
   fill: none;
   stroke: var(--highlight);
-  stroke-width: 3.5;
+  stroke-width: 4;
   stroke-linejoin: round;
   pointer-events: none;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--highlight) 75%, transparent));
+  filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 3px var(--ink));
 }
 
 .province.municipality {
@@ -210,19 +239,22 @@ const labelY = (id: ProvinceId, cy: number) => cy - (INITIAL_ARMIES[id] ? 16 : 0
 
 .province-label {
   font-family: var(--font-serif);
-  font-weight: 600;
-  fill: var(--map-label);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  fill: var(--ink);
   paint-order: stroke;
   stroke: var(--label-halo);
-  stroke-width: 2.4;
+  stroke-width: 3.2;
+  stroke-linejoin: round;
   pointer-events: none;
   text-anchor: middle;
 }
 
 .capital-star {
-  fill: var(--highlight);
-  stroke: var(--marker);
-  stroke-width: 1.2;
+  fill: var(--seal);
+  stroke: var(--paper);
+  stroke-width: 1.4;
   pointer-events: none;
 }
 </style>

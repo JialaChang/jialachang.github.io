@@ -1,6 +1,6 @@
 import { toColumns } from '../data/poemColumns';
 import type { Poem } from '../data/poems';
-import type { Rect, Size } from './camera';
+import type { Rect, Size } from '@/math/camera';
 
 export const SHEET: Size = { width: 2400, height: 1600 };
 

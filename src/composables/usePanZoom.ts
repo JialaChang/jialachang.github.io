@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue';
-import { useFrameThrottle } from '@/composables/useFrameThrottle';
-import { useWindowEvent } from '@/composables/useWindowEvent';
+import { useFrameThrottle } from './useFrameThrottle';
+import { useWindowEvent } from './useWindowEvent';
 import {
   clampCamera,
   fitRect,
@@ -11,16 +11,11 @@ import {
   type Point,
   type Rect,
   type Size,
-} from '../sheet/camera';
+} from '@/math/camera';
 
 // Pointer travel below this counts as a click rather than a drag.
 const CLICK_SLOP_PX = 5;
-// Room around a fitted rect, enough on wide screens to keep it clear of the controls.
-const MAX_FIT_PADDING_PX = 64;
 const FIT_PADDING_RATIO = 0.05;
-// Relative to the scale that shows the whole sheet.
-const MIN_ZOOM = 0.8;
-const MAX_ZOOM = 2.5;
 // On a narrow screen the relative maximum would leave the text too small to read.
 const MIN_MAX_SCALE = 1.5;
 const BUTTON_ZOOM = 1.4;
@@ -36,11 +31,20 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 /
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const midpoint = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
+export interface PanZoomOptions {
+  // Relative to the scale that shows the whole sheet.
+  minZoom?: number;
+  maxZoom?: number;
+  // Room around a fitted rect, enough on wide screens to keep it clear of the controls.
+  maxFitPadding?: number;
+}
+
 export function usePanZoom(
   viewport: Readonly<Ref<HTMLElement | null>>,
   sheet: Readonly<Ref<HTMLElement | null>>,
   sheetSize: Size,
   onTap: (target: Element | null) => void,
+  { minZoom = 0.8, maxZoom = 2.5, maxFitPadding = 64 }: PanZoomOptions = {},
 ) {
   const isDragging = ref(false);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,7 +64,7 @@ export function usePanZoom(
 
   function fitToViewport(rect: Rect): Camera {
     const size = viewportSize();
-    const padding = Math.min(MAX_FIT_PADDING_PX, size.width * FIT_PADDING_RATIO);
+    const padding = Math.min(maxFitPadding, size.width * FIT_PADDING_RATIO);
     return fitRect(rect, size, padding);
   }
 
@@ -68,7 +72,7 @@ export function usePanZoom(
 
   function scaleLimits() {
     const fit = wholeSheet().scale;
-    return { min: fit * MIN_ZOOM, max: Math.max(fit * MAX_ZOOM, MIN_MAX_SCALE) };
+    return { min: fit * minZoom, max: Math.max(fit * maxZoom, MIN_MAX_SCALE) };
   }
 
   function render(): void {
@@ -205,6 +209,7 @@ export function usePanZoom(
 
   useWindowEvent('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return; // keep browser shortcuts
+    if (event.target instanceof HTMLInputElement) return; // a slider needs its arrow keys
     const action = keyActions[event.key];
     if (!action) return;
     event.preventDefault();
@@ -217,7 +222,8 @@ export function usePanZoom(
     render();
   }
 
-  useWindowEvent('resize', () => {
+  // Watches the viewport itself: it can change size without the window doing so.
+  const resizeObserver = new ResizeObserver(() => {
     if (!hasMoved) {
       showAllNow();
       return;
@@ -227,8 +233,14 @@ export function usePanZoom(
     moveTo(zoomAt(camera, 1, centre, scaleLimits()));
   });
 
-  onMounted(showAllNow);
-  onUnmounted(stopFlight);
+  onMounted(() => {
+    showAllNow();
+    if (viewport.value) resizeObserver.observe(viewport.value);
+  });
+  onUnmounted(() => {
+    resizeObserver.disconnect();
+    stopFlight();
+  });
 
   return {
     isDragging,

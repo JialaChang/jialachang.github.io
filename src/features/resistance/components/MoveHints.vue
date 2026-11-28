@@ -28,6 +28,7 @@ const targets = computed(() => props.targetIds.map((id) => ({ id, ...hintPoint(i
     </template>
 
     <template v-for="target in targets" :key="target.id">
+      <line class="move-halo" :x1="origin.x" :y1="origin.y" :x2="target.x" :y2="target.y" />
       <line class="move-hint" :x1="origin.x" :y1="origin.y" :x2="target.x" :y2="target.y" />
       <circle class="capital-target" :cx="target.x" :cy="target.y" r="4.5" />
       <text v-if="target.name" class="capital-name" :x="target.x" :y="target.y - 9">
@@ -38,9 +39,15 @@ const targets = computed(() => props.targetIds.map((id) => ({ id, ...hintPoint(i
 </template>
 
 <style scoped>
+.move-halo {
+  stroke: var(--label-halo);
+  stroke-width: 5;
+  pointer-events: none;
+}
+
 .move-hint {
-  stroke: var(--map-label);
-  stroke-width: 1.7;
+  stroke: var(--ink);
+  stroke-width: 2;
   stroke-dasharray: 7 5;
   fill: none;
   opacity: 0.95;
@@ -55,20 +62,21 @@ const targets = computed(() => props.targetIds.map((id) => ({ id, ...hintPoint(i
 }
 
 .capital-target {
-  fill: var(--map-label);
-  stroke: var(--marker);
+  fill: var(--paper);
+  stroke: var(--ink);
   stroke-width: 1.4;
   pointer-events: none;
 }
 
 .capital-name {
   font-family: var(--font-serif);
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 600;
-  fill: var(--map-label);
+  fill: var(--ink);
   paint-order: stroke;
   stroke: var(--label-halo);
-  stroke-width: 2.4;
+  stroke-width: 3;
+  stroke-linejoin: round;
   pointer-events: none;
   text-anchor: middle;
 }
@@ -77,7 +85,7 @@ const targets = computed(() => props.targetIds.map((id) => ({ id, ...hintPoint(i
   fill: var(--highlight);
 }
 .capital-origin-name {
-  fill: var(--highlight);
+  fill: var(--seal);
   font-weight: 900;
 }
 </style>

@@ -2,7 +2,7 @@
 import { useTemplateRef } from 'vue';
 import HomeLink from '@/components/HomeLink.vue';
 import PoemSection from './components/PoemSection.vue';
-import { usePanZoom } from './composables/usePanZoom';
+import { usePanZoom } from '@/composables/usePanZoom';
 import { POEMS } from './data/poems';
 import { estimateBounds, POEM_PLACEMENTS, SHEET } from './sheet/layout';
 import './poem.css';

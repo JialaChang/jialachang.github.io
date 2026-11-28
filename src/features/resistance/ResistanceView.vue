@@ -39,8 +39,8 @@ const {
   />
 
   <main class="layout">
-    <MapSheet>
-      <GameMap :game="game" @select="selectProvince" />
+    <MapSheet @select="selectProvince">
+      <GameMap :game="game" />
     </MapSheet>
     <SidePanel :game="game" :province-id="inspectedId" :log="log" />
   </main>
@@ -57,15 +57,27 @@ const {
 <style scoped>
 .layout {
   flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 18px;
-  padding: 18px 24px 24px;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 20px 18px;
 }
 
 @media (max-width: 980px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) 232px;
+    gap: 10px;
+    padding: 10px;
+  }
+}
+
+/* The panel becomes a bottom drawer, so only its handle takes room here. */
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 8px calc(var(--drawer-handle) + 8px);
   }
 }
 </style>

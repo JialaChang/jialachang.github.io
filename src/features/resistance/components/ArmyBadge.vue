@@ -6,7 +6,7 @@ defineProps<{ x: number; y: number; army: number; owner: NationId; city?: boolea
 
 <template>
   <g v-show="army > 0" class="army-badge" :class="[owner, { 'city-badge': city }]">
-    <circle :cx="x" :cy="y" :r="city ? 11 : 14" />
+    <circle :cx="x" :cy="y" :r="city ? 12 : 15" />
     <text :x="x" :y="y + 1">{{ army }}</text>
   </g>
 </template>
@@ -32,7 +32,7 @@ defineProps<{ x: number; y: number; army: number; owner: NationId; city?: boolea
   fill: var(--map-label);
   font-family: var(--font-serif);
   font-weight: 900;
-  font-size: 15px;
+  font-size: 17px;
   text-anchor: middle;
   dominant-baseline: central;
 }

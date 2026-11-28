@@ -22,8 +22,9 @@ const HIGHLIGHT: Partial<Record<EventKind, string>> = {
 
 <style scoped>
 .battle-log {
+  flex: 1;
+  min-height: 0;
   list-style: none;
-  max-height: 260px;
   font-size: 0.84rem;
   line-height: 1.7;
 }

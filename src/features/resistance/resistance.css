@@ -6,6 +6,7 @@
 }
 
 [data-page='resistance'] body {
+  --drawer-handle: 64px;
   background:
     radial-gradient(1200px 700px at 45% 30%, rgba(255, 240, 200, 0.05), transparent 70%),
     var(--table);
@@ -13,7 +14,9 @@
   font-family: var(--font-serif);
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  /* One screen: the map takes what is left, and long lists scroll inside their own box. */
+  height: 100dvh;
+  overflow: hidden;
 }
 
 /* Low specificity so a component can still restyle a muted element. */

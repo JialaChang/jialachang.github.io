@@ -11,7 +11,7 @@ const emit = defineEmits<{ endTurn: [] }>();
   <header class="topbar">
     <h1 class="title">抗戰到底<span class="title-year">・一九三七</span></h1>
     <div class="turn-box">
-      <span class="turn-label">當前行動方</span>
+      <span class="turn-label turn-prompt">當前行動方</span>
       <span class="turn-faction" :class="faction">{{ NATION_NAME[faction] }}</span>
       <span class="turn-label">第 {{ turn }} 回合</span>
       <button
@@ -33,21 +33,22 @@ const emit = defineEmits<{ endTurn: [] }>();
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 16px;
-  padding: 14px 24px;
+  padding: 9px 20px;
   border-bottom: 1px solid var(--ui-border);
 }
 
 .title {
   font-weight: 900;
-  font-size: 1.55rem;
-  letter-spacing: 0.35em;
+  font-size: 1.35rem;
+  letter-spacing: 0.3em;
+  white-space: nowrap;
   color: var(--paper);
 }
 
 .title-year {
   font-weight: 400;
-  font-size: 1rem;
-  letter-spacing: 0.25em;
+  font-size: 0.9rem;
+  letter-spacing: 0.2em;
   color: var(--ui-text-dim);
 }
 
@@ -56,6 +57,7 @@ const emit = defineEmits<{ endTurn: [] }>();
   align-items: center;
   gap: 14px;
   font-size: 0.9rem;
+  white-space: nowrap;
   justify-self: center;
 }
 
@@ -66,9 +68,9 @@ const emit = defineEmits<{ endTurn: [] }>();
 
 .turn-faction {
   font-weight: 900;
-  font-size: 1.05rem;
+  font-size: 1rem;
   letter-spacing: 0.2em;
-  padding: 4px 14px;
+  padding: 2px 8px 2px 12px;
   border: 1.5px solid currentColor;
 }
 
@@ -81,10 +83,11 @@ const emit = defineEmits<{ endTurn: [] }>();
 
 .end-turn-btn,
 .home-btn {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   letter-spacing: 0.25em;
-  padding: 8px 16px 8px 20px; /* offsets the trailing letter-spacing */
+  white-space: nowrap;
+  padding: 6px 12px 6px 16px; /* offsets the trailing letter-spacing */
 }
 
 .home-btn {
@@ -95,12 +98,24 @@ const emit = defineEmits<{ endTurn: [] }>();
 @media (max-width: 980px) {
   .topbar {
     grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+    padding: 8px 12px;
   }
   .turn-box {
     grid-column: 1 / -1;
     grid-row: 2;
-    flex-wrap: wrap;
     justify-content: center;
+  }
+}
+
+@media (max-width: 760px) {
+  .title {
+    font-size: 1.15rem;
+    letter-spacing: 0.15em;
+  }
+  .title-year,
+  .turn-prompt {
+    display: none;
   }
 }
 </style>

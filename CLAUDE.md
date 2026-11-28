@@ -23,15 +23,15 @@ npm test              # Vitest
 
 - `index.html`, `src/main.ts`, `src/App.vue` — single entry point
 - `src/router/` — `paths.ts` lists page and legacy URLs; it is shared with the build plugin, so keep it free of Vue and DOM imports. `pageVeil.ts` covers the first load and route changes with the `#veil` element, whose markup and critical CSS are inline in `index.html`; `data-page` changes while the page is covered
-- `src/composables/` — shared helpers that clean up on unmount (window events, timers, frame throttling)
+- `src/composables/` — shared helpers that clean up on unmount (window events, timers, frame throttling, `usePanZoom` for the poem sheet and the resistance map)
 - `src/components/` — shared components (`HomeLink`, `SvgIcon`)
-- `src/math/` — pure helpers shared between pages (seeded random numbers, 3D noise)
+- `src/math/` — pure helpers shared between pages (seeded random numbers, 3D noise, pan-and-zoom camera maths)
 - `src/styles/` — `base.css`, `themes.css` (per-page `--ui-*` tokens) and `ui.css` (shared `ui-*` classes)
 - `src/features/<page>/` — one folder per page (`home`, `poem`, `threebody`, `resistance`) with its view, components, composables, data and page CSS
   - `home/`: `system/` (pure data and geometry, one planet per page) → `rendering/` (stacked Canvas 2D layers, with the planets in WebGL 2 between them) → Vue UI
   - `threebody/`: `simulation/` (pure physics and climate) → `story/` (pure civilisation rules and `StoryDirector`) → `rendering/` (three.js, pinned to 0.160.0) → Vue UI. The planet is a massless test particle and physics is never adjusted for the story: `story/selectUniverse.ts` plays universes ahead and passes over dull ones. Pacing constants live in `story/civilization.ts` and `data/epochs.ts`. Told as a story: `data/narration.ts` holds the story wording and `data/easterEggs.ts` the nods to the novels (check quotations against a source); quotations and exchanges show beside the stage (`components/VoiceLines.vue`), never in the narration line. Each round fades to black, introduces the next civilisation and opens following the planet (`rendering/planetFocus.ts`); a departing fleet is filmed while the world stands still (`rendering/Departure.ts`). Star surfaces, coronas and the far sky are painted once into textures (no per-frame shaders or post-processing, for speed), and clicking a star or its name makes the camera follow it (`rendering/CameraFollow.ts`). A prologue plays once per session. The archive has its own drawer; the observatory (parameter, preset and monitor tabs) appears only after a civilisation succeeds in that session
-  - `poem/`: `data/` and `sheet/` (pure layout and camera maths) → `composables/usePanZoom.ts` → components
-  - `resistance/`: `model/` (pure game rules) → `composables/useResistanceGame.ts` (controller) → components (SVG map and panels). `data/mapData.ts` is adapted from a Wikimedia Commons map (CC BY-SA 4.0); keep the attribution
+  - `poem/`: `data/` and `sheet/` (pure layout maths) → components
+  - `resistance/`: `model/` (pure game rules) → `composables/useResistanceGame.ts` (controller) → components (SVG map and panels). The page is exactly one screen: the map fits the space left (`MapSheet` pans and zooms it, and reads taps from `data-province`), only lists scroll, and on phones the side panel is a bottom drawer. The map is styled as a period print, with hatching on occupied land. `data/mapData.ts` is adapted from a Wikimedia Commons map (CC BY-SA 4.0); keep the attribution
 - `build/spaEntries.ts` — copies `index.html` to a file per route, legacy URL and `404.html` so deep links work on GitHub Pages
 
 To add a page: add its path to `src/router/paths.ts`, a route in `src/router/index.ts`, a planet in `home/system/starSystem.ts` and a theme in `themes.css`.

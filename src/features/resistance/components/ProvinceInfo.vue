@@ -38,12 +38,12 @@ const info = computed(() => {
 
 <style scoped>
 .province-info {
-  font-size: 0.95rem;
-  line-height: 1.9;
+  font-size: 0.92rem;
+  line-height: 1.8;
 }
 
 .info-name {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   font-weight: 900;
   letter-spacing: 0.3em;
 }

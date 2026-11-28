@@ -52,7 +52,7 @@ npm run dev
     ├── router/             ← 路由、舊網址對照與頁面切換遮罩
     ├── components/         ← 跨頁共用元件
     ├── composables/        ← 跨頁共用邏輯
-    ├── math/               ← 跨頁共用運算（亂數與雜訊）
+    ├── math/               ← 跨頁共用運算（亂數、雜訊與鏡頭）
     ├── styles/             ← 主題色與共用樣式
     └── features/           ← 每頁一個資料夾，含頁面元件與專用程式
         ├── home/           ← 主頁
@@ -60,7 +60,7 @@ npm run dev
         │   └── rendering/  ← Canvas 與 WebGL 繪製
         ├── poem/           ← 詩詞推薦頁
         │   ├── data/       ← 詩作與篆印字形
-        │   └── sheet/      ← 版面與鏡頭運算
+        │   └── sheet/      ← 版面運算
         ├── threebody/      ← 三體
         │   ├── simulation/ ← 物理與氣候運算
         │   ├── story/      ← 文明輪迴規則、旁白與彩蛋

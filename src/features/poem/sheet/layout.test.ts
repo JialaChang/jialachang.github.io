@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { POEMS } from '../data/poems';
-import type { Rect } from './camera';
+import type { Rect } from '@/math/camera';
 import { estimateBounds, POEM_PLACEMENTS, SHEET } from './layout';
 
 const bounds = (): Rect[] =>
