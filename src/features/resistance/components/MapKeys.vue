@@ -1,46 +1,23 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { useWindowEvent } from '@/composables/useWindowEvent';
-import MapLegend from './MapLegend.vue';
-import MoveGuide from './MoveGuide.vue';
+import { computed } from 'vue';
+import { MAP_VIEWS, type MapView } from '../data/mapViews';
 
-type Card = 'legend' | 'guide';
+const props = defineProps<{ view: MapView }>();
+const emit = defineEmits<{ overview: []; control: [] }>();
 
-// One card at a time, so the map is never buried under both.
-const shown = ref<Card | null>(null);
-
-function toggle(card: Card): void {
-  shown.value = shown.value === card ? null : card;
-}
-
-useWindowEvent('keydown', (event) => {
-  if (event.key === 'Escape') shown.value = null;
-});
+const shown = computed(() => MAP_VIEWS.find(({ id }) => id === props.view)!);
 </script>
 
 <template>
   <div class="map-keys">
-    <div v-if="shown" class="card ui-scroll">
-      <MapLegend v-if="shown === 'legend'" />
-      <MoveGuide v-else />
+    <div v-if="shown.keys.length" class="card">
+      <strong class="name">{{ shown.name }}</strong>
+      <span v-for="key in shown.keys" :key="key.label" class="entry">
+        <i class="swatch" :class="key.className"></i>{{ key.label }}
+      </span>
+      <button type="button" class="back ui-button" @click="emit('control')">返回控制圖</button>
     </div>
-    <button
-      type="button"
-      class="key ui-button"
-      :aria-expanded="shown === 'legend'"
-      @click="toggle('legend')"
-    >
-      圖例
-    </button>
-    <button
-      type="button"
-      class="key key-guide ui-button"
-      aria-label="行動指示"
-      :aria-expanded="shown === 'guide'"
-      @click="toggle('guide')"
-    >
-      ？
-    </button>
+    <button type="button" class="key ui-button" @click="emit('overview')">總覽</button>
   </div>
 </template>
 
@@ -52,41 +29,52 @@ useWindowEvent('keydown', (event) => {
   --ui-border: var(--ink);
   --ui-border-hover: var(--ink);
   display: flex;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   color: var(--ink);
 }
 
 .key {
-  height: 2rem;
-  padding: 0 10px 0 13px; /* offsets the trailing letter-spacing */
-  font-size: 0.8rem;
-  letter-spacing: 0.2em;
-}
-
-.key-guide {
-  width: 2rem;
-  padding: 0;
-  letter-spacing: 0;
-}
-
-.key[aria-expanded='true'] {
-  --ui-surface: var(--ink);
-  --ui-surface-hover: var(--ink);
-  --ui-text: var(--paper-card);
+  height: 2.2rem;
+  padding: 0 14px 0 18px; /* offsets the trailing letter-spacing */
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
 }
 
 .card {
-  --ui-border-hover: var(--ink);
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 10px);
-  width: max-content;
-  max-width: min(300px, 78vw);
-  max-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   background: var(--paper-card);
   border: 1px solid var(--ink);
   outline: 1px solid var(--ink);
   outline-offset: 2px;
   padding: 10px 14px;
+  font-size: 0.76rem;
+}
+
+.name {
+  letter-spacing: 0.3em;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  width: 18px;
+  height: 12px;
+  border: 1px solid var(--ink);
+  background: var(--fill);
+}
+
+.back {
+  margin-top: 4px;
+  padding: 3px 8px;
+  font-size: 0.74rem;
 }
 </style>

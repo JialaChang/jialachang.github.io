@@ -60,6 +60,47 @@
   --faction-bright: var(--neutral);
 }
 
+/* The colours of the terrain and population maps, shared by the map and its key. */
+[data-page='resistance'] .fill-plain {
+  --fill: var(--terrain-plain);
+}
+
+[data-page='resistance'] .fill-hills {
+  --fill: var(--terrain-hills);
+}
+
+[data-page='resistance'] .fill-mountains {
+  --fill: var(--terrain-mountains);
+}
+
+[data-page='resistance'] .fill-city {
+  --fill: var(--terrain-city);
+}
+
+[data-page='resistance'] .fill-density-1 {
+  --fill: var(--density-1);
+}
+
+[data-page='resistance'] .fill-density-2 {
+  --fill: var(--density-2);
+}
+
+[data-page='resistance'] .fill-density-3 {
+  --fill: var(--density-3);
+}
+
+[data-page='resistance'] .fill-density-4 {
+  --fill: var(--density-4);
+}
+
+[data-page='resistance'] .fill-density-5 {
+  --fill: var(--density-5);
+}
+
+[data-page='resistance'] .fill-unlisted {
+  --fill: var(--neutral);
+}
+
 /* Low specificity so a component can still restyle a muted element. */
 :where([data-page='resistance']) .muted {
   color: var(--ui-text-dim);

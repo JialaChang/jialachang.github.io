@@ -6,6 +6,7 @@ import rallyPhoto from '../assets/resist-japan-rally.jpg';
 import rubblePhoto from '../assets/rubble-defense.webp';
 import chargePhoto from '../assets/shanghai-street-charge.jpg';
 import { MAP_DATA } from '../data/mapData';
+import type { MapView } from '../data/mapViews';
 import type { ProvinceId } from '../model/types';
 import MapKeys from './MapKeys.vue';
 
@@ -16,7 +17,8 @@ const PHOTOS = [
   { src: gatePhoto, corner: 'bottom-right' },
 ];
 
-const emit = defineEmits<{ select: [id: ProvinceId] }>();
+defineProps<{ view: MapView }>();
+const emit = defineEmits<{ select: [id: ProvinceId]; overview: []; control: [] }>();
 
 const viewport = useTemplateRef<HTMLElement>('viewport');
 const sheet = useTemplateRef<HTMLElement>('sheet');
@@ -82,7 +84,12 @@ defineExpose({ focusRect, showAll });
       <span class="cartouche-title">中華民國全圖・戰略要覽</span>
       <span class="seal">參謀本部</span>
     </div>
-    <MapKeys class="map-keys-corner" />
+    <MapKeys
+      class="map-keys-corner"
+      :view="view"
+      @overview="emit('overview')"
+      @control="emit('control')"
+    />
     <div class="zoom">
       <button type="button" class="zoom-button ui-button" aria-label="放大" @click="zoomIn">
         ＋
@@ -92,6 +99,8 @@ defineExpose({ focusRect, showAll });
       </button>
       <button type="button" class="zoom-button ui-button" @click="showAll">全圖</button>
     </div>
+    <!-- Above the map's own controls, and outside the viewport so it never drags the map. -->
+    <slot name="overlay" />
   </section>
 </template>
 
@@ -225,6 +234,12 @@ defineExpose({ focusRect, showAll });
   bottom: 22px;
 }
 
+.map-sheet > :deep(.overview) {
+  position: absolute;
+  inset: 18px;
+  z-index: 5;
+}
+
 .zoom {
   --ui-surface: var(--paper-card);
   --ui-surface-hover: var(--paper);
@@ -276,6 +291,10 @@ defineExpose({ focusRect, showAll });
   .map-keys-corner {
     left: 16px;
     bottom: 16px;
+  }
+
+  .map-sheet > :deep(.overview) {
+    inset: 4px;
   }
 }
 </style>

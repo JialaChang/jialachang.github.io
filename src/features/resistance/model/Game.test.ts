@@ -201,6 +201,20 @@ describe('Game', () => {
     expect(game.get('sichuan').army + game.get('sichuan').recruitProgress).toBeGreaterThan(sichuan);
   });
 
+  it('keeps a monthly record of the war and its news', () => {
+    const game = new Game({ seed: SEED });
+
+    expect(game.history.map(({ turn }) => turn)).toEqual([1]);
+    expect(game.chronicle).toEqual([{ turn: 1, id: 'lugou' }]);
+    game.endPhase();
+    game.endPhase();
+    game.endPhase();
+
+    expect(game.history.map(({ turn }) => turn)).toEqual([1, 2]);
+    expect(game.history.at(-1)!.held).toBe(game.holdings.held);
+    expect(game.chronicle.at(-1)).toEqual({ turn: 2, id: 'shanghai' });
+  });
+
   it('ends in victory after the final month, rated by the land still held', () => {
     const game = new Game({ seed: SEED });
     game.turnNumber = FINAL_TURN;

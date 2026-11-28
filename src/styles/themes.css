@@ -122,6 +122,17 @@
   --seal: #8e2a17;
   --label-halo: rgb(240 232 208 / 0.82);
   --scene-shade: rgb(30 22 12 / 0.5);
+  --chart-ours: #1f66a8;
+  --chart-japan: #b0462c;
+  --terrain-plain: #dcd29c;
+  --terrain-hills: #bfa66c;
+  --terrain-mountains: #8f7048;
+  --terrain-city: #a89c93;
+  --density-1: #e6dcb6;
+  --density-2: #d9c28a;
+  --density-3: #c69f62;
+  --density-4: #ab7a44;
+  --density-5: #885630;
   --hatch: rgb(110 40 25 / 0.28);
   --hatch-swatch: repeating-linear-gradient(45deg, transparent 0 3px, var(--hatch) 3px 5px);
 

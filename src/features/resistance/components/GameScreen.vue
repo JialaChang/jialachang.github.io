@@ -5,12 +5,15 @@ import EventCard from './EventCard.vue';
 import GameMap from './GameMap.vue';
 import MapSheet from './MapSheet.vue';
 import MoveDialog from './MoveDialog.vue';
+import OverviewPanel from './overview/OverviewPanel.vue';
+import type { OverviewTab } from './overview/tabs';
 import SceneCaption from './SceneCaption.vue';
 import SidePanel from './SidePanel.vue';
 import TopBar from './TopBar.vue';
 import { useResistanceGame } from '../composables/useResistanceGame';
 import { useScene } from '../composables/useScene';
 import { MAP_DATA } from '../data/mapData';
+import type { MapView } from '../data/mapViews';
 
 const {
   game,
@@ -31,7 +34,26 @@ const {
 
 const emit = defineEmits<{ restart: [] }>();
 
+const mapView = ref<MapView>('control');
+const overviewOpen = ref(false);
+// Remembered, so the panel reopens where it was left.
+const overviewTab = ref<OverviewTab>('factions');
+
+function openOverview(tab?: OverviewTab): void {
+  if (tab) overviewTab.value = tab;
+  overviewOpen.value = true;
+}
+
+function showView(view: MapView): void {
+  mapView.value = view;
+  overviewOpen.value = false;
+}
+
 const { scene, staged, skip } = useScene(bulletin);
+// A scene needs the map to itself.
+watch(scene, (playing) => {
+  if (playing) overviewOpen.value = false;
+});
 const mapSheet = useTemplateRef<InstanceType<typeof MapSheet>>('mapSheet');
 
 // The view closes in once the scene is under way, and draws back when it is over.
@@ -60,10 +82,31 @@ const resultHidden = ref(false);
   />
 
   <main class="layout">
-    <MapSheet ref="mapSheet" @select="selectProvince">
-      <GameMap :game="game" :last-move="lastMove" :scene="staged ? scene : null" />
+    <MapSheet
+      ref="mapSheet"
+      :view="mapView"
+      @select="selectProvince"
+      @overview="openOverview()"
+      @control="mapView = 'control'"
+    >
+      <GameMap :game="game" :last-move="lastMove" :scene="staged ? scene : null" :view="mapView" />
+      <template #overlay>
+        <OverviewPanel
+          v-if="overviewOpen"
+          v-model:tab="overviewTab"
+          :game="game"
+          :map-view="mapView"
+          @view="showView"
+          @close="overviewOpen = false"
+        />
+      </template>
     </MapSheet>
-    <SidePanel :game="game" :province-id="inspectedId" :log="log" />
+    <SidePanel
+      :game="game"
+      :province-id="inspectedId"
+      :log="log"
+      @factions="openOverview('factions')"
+    />
   </main>
 
   <!-- Keyed so each piece of news arrives as a new sheet. -->

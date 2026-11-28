@@ -35,6 +35,15 @@ export interface GameResult {
   rating?: Rating;
 }
 
+// How the war stood in one month, for the record shown to the player.
+export interface Snapshot {
+  turn: number;
+  held: number;
+  // Troops under arms (萬) on each side.
+  resistance: number;
+  japan: number;
+}
+
 export interface GameOptions {
   seed?: number;
 }
@@ -57,6 +66,9 @@ export class Game {
   result: GameResult | null = null;
   japanReinforcement = JAPAN_REINFORCEMENT;
   readonly war = createWarState();
+  // One entry per month, and every piece of news with the month it broke.
+  readonly history: Snapshot[] = [];
+  readonly chronicle: { turn: number; id: BulletinId }[] = [];
   // News waiting to be read, oldest first.
   readonly bulletins: (Bulletin & { id: BulletinId })[] = [];
   // Reports of the news that broke before the first move.
@@ -72,6 +84,7 @@ export class Game {
       this.provinces.set(id, new Province(id, cx, cy, startOwner(id), INITIAL_ARMIES[id] ?? 0));
     }
     this.openingEvents = this.breakNews('turnStart');
+    this.record();
   }
 
   // Whether the resistance side holds a province.
@@ -125,6 +138,7 @@ export class Game {
 
   private publish(id: BulletinId): GameEvent {
     this.published.add(id);
+    this.chronicle.push({ turn: this.turnNumber, id });
     const bulletin = BULLETINS[id];
     this.bulletins.push({ ...bulletin, id, date: bulletin.date ?? this.date });
     return { kind: 'bulletin', text: `【${bulletin.headline}】${bulletin.effect ?? ''}` };
@@ -387,12 +401,24 @@ export class Game {
       return [...closing, this.publish('surrender'), this.finish()];
     }
     this.turnNumber++;
-    return [
+    const events: GameEvent[] = [
       ...closing,
       { kind: 'turnChange', text: `—— ${this.date} ——` },
       ...this.recruit(),
       ...this.breakNews('turnStart'),
     ];
+    this.record();
+    return events;
+  }
+
+  // Replaces this month's entry if it already has one, as when the war ends part-way through.
+  private record(): void {
+    const strength = { resistance: 0, japan: 0, neutral: 0 };
+    for (const { owner, army } of this.provinces.values()) strength[sideOf(owner)] += army;
+    const { resistance, japan } = strength;
+    const entry = { turn: this.turnNumber, held: this.holdings.held, resistance, japan };
+    if (this.history.at(-1)?.turn === this.turnNumber) this.history.pop();
+    this.history.push(entry);
   }
 
   private recruit(): GameEvent[] {
@@ -440,10 +466,12 @@ export class Game {
   private checkOutcome(): GameEvent | null {
     if (this.nations.roc.inExile) {
       this.result = { outcome: 'defeat' };
+      this.record();
       return { kind: 'gameOver', text: '【全境淪陷】政府流亡，抗戰失敗……' };
     }
     if (this.contested().every(({ owner }) => sideOf(owner) === 'resistance')) {
       this.result = { outcome: 'victory', rating: '光復' };
+      this.record();
       return { kind: 'gameOver', text: '【抗戰勝利】我軍光復全境，日軍勢力盡逐！' };
     }
     return null;
@@ -455,6 +483,7 @@ export class Game {
     const share = held / total;
     const rating = RATING_THRESHOLDS.find(([threshold]) => share >= threshold)![1];
     this.result = { outcome: 'victory', rating };
+    this.record();
     return {
       kind: 'gameOver',
       text: `【抗戰勝利】日本宣布投降，八年抗戰終告勝利。戰果：${rating}（守住 ${held}／${total} 省市）。`,

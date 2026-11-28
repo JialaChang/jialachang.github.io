@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { ADJACENCY, MAP_DATA, MUNICIPALITY_LABEL_OFFSET } from '../data/mapData';
+import { viewClass, type MapView } from '../data/mapViews';
 import { DORMANT_MUNICIPALITY } from '../data/scenario';
 import type { Scene } from '../data/scenes';
 import type { Move } from '../model/ai';
@@ -13,7 +14,12 @@ import CityNode from './CityNode.vue';
 import MoveHints from './MoveHints.vue';
 import SceneLayer from './SceneLayer.vue';
 
-const props = defineProps<{ game: Game; lastMove: Move | null; scene: Scene | null }>();
+const props = defineProps<{
+  game: Game;
+  lastMove: Move | null;
+  scene: Scene | null;
+  view: MapView;
+}>();
 
 const shapes = new Map(MAP_DATA.shapes.map((shape) => [shape.id, shape]));
 const shapeOf = (id: ProvinceId): ProvinceShape => shapes.get(id)!;
@@ -41,17 +47,20 @@ const areas = computed(() =>
     const hostId = DORMANT_MUNICIPALITY[id];
     const province = props.game.get(hostId ?? id);
     const faction = `faction-${province.owner}`;
+    const shade = props.view === 'control' ? null : [viewClass(props.view, province.id), 'shaded'];
     const classes = hostId
-      ? ['dormant', faction]
+      ? ['dormant', faction, shade]
       : [
           faction,
+          shade,
           {
             municipality: province.isMunicipality,
             selected: id === props.game.selectedId,
             acted: province.acted && props.game.isActing(province.owner) && province.army > 0,
           },
         ];
-    return { id, d, classes, clickable: !hostId, occupied: province.owner === 'jap' };
+    const occupied = props.view === 'control' && province.owner === 'jap';
+    return { id, d, classes, clickable: !hostId, occupied };
   }),
 );
 
@@ -196,6 +205,11 @@ const anchors = computed(
 
 .province {
   fill: var(--faction);
+}
+
+/* Doubled so it outweighs the faction fill above, whatever order they come in. */
+.province.shaded.shaded {
+  fill: var(--fill);
 }
 
 .hatch {
