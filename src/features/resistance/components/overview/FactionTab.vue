@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { FACTIONS } from '../../data/factions';
-import { CHUAN_AFTER_HANDOVER, FACTION_INTRO, NEUTRAL_INTRO } from '../../data/introductions';
+import { CHUAN_AFTER_HANDOVER, FACTION_PROFILE } from '../../data/introductions';
 import type { Game } from '../../model/Game';
 import type { NationId } from '../../model/types';
 
@@ -16,19 +16,10 @@ const factions = computed(() => {
 
   return ORDER.map((id) => {
     const held = provinces.filter(({ owner }) => owner === id);
-    const intros =
-      id === 'neutral'
-        ? held.flatMap(({ id: province, name }) => {
-            const intro = NEUTRAL_INTRO[province];
-            return intro ? [`${name}：${intro}`] : [];
-          })
-        : [id === 'chuan' && handedOver ? CHUAN_AFTER_HANDOVER : FACTION_INTRO[id]];
     return {
       id,
       name: FACTIONS[id].name,
-      intros,
-      provinces: held.map(({ name }) => name).join('、'),
-      count: held.length,
+      ...(id === 'chuan' && handedOver ? CHUAN_AFTER_HANDOVER : FACTION_PROFILE[id]),
       troops: held.reduce((sum, { army }) => sum + army, 0),
     };
   });
@@ -41,18 +32,17 @@ const factions = computed(() => {
       <h3 class="name">
         <span class="swatch" :class="`faction-${faction.id}`"></span>{{ faction.name }}
       </h3>
-      <p v-for="intro in faction.intros" :key="intro" class="intro">{{ intro }}</p>
-      <dl v-if="faction.id !== 'neutral'" class="figures">
-        <div>
+      <dl class="fields">
+        <div v-for="leader in faction.leaders" :key="leader.role">
+          <dt>{{ leader.role }}</dt>
+          <dd>{{ leader.name }}</dd>
+        </div>
+        <div v-if="faction.id !== 'neutral'">
           <dt>兵力</dt>
           <dd>{{ faction.troops }} 萬</dd>
         </div>
-        <div>
-          <dt>省市</dt>
-          <dd>{{ faction.count }}</dd>
-        </div>
       </dl>
-      <p class="provinces">{{ faction.provinces || '已無據地' }}</p>
+      <p class="story">{{ faction.story }}</p>
     </article>
   </div>
 </template>
@@ -60,7 +50,7 @@ const factions = computed(() => {
 <style scoped>
 .factions {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 10px;
 }
 
@@ -92,35 +82,31 @@ const factions = computed(() => {
   background: var(--hatch-swatch), var(--faction);
 }
 
-.intro {
-  font-size: 0.82rem;
-  line-height: 1.8;
-}
-
-.figures {
-  display: flex;
-  gap: 18px;
-  font-size: 0.82rem;
-  border-top: 1px dashed var(--ui-border);
-  padding-top: 6px;
-}
-
-.figures div {
-  display: flex;
-  gap: 6px;
-}
-
-.figures dt {
-  color: var(--ui-text-dim);
-}
-
-.figures dd {
-  font-weight: 900;
-}
-
-.provinces {
-  font-size: 0.76rem;
+.fields {
+  display: grid;
+  gap: 2px;
+  font-size: 0.8rem;
   line-height: 1.7;
+}
+
+.fields div {
+  display: grid;
+  grid-template-columns: 4.5em 1fr;
+  gap: 8px;
+}
+
+.fields dt {
   color: var(--ui-text-dim);
+}
+
+.fields dd {
+  font-weight: 600;
+}
+
+.story {
+  border-top: 1px dashed var(--ui-border);
+  padding-top: 8px;
+  font-size: 0.84rem;
+  line-height: 1.9;
 }
 </style>

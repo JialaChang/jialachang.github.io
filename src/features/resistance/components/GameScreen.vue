@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useTemplateRef, watch } from 'vue';
+import { ref, watch } from 'vue';
 import EndCard from './EndCard.vue';
 import EventCard from './EventCard.vue';
 import GameMap from './GameMap.vue';
@@ -7,12 +7,11 @@ import MapSheet from './MapSheet.vue';
 import MoveDialog from './MoveDialog.vue';
 import OverviewPanel from './overview/OverviewPanel.vue';
 import type { OverviewTab } from './overview/tabs';
-import SceneCaption from './SceneCaption.vue';
 import SidePanel from './SidePanel.vue';
+import SuperEvent from './SuperEvent.vue';
 import TopBar from './TopBar.vue';
 import { useResistanceGame } from '../composables/useResistanceGame';
 import { useScene } from '../composables/useScene';
-import { MAP_DATA } from '../data/mapData';
 import type { MapView } from '../data/mapViews';
 
 const {
@@ -33,6 +32,8 @@ const {
 } = useResistanceGame();
 
 const emit = defineEmits<{ restart: [] }>();
+// The result can be put aside to look over the final map.
+const resultHidden = ref(false);
 
 const mapView = ref<MapView>('control');
 const overviewOpen = ref(false);
@@ -49,25 +50,11 @@ function showView(view: MapView): void {
   overviewOpen.value = false;
 }
 
-const { scene, staged, skip } = useScene(bulletin);
-// A scene needs the map to itself.
+const { scene, close: closeScene } = useScene(bulletin, dismissBulletin);
+// News takes over the screen, so the panel gets out of its way.
 watch(scene, (playing) => {
   if (playing) overviewOpen.value = false;
 });
-const mapSheet = useTemplateRef<InstanceType<typeof MapSheet>>('mapSheet');
-
-// The view closes in once the scene is under way, and draws back when it is over.
-watch(staged, (shown) => {
-  if (!shown || !scene.value) {
-    mapSheet.value?.showAll();
-    return;
-  }
-  const { cx, cy } = MAP_DATA.shapes.find(({ id }) => id === scene.value!.flash.at)!;
-  const [width, height] = scene.value.view;
-  mapSheet.value?.focusRect({ x: cx - width / 2, y: cy - height / 2, width, height });
-});
-// The result can be put aside to look over the final map.
-const resultHidden = ref(false);
 </script>
 
 <template>
@@ -77,19 +64,21 @@ const resultHidden = ref(false);
     :date="game.date"
     :turn="game.turnNumber"
     :ended="game.ended"
+    :waiting="bulletin !== null"
     @end-turn="endTurn"
     @restart="emit('restart')"
   />
 
   <main class="layout">
     <MapSheet
-      ref="mapSheet"
       :view="mapView"
       @select="selectProvince"
       @overview="openOverview()"
       @control="mapView = 'control'"
     >
-      <GameMap :game="game" :last-move="lastMove" :scene="staged ? scene : null" :view="mapView" />
+      <template #default="{ nameAll }">
+        <GameMap :game="game" :last-move="lastMove" :view="mapView" :name-all="nameAll" />
+      </template>
       <template #overlay>
         <OverviewPanel
           v-if="overviewOpen"
@@ -109,11 +98,17 @@ const resultHidden = ref(false);
     />
   </main>
 
-  <!-- Keyed so each piece of news arrives as a new sheet. -->
-  <SceneCaption v-if="scene" :caption="scene.caption" @skip="skip" />
+  <SuperEvent
+    v-if="scene"
+    :key="scene.title"
+    :scene="scene"
+    :date="bulletin?.date"
+    @close="closeScene"
+  />
 
+  <!-- Keyed so each piece of news arrives as a new sheet. -->
   <EventCard
-    v-if="bulletin && !scene"
+    v-if="bulletin?.body && !scene"
     :key="bulletin.id"
     :bulletin="bulletin"
     @close="dismissBulletin"

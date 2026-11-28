@@ -1,4 +1,5 @@
 import { sideOf } from '../../data/factions';
+import { threatsTo } from '../borderFronts';
 import type { Game } from '../Game';
 import type { Province } from '../Province';
 import type { NationId, ProvinceId } from '../types';
@@ -35,10 +36,15 @@ export function distancesTo(game: Game, goals: ProvinceId[]): Map<ProvinceId, nu
 }
 
 // Troops a province keeps at home: enough to hold off the strongest enemy next to it, at worst.
+export function borderThreat(game: Game, province: Province): number {
+  if (sideOf(province.owner) !== 'resistance') return 0;
+  return threatsTo(game.war.fronts, province.id).reduce((sum, { troops }) => sum + troops, 0);
+}
+
 export function garrisonNeed(game: Game, province: Province, ignoring?: ProvinceId): number {
   const threat = enemyNeighbours(game, province)
     .filter(({ id }) => id !== ignoring)
-    .reduce((max, { army }) => Math.max(max, army), 0);
+    .reduce((max, { army }) => Math.max(max, army), borderThreat(game, province));
   return threat > 0 ? Math.max(1, Math.ceil(threat * 0.5)) : 0;
 }
 

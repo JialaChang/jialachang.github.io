@@ -24,6 +24,7 @@ export function nextJapanMove(game: Game): Move | null {
     isEnemy('jap', game.get(id).owner),
   );
   const reach = japaneseReach(game.turnNumber);
+  for (const id of game.war.footholds) reach.add(id);
   const goals =
     targets.length > 0
       ? targets

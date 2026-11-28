@@ -26,6 +26,8 @@ const WHEEL_RATE = 0.0015;
 const PINCH_RATE = 0.01;
 const WHEEL_MAX_DELTA = 100;
 const WHEEL_LINE_PX = 16;
+// How long after the last movement the sheet is redrawn sharp.
+const SETTLE_MS = 150;
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -47,6 +49,8 @@ export function usePanZoom(
   { minZoom = 0.8, maxZoom = 2.5, maxFitPadding = 64 }: PanZoomOptions = {},
 ) {
   const isDragging = ref(false);
+  // The scale relative to showing the whole sheet, in tenths so it seldom changes.
+  const zoom = ref(1);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // Not reactive: it changes every frame and is written straight to the sheet.
@@ -75,9 +79,19 @@ export function usePanZoom(
     return { min: fit * minZoom, max: Math.max(fit * maxZoom, MIN_MAX_SCALE) };
   }
 
+  let settling: number | undefined;
+  const settle = () => sheet.value?.style.removeProperty('will-change');
+  onUnmounted(() => window.clearTimeout(settling));
+
   function render(): void {
     if (!sheet.value) return;
+    // While moving, the sheet is its own layer, so the browser slides and scales a picture of
+    // it instead of redrawing it every frame.
+    sheet.value.style.willChange = 'transform';
+    window.clearTimeout(settling);
+    settling = window.setTimeout(settle, SETTLE_MS);
     sheet.value.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`;
+    zoom.value = Math.round((camera.scale / wholeSheet().scale) * 10) / 10;
   }
 
   const scheduleRender = useFrameThrottle(render);
@@ -244,6 +258,7 @@ export function usePanZoom(
 
   return {
     isDragging,
+    zoom,
     onPointerDown,
     onPointerMove,
     onPointerEnd,

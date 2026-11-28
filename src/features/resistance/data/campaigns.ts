@@ -4,7 +4,7 @@ import type { ProvinceId } from '../model/types';
 // An empty list means holding the line and taking only easy gains.
 export const CAMPAIGNS: { from: number; targets: ProvinceId[] }[] = [
   // 平津作戰
-  { from: 1, targets: ['beiping', 'tianjin', 'hebei', 'chahar'] },
+  { from: 1, targets: ['beiping', 'tianjin', 'hebei'] },
   // 淞滬會戰 and the march on 南京, while the north presses into 山西 and 山東
   { from: 2, targets: ['shanghai', 'nanjing', 'jiangsu', 'shandong', 'shanxi', 'suiyuan'] },
   // 徐州會戰, then 武漢會戰

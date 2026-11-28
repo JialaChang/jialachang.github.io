@@ -66,6 +66,12 @@ export const BULLETINS: Record<BulletinId, Bulletin> = {
     body: '第八路軍於華北各鐵路沿線發動攻勢，破壞敵軍交通，攻拔據點多處。',
     effect: '游擊增強：華北淪陷區的日方徵兵降至四分之一。',
   },
+  indochina: {
+    date: '民國二十九年九月二十二日',
+    headline: '日軍進駐越北',
+    body: '法國屈從日方要求，日軍開入越南北部，滇越交通斷絕。',
+    effect: '此後日軍可自越南進犯廣西、雲南。',
+  },
   pacific: {
     date: '民國三十年十二月九日',
     headline: '我正式對日宣戰',
@@ -76,7 +82,7 @@ export const BULLETINS: Record<BulletinId, Bulletin> = {
     date: '民國三十一年五月',
     headline: '滇緬路斷，空運繼起',
     body: '敵軍陷臘戌，滇緬公路中斷。盟軍飛越喜馬拉雅山運送物資。',
-    effect: '此後須守住雲南，美援才能繼續。',
+    effect: '日軍自緬甸進犯滇西；此後須守住雲南，美援才能繼續。',
   },
   ichigo: {
     date: '民國三十三年四月',
@@ -89,4 +95,9 @@ export const BULLETINS: Record<BulletinId, Bulletin> = {
     headline: '日本投降',
     body: '日本接受波茨坦宣言。八年抗戰，終告勝利，舉國歡騰。',
   },
+  wuhan: { headline: '武漢會戰' },
+  changsha: { headline: '長沙會戰' },
+  nanjingRetaken: { headline: '光復南京' },
+  mainland: { headline: '光復全境' },
+  taiwan: { headline: '光復臺灣' },
 };

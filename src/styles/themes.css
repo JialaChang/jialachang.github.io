@@ -119,15 +119,20 @@
   --neutral: #d9cfb1;
   --gold: #c9a227;
   --highlight: #f2cf4e;
+  /* Mixed into land whose troops have moved. */
+  --spent: #6e6a60;
   --seal: #8e2a17;
   --label-halo: rgb(240 232 208 / 0.82);
-  --scene-shade: rgb(30 22 12 / 0.5);
+  --blackout: #0a0806;
   --chart-ours: #1f66a8;
   --chart-japan: #b0462c;
-  --terrain-plain: #dcd29c;
-  --terrain-hills: #bfa66c;
-  --terrain-mountains: #8f7048;
-  --terrain-city: #a89c93;
+  /* The colours painted into the relief map. */
+  --elevation-1: #bec894;
+  --elevation-2: #d6d49c;
+  --elevation-3: #e5ce91;
+  --elevation-4: #ddb275;
+  --elevation-5: #c8915b;
+  --elevation-6: #a46d46;
   --density-1: #e6dcb6;
   --density-2: #d9c28a;
   --density-3: #c69f62;

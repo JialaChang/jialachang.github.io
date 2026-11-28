@@ -9,18 +9,18 @@ const emit = defineEmits<{ close: []; choose: [choice: ChoiceId] }>();
 const masthead = computed(() => (props.bulletin.choices ? TELEGRAM_MASTHEAD : MASTHEAD));
 
 const sheet = useTemplateRef<HTMLElement>('sheet');
-// Focus moves onto the card, so a key press cannot reach the controls it covers.
+// Focus moves onto the card, so the news can be put away from the keyboard.
 onMounted(() => sheet.value?.querySelector('button')?.focus({ preventScroll: true }));
 </script>
 
 <template>
-  <div class="event-backdrop">
+  <!-- Beside the map rather than over it, so the front can be read along with the news. -->
+  <div class="news">
     <article
       ref="sheet"
       class="sheet ui-scroll"
       :class="{ telegram: bulletin.choices }"
       role="dialog"
-      aria-modal="true"
       :aria-label="bulletin.headline"
     >
       <!-- Mastheads of the time read from right to left. -->
@@ -57,15 +57,18 @@ onMounted(() => sheet.value?.querySelector('button')?.focus({ preventScroll: tru
 </template>
 
 <style scoped>
-.event-backdrop {
+.news {
   position: fixed;
-  inset: 0;
+  top: 64px;
+  right: 14px;
+  bottom: 14px;
   z-index: 50;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  padding: 20px;
-  background: rgba(10, 8, 5, 0.65);
+  width: min(330px, calc(100vw - 28px));
+  /* Only the sheet itself takes clicks. */
+  pointer-events: none;
 }
 
 .sheet {
@@ -74,7 +77,7 @@ onMounted(() => sheet.value?.querySelector('button')?.focus({ preventScroll: tru
   --ui-text: var(--ink);
   --ui-border: var(--ink);
   --ui-border-hover: var(--ink);
-  width: min(430px, 100%);
+  pointer-events: auto;
   max-height: 100%;
   display: flex;
   flex-direction: column;
@@ -94,7 +97,7 @@ onMounted(() => sheet.value?.querySelector('button')?.focus({ preventScroll: tru
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateY(14px) rotate(-1.2deg);
+    transform: translateX(40px);
   }
 }
 
@@ -180,5 +183,17 @@ onMounted(() => sheet.value?.querySelector('button')?.focus({ preventScroll: tru
 
 .choice span {
   font-size: 0.78rem;
+}
+
+/* On a phone the sheet comes up from below, above the drawer's handle. */
+@media (max-width: 760px) {
+  .news {
+    top: 30%;
+    right: 8px;
+    left: 8px;
+    bottom: calc(var(--drawer-handle) + 8px);
+    justify-content: flex-end;
+    width: auto;
+  }
 }
 </style>

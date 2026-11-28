@@ -1,5 +1,5 @@
 import type { ProvinceId } from '../model/types';
-import { MANPOWER, TERRAIN_NAME, terrainOf, type Terrain } from './provinces';
+import { MANPOWER } from './provinces';
 
 export type MapView = 'control' | 'terrain' | 'manpower';
 
@@ -10,6 +10,16 @@ interface MapViewInfo {
   // The colours the view uses, each a class that sets --fill.
   keys: { className: string; label: string }[];
 }
+
+// The bands of height the terrain map is painted in, lowest first.
+const ELEVATION_BANDS = [
+  '200 公尺以下',
+  '200–500 公尺',
+  '500–1000 公尺',
+  '1000–2000 公尺',
+  '2000–3500 公尺',
+  '3500 公尺以上',
+];
 
 // Lower bounds in millions, with the labels written in units of ten thousand.
 const MANPOWER_BANDS = [
@@ -26,9 +36,9 @@ export const MAP_VIEWS: MapViewInfo[] = [
     id: 'terrain',
     name: '地形圖',
     description: '地形越險要，守方越有利。',
-    keys: (Object.keys(TERRAIN_NAME) as Terrain[]).map((terrain) => ({
-      className: `fill-${terrain}`,
-      label: TERRAIN_NAME[terrain],
+    keys: ELEVATION_BANDS.map((label, index) => ({
+      className: `fill-elevation-${index + 1}`,
+      label,
     })),
   },
   {
@@ -42,9 +52,8 @@ export const MAP_VIEWS: MapViewInfo[] = [
   },
 ];
 
-// The class that colours a province in a view other than the control map.
-export function viewClass(view: Exclude<MapView, 'control'>, id: ProvinceId): string {
-  if (view === 'terrain') return `fill-${terrainOf(id)}`;
+// The class that colours a province on the population map.
+export function manpowerClass(id: ProvinceId): string {
   // Land outside the war has no figure.
   if (MANPOWER[id] === 0) return 'fill-unlisted';
   const band = MANPOWER_BANDS.findIndex(({ from }) => MANPOWER[id] >= from);

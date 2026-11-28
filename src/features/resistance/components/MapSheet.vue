@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { usePanZoom } from '@/composables/usePanZoom';
 import gatePhoto from '../assets/nanjing-gate-of-china.jpg';
 import rallyPhoto from '../assets/resist-japan-rally.jpg';
@@ -26,6 +26,7 @@ const sheetSize = { width: MAP_DATA.W, height: MAP_DATA.H };
 
 const {
   isDragging,
+  zoom,
   onPointerDown,
   onPointerMove,
   onPointerEnd,
@@ -33,7 +34,6 @@ const {
   zoomIn,
   zoomOut,
   showAll,
-  focusRect,
 } = usePanZoom(
   viewport,
   sheet,
@@ -46,8 +46,10 @@ const {
   { minZoom: 1, maxZoom: 5, maxFitPadding: 0 },
 );
 
-// Scenes steer the view from outside.
-defineExpose({ focusRect, showAll });
+// How far in the view must be before every province is named.
+const NAMES_ZOOM = 1.8;
+const showNames = ref(false);
+const nameAll = computed(() => showNames.value || zoom.value >= NAMES_ZOOM);
 </script>
 
 <template>
@@ -77,7 +79,7 @@ defineExpose({ focusRect, showAll });
         class="sheet"
         :style="{ width: `${sheetSize.width}px`, height: `${sheetSize.height}px` }"
       >
-        <slot />
+        <slot :name-all="nameAll" />
       </div>
     </div>
     <div class="cartouche" aria-hidden="true">
@@ -87,6 +89,8 @@ defineExpose({ focusRect, showAll });
     <MapKeys
       class="map-keys-corner"
       :view="view"
+      :named="showNames"
+      @names="showNames = !showNames"
       @overview="emit('overview')"
       @control="emit('control')"
     />

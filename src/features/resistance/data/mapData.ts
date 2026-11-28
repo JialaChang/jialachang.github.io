@@ -132,7 +132,7 @@ export const ADJACENCY: Record<ProvinceId, ProvinceId[]> = {
 export const MUNICIPALITY_LABEL_OFFSET: Record<MunicipalityId, [number, number]> = {
   beiping: [2, -26],
   tianjin: [24, 18],
-  nanjing: [-26, -14],
+  nanjing: [12, -8],
   shanghai: [24, 12],
   qingdao: [22, -14],
   shenyang: [-26, -14],

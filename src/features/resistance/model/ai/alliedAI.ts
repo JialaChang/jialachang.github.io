@@ -2,6 +2,7 @@ import { FACTIONS } from '../../data/factions';
 import type { Game } from '../Game';
 import type { Province } from '../Province';
 import {
+  borderThreat,
   distancesTo,
   enemyNeighbours,
   garrisonNeed,
@@ -37,7 +38,7 @@ export function nextAlliedMove(game: Game): Move | null {
 
   // Otherwise each army shifts its men towards whichever of its provinces faces Japan.
   const front = Array.from(game.provinces.values())
-    .filter(({ owner }) => isEnemy('roc', owner))
+    .filter((province) => isEnemy('roc', province.owner) || borderThreat(game, province) > 0)
     .map(({ id }) => id);
   // A seat the government may move to is never left empty.
   const reserve = ({ id }: Province) => (game.nations.roc.seatedAt(id) ? 1 : 0);

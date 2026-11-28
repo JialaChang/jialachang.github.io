@@ -37,5 +37,5 @@ export function qualityOf(nation: NationId, turn: number): number {
 export const sideOf = (nation: NationId): Side => FACTIONS[nation].side;
 
 // Troops shipped in from Japan each month, landing at the first port it holds.
-export const JAPAN_REINFORCEMENT = 4.4;
+export const JAPAN_REINFORCEMENT = 3.7;
 export const LANDING_SITES = ['tianjin', 'shanghai', 'qingdao', 'liaoning', 'taiwan'] as const;

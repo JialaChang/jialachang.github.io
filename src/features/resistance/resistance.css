@@ -61,20 +61,28 @@
 }
 
 /* The colours of the terrain and population maps, shared by the map and its key. */
-[data-page='resistance'] .fill-plain {
-  --fill: var(--terrain-plain);
+[data-page='resistance'] .fill-elevation-1 {
+  --fill: var(--elevation-1);
 }
 
-[data-page='resistance'] .fill-hills {
-  --fill: var(--terrain-hills);
+[data-page='resistance'] .fill-elevation-2 {
+  --fill: var(--elevation-2);
 }
 
-[data-page='resistance'] .fill-mountains {
-  --fill: var(--terrain-mountains);
+[data-page='resistance'] .fill-elevation-3 {
+  --fill: var(--elevation-3);
 }
 
-[data-page='resistance'] .fill-city {
-  --fill: var(--terrain-city);
+[data-page='resistance'] .fill-elevation-4 {
+  --fill: var(--elevation-4);
+}
+
+[data-page='resistance'] .fill-elevation-5 {
+  --fill: var(--elevation-5);
+}
+
+[data-page='resistance'] .fill-elevation-6 {
+  --fill: var(--elevation-6);
 }
 
 [data-page='resistance'] .fill-density-1 {

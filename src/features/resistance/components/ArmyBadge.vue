@@ -3,18 +3,20 @@ import { computed } from 'vue';
 import type { NationId } from '../model/types';
 
 const props = defineProps<{
-  // The counter's left edge, or its right edge when it grows leftwards.
+  // The counter's left edge, middle or right edge, as `align` says.
   x: number;
   y: number;
   army: number;
   owner: NationId;
-  leftwards?: boolean;
+  align: 'start' | 'middle' | 'end';
 }>();
 
 const HEIGHT = 17;
 
+const SHIFT = { start: 0, middle: 0.5, end: 1 };
+
 const width = computed(() => 8 + String(props.army).length * 8);
-const left = computed(() => (props.leftwards ? props.x - width.value : props.x));
+const left = computed(() => props.x - width.value * SHIFT[props.align]);
 </script>
 
 <template>

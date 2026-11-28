@@ -17,13 +17,13 @@ const offset = computed(() => {
   return { dx, dy };
 });
 
-const anchor = computed(() => {
+const anchor = computed<'start' | 'middle' | 'end'>(() => {
   const { dx } = offset.value;
   if (dx > 5) return 'start';
   return dx < -5 ? 'end' : 'middle';
 });
 
-// The troop counter follows the name, on the side facing away from the city.
+// Reading outwards from the city, the name comes first and then its troops.
 const counter = computed(() => {
   const { cx, cy, name } = props.province;
   const { dx, dy } = offset.value;
@@ -34,7 +34,7 @@ const counter = computed(() => {
   return {
     x: cx + dx + (leftwards ? -reach - 3 : reach + 3),
     y: cy + dy - 10,
-    leftwards,
+    align: leftwards ? ('end' as const) : ('start' as const),
   };
 });
 </script>
@@ -112,9 +112,8 @@ const counter = computed(() => {
   pointer-events: none;
 }
 
-.city-node:hover .city-dot,
-.city-node:hover .city-label {
-  filter: brightness(1.25);
+.city-node:hover .city-dot {
+  stroke-width: 2.8;
 }
 
 .sel-ring {
@@ -123,7 +122,6 @@ const counter = computed(() => {
   stroke: var(--highlight);
   stroke-width: 2.6;
   pointer-events: none;
-  filter: drop-shadow(0 0 2px var(--ink));
 }
 
 .city-node.selected .sel-ring {

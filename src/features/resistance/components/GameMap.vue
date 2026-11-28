@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { ADJACENCY, MAP_DATA, MUNICIPALITY_LABEL_OFFSET } from '../data/mapData';
-import { viewClass, type MapView } from '../data/mapViews';
+import reliefMap from '../assets/relief-etopo1.webp';
+import { manpowerClass, type MapView } from '../data/mapViews';
+import { TERRAIN_NAME, terrainOf } from '../data/provinces';
 import { DORMANT_MUNICIPALITY } from '../data/scenario';
-import type { Scene } from '../data/scenes';
 import type { Move } from '../model/ai';
 import type { Game } from '../model/Game';
 import type { ProvinceId, ProvinceShape } from '../model/types';
@@ -12,13 +13,13 @@ import { starPath } from './starPath';
 import ArmyBadge from './ArmyBadge.vue';
 import CityNode from './CityNode.vue';
 import MoveHints from './MoveHints.vue';
-import SceneLayer from './SceneLayer.vue';
 
 const props = defineProps<{
   game: Game;
   lastMove: Move | null;
-  scene: Scene | null;
   view: MapView;
+  // Whether to name every province, as asked for or when the view is near enough.
+  nameAll: boolean;
 }>();
 
 const shapes = new Map(MAP_DATA.shapes.map((shape) => [shape.id, shape]));
@@ -36,10 +37,27 @@ const hint = computed(() => {
   return null;
 });
 
+const hoveredId = ref<ProvinceId | null>(null);
+
+function onPointer(event: PointerEvent): void {
+  const under = (event.target as Element).closest('[data-province]');
+  hoveredId.value = (under?.getAttribute('data-province') ?? null) as ProvinceId | null;
+}
+
 // Hint markers replace the names of the provinces they point between.
-const hiddenLabels = computed(
+const hinted = computed(
   () => new Set(hint.value ? [hint.value.originId, ...hint.value.targetIds] : []),
 );
+// Names would crowd the map, so they show only where the pointer is, unless all are wanted.
+const isNamed = (id: ProvinceId) =>
+  !hinted.value.has(id) && (props.nameAll || id === hoveredId.value);
+
+// The terrain map says how each province fights, and adds its name when that is called for.
+function labelOf(id: ProvinceId, name: string): string {
+  if (props.view !== 'terrain') return name;
+  const ground = TERRAIN_NAME[terrainOf(id)];
+  return isNamed(id) ? `${name}・${ground}` : ground;
+}
 
 // In map order. A dormant municipality takes the colour of its host and ignores clicks.
 const areas = computed(() =>
@@ -47,7 +65,12 @@ const areas = computed(() =>
     const hostId = DORMANT_MUNICIPALITY[id];
     const province = props.game.get(hostId ?? id);
     const faction = `faction-${province.owner}`;
-    const shade = props.view === 'control' ? null : [viewClass(props.view, province.id), 'shaded'];
+    // On the terrain map the provinces are clear, so the relief shows through them.
+    const shade = {
+      control: null,
+      terrain: 'clear',
+      manpower: [manpowerClass(province.id), 'shaded'],
+    }[props.view];
     const classes = hostId
       ? ['dormant', faction, shade]
       : [
@@ -74,8 +97,26 @@ const borderPath = provinceBorderPath(
     .map(({ id, d }) => ({ d, hostId: ADJACENCY[id][0]! })),
 );
 
+// The relief covers the land only.
+const landPath = MAP_DATA.shapes.map(({ d }) => d).join('');
+
 const provinces = computed(() => Array.from(props.game.provinces.values()));
-const regions = computed(() => provinces.value.filter((province) => !province.isMunicipality));
+
+// 江蘇's counter would otherwise crowd 南京's, and 安徽's the name of its capital.
+const NUDGE: Partial<Record<ProvinceId, [number, number]>> = {
+  jiangsu: [-4, -16],
+  anhui: [0, -5],
+};
+const cities = computed(() => provinces.value.filter((province) => province.isMunicipality));
+// Where each province's name and counter are set.
+const regions = computed(() =>
+  provinces.value
+    .filter((province) => !province.isMunicipality)
+    .map(({ id, name, army, owner, cx, cy }) => {
+      const [dx, dy] = NUDGE[id] ?? [0, 0];
+      return { id, name, army, owner, x: cx + dx, y: cy + dy };
+    }),
+);
 
 const seats = computed(() =>
   Object.values(props.game.nations).flatMap(({ id, capital }) => {
@@ -85,20 +126,6 @@ const seats = computed(() =>
   }),
 );
 const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId)));
-
-// Names that would otherwise sit on a neighbouring city, moved clear of it.
-const LABEL_NUDGE: Partial<Record<ProvinceId, [number, number]>> = { anhui: [-14, 12] };
-
-// Names sit above the province's middle, leaving room for the troop counter at their lower right.
-const anchors = computed(
-  () =>
-    new Map(
-      regions.value.map(({ id, cx, cy }) => {
-        const [dx, dy] = LABEL_NUDGE[id] ?? [0, 0];
-        return [id, { x: cx + dx, y: cy + dy }];
-      }),
-    ),
-);
 </script>
 
 <template>
@@ -107,8 +134,13 @@ const anchors = computed(
     :viewBox="`0 0 ${MAP_DATA.W} ${MAP_DATA.H}`"
     role="img"
     aria-label="中華民國一九三零年代省份地圖"
+    @pointerover="onPointer"
+    @pointerleave="hoveredId = null"
   >
     <defs>
+      <clipPath id="land">
+        <path :d="landPath" />
+      </clipPath>
       <!-- Ruled lines mark occupied land, so the two sides differ by more than colour. -->
       <pattern
         id="occupied-hatch"
@@ -123,7 +155,15 @@ const anchors = computed(
 
     <g>
       <!-- Faded as one group: paths fading singly would darken where a city overlaps. -->
-      <g class="fills">
+      <image
+        v-if="view === 'terrain'"
+        :href="reliefMap"
+        :width="MAP_DATA.W"
+        :height="MAP_DATA.H"
+        preserveAspectRatio="none"
+        clip-path="url(#land)"
+      />
+      <g>
         <template v-for="area in areas" :key="area.id">
           <path
             class="province"
@@ -135,45 +175,48 @@ const anchors = computed(
         </template>
       </g>
       <path class="province-border" :d="borderPath" />
-      <path v-if="game.selectedId" class="selection-outline" :d="shapeOf(game.selectedId).d" />
+      <template v-if="game.selectedId">
+        <path class="selection-backing" :d="shapeOf(game.selectedId).d" />
+        <path class="selection-outline" :d="shapeOf(game.selectedId).d" />
+      </template>
     </g>
 
     <g>
       <text
         v-for="province in regions"
-        v-show="!hiddenLabels.has(province.id)"
+        v-show="view === 'terrain' ? !hinted.has(province.id) : isNamed(province.id)"
         :key="province.id"
         class="province-label"
-        :x="anchors.get(province.id)!.x"
-        :y="anchors.get(province.id)!.y - 12"
+        :class="{ ground: view === 'terrain' }"
+        :x="province.x"
+        :y="province.y - 12"
       >
-        {{ province.name }}
+        {{ labelOf(province.id, province.name) }}
       </text>
     </g>
 
     <MoveHints v-if="hint" :game="game" :origin-id="hint.originId" :target-ids="hint.targetIds" />
 
     <g>
-      <template v-for="province in provinces" :key="province.id">
-        <CityNode
-          v-if="province.isMunicipality"
-          :province="province"
-          :selected="province.id === game.selectedId"
-          :targetable="targets.has(province.id)"
-          :is-capital="capitalIds.has(province.id)"
-        />
-        <ArmyBadge
-          v-else
-          :x="anchors.get(province.id)!.x + 2"
-          :y="anchors.get(province.id)!.y - 7"
-          :army="province.army"
-          :owner="province.owner"
-        />
-      </template>
+      <ArmyBadge
+        v-for="province in regions"
+        :key="province.id"
+        :x="province.x"
+        :y="province.y - 7"
+        align="middle"
+        :army="province.army"
+        :owner="province.owner"
+      />
+      <CityNode
+        v-for="city in cities"
+        :key="city.id"
+        :province="city"
+        :selected="city.id === game.selectedId"
+        :targetable="targets.has(city.id)"
+        :is-capital="capitalIds.has(city.id)"
+      />
       <path v-for="seat in seats" :key="seat.nation" class="capital-star" :d="seat.path" />
     </g>
-
-    <SceneLayer v-if="scene" :key="scene.caption" :scene="scene" />
   </svg>
 </template>
 
@@ -185,13 +228,12 @@ const anchors = computed(
   overflow: visible;
 }
 
-.fills {
-  opacity: 0.9;
-}
-
+/* Colours are mixed rather than filtered or faded, which would have the browser draw the map
+   off screen on every redraw. */
 .province {
+  --shade: var(--faction);
   cursor: pointer;
-  transition: filter 0.12s ease;
+  fill: color-mix(in srgb, var(--shade) 90%, var(--paper));
 }
 
 .province-border {
@@ -203,13 +245,14 @@ const anchors = computed(
   pointer-events: none;
 }
 
-.province {
-  fill: var(--faction);
+.province-label.ground {
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* Doubled so it outweighs the faction fill above, whatever order they come in. */
 .province.shaded.shaded {
-  fill: var(--fill);
+  --shade: var(--fill);
 }
 
 .hatch {
@@ -222,30 +265,38 @@ const anchors = computed(
   stroke-width: 2.2;
 }
 
-.province:hover {
-  filter: brightness(1.1);
+.province:hover,
+.province.selected {
+  fill: color-mix(in srgb, var(--shade) 84%, white);
 }
 
 /* Troops here have already moved this turn. */
 .province.acted {
-  filter: saturate(0.35) brightness(0.88);
+  fill: color-mix(in srgb, var(--shade) 50%, var(--spent));
 }
 .province.acted:hover {
-  filter: saturate(0.35) brightness(0.96);
+  fill: color-mix(in srgb, var(--shade) 62%, var(--spent));
 }
 
-.province.selected {
-  filter: brightness(1.12);
+/* Doubled so it outweighs the fills above, whatever order they come in. */
+.province.clear.clear {
+  fill: transparent;
 }
 
 /* A separate overlay keeps the outline above neighbouring fills, so its width stays even. */
-.selection-outline {
+.selection-outline,
+.selection-backing {
   fill: none;
-  stroke: var(--highlight);
-  stroke-width: 4;
   stroke-linejoin: round;
   pointer-events: none;
-  filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 3px var(--ink));
+}
+.selection-backing {
+  stroke: var(--ink);
+  stroke-width: 7.5;
+}
+.selection-outline {
+  stroke: var(--highlight);
+  stroke-width: 3.5;
 }
 
 .province.municipality {

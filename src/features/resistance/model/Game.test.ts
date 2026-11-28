@@ -222,10 +222,11 @@ describe('Game', () => {
 
     const events = game.endPhase();
 
-    expect(events.map(({ kind }) => kind)).toEqual(['bulletin', 'gameOver']);
-    expect(game.bulletins.at(-1)?.id).toBe('surrender');
+    expect(events.map(({ kind }) => kind)).toEqual(['bulletin', 'bulletin', 'gameOver']);
+    expect(game.bulletins.slice(-2).map(({ id }) => id)).toEqual(['surrender', 'taiwan']);
     expect(game.result?.outcome).toBe('victory');
     expect(game.result?.rating).toBe('堅守');
+    expect(game.get('taiwan').owner).toBe('roc');
     expect(game.endPhase()).toEqual([]);
   });
 
@@ -238,10 +239,10 @@ describe('Game', () => {
     );
   });
 
-  it('ends early once the resistance holds every contested province', () => {
+  it('ends early once the mainland is recovered, and 臺灣 returns with it', () => {
     const game = new Game({ seed: SEED });
     for (const province of game.provinces.values()) {
-      if (province.owner === 'jap') province.owner = 'roc';
+      if (province.owner === 'jap' && province.id !== 'taiwan') province.owner = 'roc';
     }
     game.get('rehe').owner = 'jap';
     emptyOut(game, 'rehe');
@@ -250,6 +251,51 @@ describe('Game', () => {
 
     expect(events.at(-1)?.kind).toBe('gameOver');
     expect(game.result).toEqual({ outcome: 'victory', rating: '光復' });
+    expect(game.get('taiwan')).toMatchObject({ owner: 'roc', army: 0 });
+    expect(game.bulletins.slice(-2).map(({ id }) => id)).toEqual(['mainland', 'taiwan']);
     expect(game.execAction('hebei', 'beiping', 1)).toEqual([]);
+  });
+
+  it('opens the 越南 front in its month, and Japan starts the war holding 察哈爾', () => {
+    const game = new Game({ seed: SEED });
+    expect(game.get('chahar').owner).toBe('jap');
+    game.turnNumber = 38;
+
+    for (let phase = 0; phase < 3; phase++) game.endPhase();
+
+    expect(game.war.fronts.indochina).toBe(8);
+    expect(game.war.fronts.burma).toBeUndefined();
+  });
+
+  it('lets a front gather strength until the odds are good enough', () => {
+    const game = new Game({ seed: SEED });
+    game.war.fronts.burma = 1;
+    game.get('yunnan').army = 100;
+    game.endPhase();
+
+    game.endPhase();
+
+    expect(game.war.fronts.burma).toBe(3);
+    expect(game.get('yunnan')).toMatchObject({ owner: 'dian', army: 100 });
+  });
+
+  it('attacks from off the map, then reinforces the ground it takes', () => {
+    const game = new Game({ seed: SEED });
+    game.war.fronts.burma = 50;
+    emptyOut(game, 'yunnan');
+    game.endPhase();
+
+    game.endPhase();
+
+    expect(game.get('yunnan')).toMatchObject({ owner: 'jap', army: 52 });
+    expect(game.war.fronts.burma).toBe(0);
+    expect(game.war.footholds).toContain('yunnan');
+
+    for (let phase = 0; phase < 2; phase++) game.endPhase();
+    const before = game.get('yunnan').army;
+    const events = game.endPhase();
+
+    expect(events.map(({ text }) => text)).toContain('日軍 2 萬自緬甸增援雲南。');
+    expect(game.get('yunnan').army).toBe(before + 2);
   });
 });

@@ -51,6 +51,8 @@ const JAPAN: ProvinceId[] = [
   'jilin',
   'liaoning',
   'rehe',
+  // The north was already under the Japanese-backed Mongol government of 德王.
+  'chahar',
   'shenyang',
   'haerbin',
 ];
@@ -86,7 +88,7 @@ export const INITIAL_ARMIES: Partial<Record<ProvinceId, number>> = {
   hebei: 15,
   beiping: 6,
   tianjin: 4,
-  chahar: 6,
+  chahar: 4,
   shandong: 8,
   qingdao: 2,
   jiangsu: 12,

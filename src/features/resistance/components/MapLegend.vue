@@ -20,7 +20,8 @@ const REGIONAL = (Object.keys(FACTIONS) as NationId[]).filter((id) => FACTIONS[i
   <div class="legend-row"><span class="dot-demo"></span>院轄市</div>
   <div class="legend-row"><span class="star-demo">★</span>首都</div>
   <p class="credit">
-    底圖改繪自 Wikimedia Commons<br />Lilauid《空白中華民國全圖》<br />（CC BY-SA 4.0）
+    底圖改繪自 Wikimedia Commons<br />Lilauid《空白中華民國全圖》<br />（CC BY-SA 4.0）<br />地勢高程：NOAA
+    ETOPO1
   </p>
 </template>
 

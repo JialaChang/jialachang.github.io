@@ -3,7 +3,15 @@ import HomeLink from '@/components/HomeLink.vue';
 import { FINAL_TURN } from '../data/calendar';
 import type { Phase } from '../model/types';
 
-defineProps<{ phase: Phase; date: string; turn: number; ended: boolean; replaying: boolean }>();
+defineProps<{
+  phase: Phase;
+  date: string;
+  turn: number;
+  ended: boolean;
+  replaying: boolean;
+  // Unread news holds the war back.
+  waiting: boolean;
+}>();
 
 const PHASE_NAME: Record<Phase, string> = {
   roc: '我方行動',
@@ -25,6 +33,7 @@ const emit = defineEmits<{ endTurn: []; restart: [] }>();
       <button
         type="button"
         class="end-turn-btn ui-button ui-button--solid"
+        :disabled="waiting && !ended"
         @click="ended ? emit('restart') : emit('endTurn')"
       >
         {{ ended ? '再戰' : replaying ? '略過' : '結束回合' }}

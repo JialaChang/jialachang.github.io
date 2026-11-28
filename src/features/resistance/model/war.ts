@@ -1,4 +1,5 @@
 import { sideOf } from '../data/factions';
+import { openFront, type FrontStrengths } from './borderFronts';
 import type { Game } from './Game';
 import type { Province } from './Province';
 import type { BulletinId, NationId, ProvinceId } from './types';
@@ -13,6 +14,9 @@ export interface WarState {
   moraleUntil: number;
   breached: boolean;
   floodedUntil: number;
+  fronts: FrontStrengths;
+  // Land Japan has taken from across the border, which its army then fights over.
+  footholds: Set<ProvinceId>;
 }
 
 export const createWarState = (): WarState => ({
@@ -23,6 +27,8 @@ export const createWarState = (): WarState => ({
   moraleUntil: 0,
   breached: false,
   floodedUntil: 0,
+  fronts: {},
+  footholds: new Set(),
 });
 
 const NORTH_CHINA: ProvinceId[] = [
@@ -42,6 +48,7 @@ const OLD_OCCUPATION: ProvinceId[] = [
   'jilin',
   'heilongjiang',
   'rehe',
+  'chahar',
   'taiwan',
   'shenyang',
   'haerbin',
@@ -134,6 +141,7 @@ export const RULES: Rule[] = [
   },
   { id: 'wang', turn: 33, apply: (game) => (game.war.puppetRegime = true) },
   { id: 'hundred', turn: 38, apply: (game) => (game.war.guerrilla = 2) },
+  { id: 'indochina', turn: 39, apply: (game) => openFront(game.war.fronts, 'indochina') },
   {
     id: 'pacific',
     turn: 54,
@@ -142,7 +150,14 @@ export const RULES: Rule[] = [
       game.war.aid = true;
     },
   },
-  { id: 'burma', turn: 59, apply: (game) => (game.war.aidNeedsYunnan = true) },
+  {
+    id: 'burma',
+    turn: 59,
+    apply: (game) => {
+      game.war.aidNeedsYunnan = true;
+      openFront(game.war.fronts, 'burma');
+    },
+  },
   {
     id: 'ichigo',
     turn: 82,

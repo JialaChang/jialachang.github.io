@@ -99,6 +99,34 @@ describe('the war news', () => {
     expect(game.war.aid).toBe(true);
   });
 
+  it('names the battle when Japan first attacks toward 武漢 or 長沙', () => {
+    const game = newGame();
+    game.get('jiangxi').owner = 'jap';
+    game.get('jiangxi').army = 30;
+    game.endPhase();
+    game.endPhase();
+
+    game.execAction('jiangxi', 'hunan', 5);
+    game.get('jiangxi').army = 30;
+    game.get('jiangxi').restUntil = 0;
+    game.execAction('jiangxi', 'hunan', 5);
+    game.execAction('jiangxi', 'hubei', 5);
+
+    const news = game.chronicle.map(({ id }) => id);
+    expect(news.filter((id) => id === 'changsha')).toHaveLength(1);
+    expect(news).toContain('wuhan');
+  });
+
+  it('marks the day 南京 is won back', () => {
+    const game = newGame();
+    game.get('nanjing').owner = 'jap';
+    game.get('nanjing').army = 0;
+
+    game.execAction('jiangsu', 'nanjing', 3);
+
+    expect(game.chronicle.at(-1)?.id).toBe('nanjingRetaken');
+  });
+
   it('never repeats a piece of news', () => {
     const game = newGame();
     const seen: string[] = [];

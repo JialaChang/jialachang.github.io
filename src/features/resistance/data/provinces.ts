@@ -1,10 +1,11 @@
 import type { ProvinceId } from '../model/types';
 
-export type Terrain = 'plain' | 'hills' | 'mountains' | 'city';
+export type Terrain = 'plain' | 'hills' | 'plateau' | 'mountains' | 'city';
 
 export const TERRAIN_DEFENCE: Record<Terrain, number> = {
   plain: 1,
   hills: 1.2,
+  plateau: 1.3,
   mountains: 1.5,
   // Street fighting held Shanghai for three months.
   city: 1.2,
@@ -13,19 +14,25 @@ export const TERRAIN_DEFENCE: Record<Terrain, number> = {
 export const TERRAIN_NAME: Record<Terrain, string> = {
   plain: '平原',
   hills: '丘陵',
+  plateau: '高原',
   mountains: '山地',
   city: '城市',
 };
 
+// How hard each province is to take, going by its mountains, loess country and high ground.
 const MOUNTAINS: ProvinceId[] = [
-  'sichuan',
-  'xikang',
-  'yunnan',
-  'guizhou',
   'shanxi',
-  'xizang',
-  'qinghai',
+  'shaanxi',
+  'gansu',
+  'ningxia',
+  'suiyuan',
+  'chahar',
+  'guizhou',
+  'yunnan',
+  'taiwan',
+  'fujian',
 ];
+const PLATEAUS: ProvinceId[] = ['xikang', 'qinghai', 'xizang', 'xinjiang', 'menggu'];
 const PLAINS: ProvinceId[] = [
   'jiangsu',
   'anhui',
@@ -33,8 +40,7 @@ const PLAINS: ProvinceId[] = [
   'hebei',
   'shandong',
   'liaoning',
-  'xinjiang',
-  'menggu',
+  'heilongjiang',
 ];
 const CITIES: ProvinceId[] = [
   'nanjing',
@@ -51,6 +57,7 @@ const CITIES: ProvinceId[] = [
 
 export function terrainOf(id: ProvinceId): Terrain {
   if (MOUNTAINS.includes(id)) return 'mountains';
+  if (PLATEAUS.includes(id)) return 'plateau';
   if (PLAINS.includes(id)) return 'plain';
   if (CITIES.includes(id)) return 'city';
   return 'hills';

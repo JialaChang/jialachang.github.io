@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { MAP_VIEWS, type MapView } from '../data/mapViews';
 
-const props = defineProps<{ view: MapView }>();
-const emit = defineEmits<{ overview: []; control: [] }>();
+const props = defineProps<{ view: MapView; named: boolean }>();
+const emit = defineEmits<{ overview: []; control: []; names: [] }>();
 
 const shown = computed(() => MAP_VIEWS.find(({ id }) => id === props.view)!);
 </script>
@@ -17,7 +17,12 @@ const shown = computed(() => MAP_VIEWS.find(({ id }) => id === props.view)!);
       </span>
       <button type="button" class="back ui-button" @click="emit('control')">返回控制圖</button>
     </div>
-    <button type="button" class="key ui-button" @click="emit('overview')">總覽</button>
+    <div class="row">
+      <button type="button" class="key ui-button" @click="emit('overview')">總覽</button>
+      <button type="button" class="key ui-button" :aria-pressed="named" @click="emit('names')">
+        地名
+      </button>
+    </div>
   </div>
 </template>
 
@@ -41,6 +46,17 @@ const shown = computed(() => MAP_VIEWS.find(({ id }) => id === props.view)!);
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 0.3em;
+}
+
+.key[aria-pressed='true'] {
+  --ui-surface: var(--ink);
+  --ui-surface-hover: var(--ink);
+  --ui-text: var(--paper);
+}
+
+.row {
+  display: flex;
+  gap: 10px;
 }
 
 .card {

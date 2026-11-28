@@ -91,8 +91,14 @@ export type BulletinId =
   | 'hundred'
   | 'pacific'
   | 'burma'
+  | 'indochina'
   | 'ichigo'
-  | 'surrender';
+  | 'surrender'
+  | 'wuhan'
+  | 'changsha'
+  | 'nanjingRetaken'
+  | 'mainland'
+  | 'taiwan';
 
 export type ChoiceId = 'breach' | 'hold';
 
@@ -104,7 +110,8 @@ export interface Choice {
 
 export interface Bulletin {
   headline: string;
-  body: string;
+  // Left out when the event is told only through its window (see data/scenes.ts).
+  body?: string;
   // Left out for news triggered by the war, which carries the date it happened.
   date?: string;
   // What the news changes in the game.

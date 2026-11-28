@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { FACTIONS } from '../data/factions';
 import { MANPOWER, TERRAIN_NAME, terrainOf } from '../data/provinces';
+import { threatsTo } from '../model/borderFronts';
 import type { Game } from '../model/Game';
 import type { ProvinceId } from '../model/types';
 
@@ -21,6 +22,12 @@ const info = computed(() => {
     // MANPOWER is in millions; Chinese counts in units of ten thousand.
     population: MANPOWER[province.id] * 100,
     garrison: province.army > 0 ? `${province.army} 萬人 ${status}` : '無',
+    // Only worth warning of while the province can still be attacked.
+    threats: props.game.holds(province.id)
+      ? threatsTo(props.game.war.fronts, province.id)
+          .map(({ name, troops }) => `${name} ${troops} 萬`)
+          .join('、')
+      : '',
     neighbors: props.game
       .neighborsOf(province.id)
       .map((id) => props.game.get(id).name)
@@ -41,6 +48,7 @@ const info = computed(() => {
       <div>地形：{{ info.terrain }}</div>
       <div v-if="info.population">人口：約 {{ info.population }} 萬</div>
       <div>駐軍：{{ info.garrison }}</div>
+      <div v-if="info.threats" class="threat faction-jap">邊境敵軍：{{ info.threats }}</div>
       <div class="muted">相鄰省份：{{ info.neighbors }}</div>
       <button type="button" class="more ui-button" @click="emit('factions')">勢力介紹</button>
     </template>
@@ -61,6 +69,10 @@ const info = computed(() => {
 }
 
 .info-owner {
+  color: var(--faction-bright);
+}
+
+.threat {
   color: var(--faction-bright);
 }
 

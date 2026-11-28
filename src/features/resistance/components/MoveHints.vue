@@ -20,12 +20,15 @@ const targets = computed(() => props.targetIds.map((id) => ({ id, ...hintPoint(i
 
 <template>
   <g>
-    <template v-if="origin.name">
-      <circle class="capital-target capital-origin" :cx="origin.x" :cy="origin.y" r="4.5" />
-      <text class="capital-name capital-origin-name" :x="origin.x" :y="origin.y - 9">
-        {{ origin.name }}
-      </text>
-    </template>
+    <circle class="capital-target capital-origin" :cx="origin.x" :cy="origin.y" r="4.5" />
+    <text
+      v-if="origin.name"
+      class="capital-name capital-origin-name"
+      :x="origin.x"
+      :y="origin.y - 9"
+    >
+      {{ origin.name }}
+    </text>
 
     <template v-for="target in targets" :key="target.id">
       <line class="move-halo" :x1="origin.x" :y1="origin.y" :x2="target.x" :y2="target.y" />
