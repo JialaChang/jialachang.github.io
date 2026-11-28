@@ -22,15 +22,27 @@ const anchor = computed(() => {
   if (dx > 5) return 'start';
   return dx < -5 ? 'end' : 'middle';
 });
+
+// The troop counter follows the name, on the side facing away from the city.
+const counter = computed(() => {
+  const { cx, cy, name } = props.province;
+  const { dx, dy } = offset.value;
+  // Chinese characters are as wide as the type is tall.
+  const width = name.length * (props.isCapital ? 16 : 15);
+  const leftwards = anchor.value === 'end';
+  const reach = anchor.value === 'middle' ? width / 2 : width;
+  return {
+    x: cx + dx + (leftwards ? -reach - 3 : reach + 3),
+    y: cy + dy - 10,
+    leftwards,
+  };
+});
 </script>
 
 <template>
   <g
     class="city-node"
-    :class="[
-      province.owner,
-      { selected, targetable, capital: isCapital, 'has-army': province.army > 0 },
-    ]"
+    :class="[`faction-${province.owner}`, { selected, targetable, capital: isCapital }]"
     :data-province="province.id"
   >
     <!-- Invisible circle that enlarges the click target. -->
@@ -57,13 +69,7 @@ const anchor = computed(() => {
     >
       {{ province.name }}
     </text>
-    <ArmyBadge
-      city
-      :x="province.cx"
-      :y="province.cy"
-      :army="province.army"
-      :owner="province.owner"
-    />
+    <ArmyBadge v-bind="counter" :army="province.army" :owner="province.owner" />
   </g>
 </template>
 
@@ -77,6 +83,10 @@ const anchor = computed(() => {
   pointer-events: all;
 }
 
+.city-node .army-badge {
+  pointer-events: auto;
+}
+
 .city-leader {
   stroke: var(--ink);
   stroke-width: 1;
@@ -88,10 +98,6 @@ const anchor = computed(() => {
   stroke: var(--ink);
   stroke-width: 1.8;
   pointer-events: none;
-}
-
-.city-node.has-army .city-dot {
-  display: none;
 }
 
 .city-label {

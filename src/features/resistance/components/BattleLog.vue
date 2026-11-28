@@ -9,6 +9,7 @@ const HIGHLIGHT: Partial<Record<EventKind, string>> = {
   battleLose: 'log-battle',
   capitalFell: 'log-capture',
   gameOver: 'log-capture',
+  bulletin: 'log-news',
 };
 </script>
 
@@ -46,5 +47,9 @@ li.log-battle {
 }
 li.log-capture {
   color: #ffd977;
+}
+li.log-news {
+  color: var(--paper);
+  font-weight: 600;
 }
 </style>

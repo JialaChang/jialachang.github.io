@@ -1,0 +1,151 @@
+import { sideOf } from '../data/factions';
+import type { Game } from './Game';
+import type { Province } from './Province';
+import type { BulletinId, NationId, ProvinceId } from './types';
+
+// What the war's events have changed so far.
+export interface WarState {
+  guerrilla: 0 | 1 | 2;
+  puppetRegime: boolean;
+  aid: boolean;
+  aidNeedsYunnan: boolean;
+  // The last month in which the victory at 台兒莊 still lifts the armies nearby.
+  moraleUntil: number;
+  breached: boolean;
+  floodedUntil: number;
+}
+
+export const createWarState = (): WarState => ({
+  guerrilla: 0,
+  puppetRegime: false,
+  aid: false,
+  aidNeedsYunnan: false,
+  moraleUntil: 0,
+  breached: false,
+  floodedUntil: 0,
+});
+
+const NORTH_CHINA: ProvinceId[] = [
+  'hebei',
+  'shanxi',
+  'shandong',
+  'chahar',
+  'suiyuan',
+  'henan',
+  'beiping',
+  'tianjin',
+  'qingdao',
+];
+// Held since before the war, so neither guerrillas nor the puppet regime changes them.
+const OLD_OCCUPATION: ProvinceId[] = [
+  'liaoning',
+  'jilin',
+  'heilongjiang',
+  'rehe',
+  'taiwan',
+  'shenyang',
+  'haerbin',
+];
+const MORALE_PROVINCES: ProvinceId[] = ['shandong', 'jiangsu'];
+const MORALE_BONUS = 1.3;
+const AID_BONUS = 0.1;
+const GUERRILLA_YIELD = [1, 0.5, 0.25] as const;
+export const FLOOD_TURNS = 12;
+const MORALE_TURNS = 3;
+const LANDING_TROOPS = 14;
+const ICHIGO_TROOPS = 30;
+
+export function recruitFactor(game: Game, province: Province): number {
+  const { war } = game;
+  const { id, owner } = province;
+  let factor = 1;
+  if (war.breached) {
+    if (id === 'henan') return 0;
+    if (id === 'anhui' || id === 'jiangsu') factor *= 0.5;
+  }
+  if (owner !== 'jap') return factor;
+  if (NORTH_CHINA.includes(id)) factor *= GUERRILLA_YIELD[war.guerrilla];
+  if (war.puppetRegime && !OLD_OCCUPATION.includes(id)) factor *= 2;
+  return factor;
+}
+
+// Added to or multiplied into a side's quality for a battle fought over `battlefield`.
+export function adjustQuality(
+  game: Game,
+  nation: NationId,
+  quality: number,
+  battlefield: ProvinceId,
+): number {
+  if (sideOf(nation) !== 'resistance') return quality;
+  const { war } = game;
+  const aided = war.aid && (!war.aidNeedsYunnan || game.holds('yunnan'));
+  const base = quality + (aided ? AID_BONUS : 0);
+  const roused = game.turnNumber < war.moraleUntil && MORALE_PROVINCES.includes(battlefield);
+  return roused ? base * MORALE_BONUS : base;
+}
+
+// The flood keeps Japan out of 河南 for a year.
+export const isFlooded = (game: Game, mover: NationId, targetId: ProvinceId): boolean =>
+  mover === 'jap' && targetId === 'henan' && game.turnNumber < game.war.floodedUntil;
+
+// News of what happened during a month waits until it is over.
+export type NewsTime = 'turnStart' | 'turnEnd';
+
+interface Rule {
+  id: BulletinId;
+  turn?: number;
+  at?: NewsTime;
+  // Checked each month until it holds; without a turn, the news can break at any time.
+  when?: (game: Game) => boolean;
+  apply?: (game: Game) => void;
+}
+
+// In the order the news breaks.
+export const RULES: Rule[] = [
+  { id: 'lugou', turn: 1 },
+  {
+    id: 'shanghai',
+    turn: 2,
+    when: (game) => game.holds('shanghai'),
+    apply: (game) => game.planLanding('shanghai', LANDING_TROOPS),
+  },
+  { id: 'pingxing', turn: 3, at: 'turnEnd', apply: (game) => (game.war.guerrilla = 1) },
+  {
+    id: 'taierzhuang',
+    turn: 10,
+    when: (game) => MORALE_PROVINCES.some((id) => game.holds(id)),
+    apply: (game) => (game.war.moraleUntil = game.turnNumber + MORALE_TURNS),
+  },
+  {
+    id: 'huayuankou',
+    // The proposal arises once Japan stands on the border while 河南 and 漢口 still hold.
+    when: (game) =>
+      game.turnNumber >= 10 &&
+      game.turnNumber <= 22 &&
+      game.holds('henan') &&
+      game.holds('hankou') &&
+      game.neighborsOf('henan').some((id) => game.get(id).owner === 'jap'),
+  },
+  {
+    id: 'dayawan',
+    turn: 16,
+    when: (game) => game.holds('guangdong'),
+    apply: (game) => game.planLanding('guangdong', LANDING_TROOPS),
+  },
+  { id: 'wang', turn: 33, apply: (game) => (game.war.puppetRegime = true) },
+  { id: 'hundred', turn: 38, apply: (game) => (game.war.guerrilla = 2) },
+  {
+    id: 'pacific',
+    turn: 54,
+    apply: (game) => {
+      game.japanReinforcement /= 2;
+      game.war.aid = true;
+    },
+  },
+  { id: 'burma', turn: 59, apply: (game) => (game.war.aidNeedsYunnan = true) },
+  {
+    id: 'ichigo',
+    turn: 82,
+    apply: (game) => game.reinforceFront('henan', ICHIGO_TROOPS),
+  },
+];

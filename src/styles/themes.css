@@ -105,12 +105,23 @@
   --roc-bright: #85aace;
   --japan: #c47f68;
   --japan-bright: #d98872;
+  --allied-bright: #a9b98a;
+  --jinsui: #c6a55e;
+  --jinsui-bright: #dfc079;
+  --gui: #86a673;
+  --gui-bright: #a2c58d;
+  --chuan: #6fa39a;
+  --chuan-bright: #8cc4ba;
+  --dian: #a98fb3;
+  --dian-bright: #c6abd1;
+  --ma: #a99a86;
+  --ma-bright: #c8b79f;
+  --neutral: #d9cfb1;
   --gold: #c9a227;
   --highlight: #f2cf4e;
   --seal: #8e2a17;
-  --marker: #2c251a;
-  --map-label: #f4ecd6;
   --label-halo: rgb(240 232 208 / 0.82);
+  --scene-shade: rgb(30 22 12 / 0.5);
   --hatch: rgb(110 40 25 / 0.28);
   --hatch-swatch: repeating-linear-gradient(45deg, transparent 0 3px, var(--hatch) 3px 5px);
 

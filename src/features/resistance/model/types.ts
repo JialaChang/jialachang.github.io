@@ -1,4 +1,9 @@
-export type NationId = 'roc' | 'jap';
+// The regional armies that joined the war under the government but kept their own command.
+export type WarlordId = 'jinsui' | 'gui' | 'chuan' | 'dian' | 'ma';
+export type NationId = 'roc' | 'jap' | WarlordId | 'neutral';
+// Each month the government moves, then the regional armies, then Japan.
+export type Phase = 'roc' | 'allies' | 'jap';
+export type Side = 'resistance' | 'japan' | 'neutral';
 
 // Cities under direct central government control (院轄市).
 export type MunicipalityId =
@@ -64,11 +69,49 @@ export interface MapData {
 export interface CapitalSeat {
   locId: ProvinceId;
   hostId: ProvinceId;
+  // Provinces allies sign over to the government when it moves here, besides the seat itself.
+  cedes?: ProvinceId[];
   text: string;
 }
 
 export type TemplatedKind = 'move' | 'battleWin' | 'battleLose';
-export type EventKind = TemplatedKind | 'capitalFell' | 'turnChange' | 'gameOver';
+export type EventKind =
+  TemplatedKind | 'retreat' | 'capitalFell' | 'turnChange' | 'recruit' | 'bulletin' | 'gameOver';
+
+export type BulletinId =
+  | 'lugou'
+  | 'shanghai'
+  | 'pingxing'
+  | 'nanjing'
+  | 'taierzhuang'
+  | 'huayuankou'
+  | 'breach'
+  | 'dayawan'
+  | 'wang'
+  | 'hundred'
+  | 'pacific'
+  | 'burma'
+  | 'ichigo'
+  | 'surrender';
+
+export type ChoiceId = 'breach' | 'hold';
+
+export interface Choice {
+  id: ChoiceId;
+  label: string;
+  effect: string;
+}
+
+export interface Bulletin {
+  headline: string;
+  body: string;
+  // Left out for news triggered by the war, which carries the date it happened.
+  date?: string;
+  // What the news changes in the game.
+  effect?: string;
+  // Present on a decision for the player; such a card closes only by choosing.
+  choices?: Choice[];
+}
 
 export interface GameEvent {
   kind: EventKind;
@@ -81,8 +124,8 @@ export interface NarrativeContext {
   attackers: number;
   // Defender strength before the battle.
   defenders: number;
-  // Survivors of whichever side won.
-  remaining: number;
+  attackerLoss: number;
+  defenderLoss: number;
 }
 
 export type NationNarrative = Record<TemplatedKind, (context: NarrativeContext) => string>;

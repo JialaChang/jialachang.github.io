@@ -44,71 +44,76 @@ export const PROVINCE_NAME: Record<ProvinceId, string> = {
   chongqing: '重慶',
 };
 
-export const NATION_NAME: Record<NationId, string> = {
-  roc: '中華民國',
-  jap: '大日本帝國',
+// Who held each province in July 1937, municipalities included.
+const JAPAN: ProvinceId[] = [
+  'taiwan',
+  'heilongjiang',
+  'jilin',
+  'liaoning',
+  'rehe',
+  'shenyang',
+  'haerbin',
+];
+const WARLORDS: Partial<Record<ProvinceId, NationId>> = {
+  shanxi: 'jinsui',
+  suiyuan: 'jinsui',
+  guangxi: 'gui',
+  sichuan: 'chuan',
+  xikang: 'chuan',
+  chongqing: 'chuan',
+  yunnan: 'dian',
+  ningxia: 'ma',
+  qinghai: 'ma',
+  gansu: 'ma',
 };
+// Outer Mongolia, Xinjiang and Tibet lay outside the government's reach and the war.
+const NEUTRAL: ProvinceId[] = ['menggu', 'xinjiang', 'xizang'];
 
-export const NATION_START: Record<NationId, ReadonlySet<ProvinceId>> = {
-  jap: new Set<ProvinceId>([
-    'taiwan',
-    'heilongjiang',
-    'jilin',
-    'liaoning',
-    'rehe',
-    'shenyang',
-    'haerbin',
-  ]),
-  roc: new Set<ProvinceId>([
-    'jiangsu',
-    'zhejiang',
-    'anhui',
-    'jiangxi',
-    'hubei',
-    'hunan',
-    'sichuan',
-    'xikang',
-    'fujian',
-    'guangdong',
-    'guangxi',
-    'yunnan',
-    'guizhou',
-    'hebei',
-    'shandong',
-    'henan',
-    'shanxi',
-    'shaanxi',
-    'gansu',
-    'ningxia',
-    'qinghai',
-    'suiyuan',
-    'chahar',
-    'xinjiang',
-    'xizang',
-    'menggu',
-    'nanjing',
-    'shanghai',
-    'beiping',
-    'tianjin',
-    'qingdao',
-    'guangzhou',
-    'hankou',
-    'chongqing',
-  ]),
-};
+export function startOwner(id: ProvinceId): NationId {
+  if (JAPAN.includes(id)) return 'jap';
+  if (NEUTRAL.includes(id)) return 'neutral';
+  return WARLORDS[id] ?? 'roc';
+}
 
 // Troop counts are in units of 10,000.
 export const INITIAL_ARMIES: Partial<Record<ProvinceId, number>> = {
-  hebei: 30,
-  chahar: 12,
-  menggu: 3,
-  beiping: 10,
-  tianjin: 8,
-  liaoning: 40,
-  rehe: 15,
-  heilongjiang: 10,
-  jilin: 20,
-  taiwan: 5,
+  liaoning: 20,
+  jilin: 10,
+  heilongjiang: 8,
+  rehe: 10,
+  taiwan: 4,
+
+  hebei: 15,
+  beiping: 6,
+  tianjin: 4,
+  chahar: 6,
+  shandong: 8,
+  qingdao: 2,
+  jiangsu: 12,
+  shanghai: 8,
+  nanjing: 10,
+  zhejiang: 4,
+  anhui: 4,
+  henan: 8,
+  hubei: 5,
+  hankou: 3,
+  jiangxi: 4,
+  hunan: 4,
+  guangdong: 6,
+  fujian: 2,
+  shaanxi: 5,
+  gansu: 3,
+  guizhou: 2,
+  chongqing: 2,
+
+  shanxi: 10,
+  suiyuan: 3,
+  guangxi: 8,
+  sichuan: 10,
+  xikang: 2,
+  yunnan: 6,
+  ningxia: 3,
+  qinghai: 3,
 };
 
 // Municipalities not yet in play, drawn as part of their host province.
@@ -116,7 +121,6 @@ export const DORMANT_MUNICIPALITY: Partial<Record<ProvinceId, ProvinceId>> = {
   shenyang: 'liaoning',
   haerbin: 'jilin',
   guangzhou: 'guangdong',
-  hankou: 'hubei',
 };
 
 export const OPENING_MESSAGE = '民國二十六年七月，盧溝橋事變爆發，全面抗戰開始。我方先行動。';

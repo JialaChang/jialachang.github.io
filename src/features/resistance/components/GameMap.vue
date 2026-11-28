@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { ADJACENCY, MAP_DATA, MUNICIPALITY_LABEL_OFFSET } from '../data/mapData';
-import { DORMANT_MUNICIPALITY, INITIAL_ARMIES } from '../data/scenario';
+import { DORMANT_MUNICIPALITY } from '../data/scenario';
+import type { Scene } from '../data/scenes';
+import type { Move } from '../model/ai';
 import type { Game } from '../model/Game';
 import type { ProvinceId, ProvinceShape } from '../model/types';
 import { provinceBorderPath } from './provinceBorders';
@@ -9,20 +11,28 @@ import { starPath } from './starPath';
 import ArmyBadge from './ArmyBadge.vue';
 import CityNode from './CityNode.vue';
 import MoveHints from './MoveHints.vue';
+import SceneLayer from './SceneLayer.vue';
 
-const props = defineProps<{ game: Game }>();
+const props = defineProps<{ game: Game; lastMove: Move | null; scene: Scene | null }>();
 
 const shapes = new Map(MAP_DATA.shapes.map((shape) => [shape.id, shape]));
 const shapeOf = (id: ProvinceId): ProvinceShape => shapes.get(id)!;
 
 const targetIds = computed(() =>
-  props.game.selectedId ? props.game.neighborsOf(props.game.selectedId) : [],
+  props.game.selectedId ? props.game.targetsOf(props.game.selectedId) : [],
 );
 const targets = computed(() => new Set(targetIds.value));
 
-// Hint markers replace the names of the selected province and its neighbours.
+// The player's own selection, or else the move the computer just made.
+const hint = computed(() => {
+  if (props.game.selectedId) return { originId: props.game.selectedId, targetIds: targetIds.value };
+  if (props.lastMove) return { originId: props.lastMove.fromId, targetIds: [props.lastMove.toId] };
+  return null;
+});
+
+// Hint markers replace the names of the provinces they point between.
 const hiddenLabels = computed(
-  () => new Set(props.game.selectedId ? [props.game.selectedId, ...targetIds.value] : []),
+  () => new Set(hint.value ? [hint.value.originId, ...hint.value.targetIds] : []),
 );
 
 // In map order. A dormant municipality takes the colour of its host and ignores clicks.
@@ -30,15 +40,15 @@ const areas = computed(() =>
   MAP_DATA.shapes.map(({ id, d }) => {
     const hostId = DORMANT_MUNICIPALITY[id];
     const province = props.game.get(hostId ?? id);
+    const faction = `faction-${province.owner}`;
     const classes = hostId
-      ? ['dormant', province.owner]
+      ? ['dormant', faction]
       : [
-          province.owner,
+          faction,
           {
             municipality: province.isMunicipality,
             selected: id === props.game.selectedId,
-            acted:
-              province.acted && province.owner === props.game.currentNation && province.army > 0,
+            acted: province.acted && props.game.isActing(province.owner) && province.army > 0,
           },
         ];
     return { id, d, classes, clickable: !hostId, occupied: province.owner === 'jap' };
@@ -62,15 +72,24 @@ const seats = computed(() =>
   Object.values(props.game.nations).flatMap(({ id, capital }) => {
     if (!capital) return [];
     const { cx, cy } = shapeOf(capital.locId);
-    // A garrison badge takes precedence over the star.
-    const garrisoned = (props.game.provinces.get(capital.locId)?.army ?? 0) > 0;
-    return [{ nation: id, locId: capital.locId, path: starPath(cx, cy, 9, 3.7), garrisoned }];
+    return [{ nation: id, locId: capital.locId, path: starPath(cx, cy, 9, 3.7) }];
   }),
 );
 const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId)));
 
-// Labels sit higher where the opening setup puts a badge underneath.
-const labelY = (id: ProvinceId, cy: number) => cy + (INITIAL_ARMIES[id] ? -12 : 6);
+// Names that would otherwise sit on a neighbouring city, moved clear of it.
+const LABEL_NUDGE: Partial<Record<ProvinceId, [number, number]>> = { anhui: [-14, 12] };
+
+// Names sit above the province's middle, leaving room for the troop counter at their lower right.
+const anchors = computed(
+  () =>
+    new Map(
+      regions.value.map(({ id, cx, cy }) => {
+        const [dx, dy] = LABEL_NUDGE[id] ?? [0, 0];
+        return [id, { x: cx + dx, y: cy + dy }];
+      }),
+    ),
+);
 </script>
 
 <template>
@@ -116,19 +135,14 @@ const labelY = (id: ProvinceId, cy: number) => cy + (INITIAL_ARMIES[id] ? -12 : 
         v-show="!hiddenLabels.has(province.id)"
         :key="province.id"
         class="province-label"
-        :x="province.cx"
-        :y="labelY(province.id, province.cy)"
+        :x="anchors.get(province.id)!.x"
+        :y="anchors.get(province.id)!.y - 12"
       >
         {{ province.name }}
       </text>
     </g>
 
-    <MoveHints
-      v-if="game.selectedId"
-      :game="game"
-      :origin-id="game.selectedId"
-      :target-ids="targetIds"
-    />
+    <MoveHints v-if="hint" :game="game" :origin-id="hint.originId" :target-ids="hint.targetIds" />
 
     <g>
       <template v-for="province in provinces" :key="province.id">
@@ -141,20 +155,16 @@ const labelY = (id: ProvinceId, cy: number) => cy + (INITIAL_ARMIES[id] ? -12 : 
         />
         <ArmyBadge
           v-else
-          :x="province.cx"
-          :y="province.cy + 10"
+          :x="anchors.get(province.id)!.x + 2"
+          :y="anchors.get(province.id)!.y - 7"
           :army="province.army"
           :owner="province.owner"
         />
       </template>
-      <path
-        v-for="seat in seats"
-        v-show="!seat.garrisoned"
-        :key="seat.nation"
-        class="capital-star"
-        :d="seat.path"
-      />
+      <path v-for="seat in seats" :key="seat.nation" class="capital-star" :d="seat.path" />
     </g>
+
+    <SceneLayer v-if="scene" :key="scene.caption" :scene="scene" />
   </svg>
 </template>
 
@@ -184,11 +194,8 @@ const labelY = (id: ProvinceId, cy: number) => cy + (INITIAL_ARMIES[id] ? -12 : 
   pointer-events: none;
 }
 
-.province.roc {
-  fill: var(--roc);
-}
-.province.jap {
-  fill: var(--japan);
+.province {
+  fill: var(--faction);
 }
 
 .hatch {

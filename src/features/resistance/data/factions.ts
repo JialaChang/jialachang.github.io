@@ -1,0 +1,41 @@
+import type { NationId, Side } from '../model/types';
+
+export interface Faction {
+  name: string;
+  side: Side;
+  // A regional army: on the government's side but under its own command.
+  regional?: boolean;
+  // Combat strength of one unit, before terrain; Japan's changes with the date (see qualityOf).
+  quality: number;
+  // New troops (萬) per million people held, per month.
+  recruitRate: number;
+}
+
+export const FACTIONS: Record<NationId, Faction> = {
+  roc: { name: '中華民國', side: 'resistance', quality: 1, recruitRate: 0.025 },
+  jap: { name: '大日本帝國', side: 'japan', quality: 1.6, recruitRate: 0.004 },
+  jinsui: { name: '晉綏軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
+  gui: { name: '桂軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
+  chuan: { name: '川軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
+  dian: { name: '滇軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
+  ma: { name: '馬家軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
+  neutral: { name: '中立', side: 'neutral', quality: 0, recruitRate: 0 },
+};
+
+// Japan's edge in arms narrows as the war drags on and American aid arrives.
+const JAPAN_PEAK_UNTIL = 40; // October 1940
+const JAPAN_FLOOR_FROM = 79; // January 1944
+const JAPAN_FLOOR = 1.2;
+
+export function qualityOf(nation: NationId, turn: number): number {
+  const base = FACTIONS[nation].quality;
+  if (nation !== 'jap' || turn <= JAPAN_PEAK_UNTIL) return base;
+  const t = Math.min(1, (turn - JAPAN_PEAK_UNTIL) / (JAPAN_FLOOR_FROM - JAPAN_PEAK_UNTIL));
+  return base + (JAPAN_FLOOR - base) * t;
+}
+
+export const sideOf = (nation: NationId): Side => FACTIONS[nation].side;
+
+// Troops shipped in from Japan each month, landing at the first port it holds.
+export const JAPAN_REINFORCEMENT = 4.4;
+export const LANDING_SITES = ['tianjin', 'shanghai', 'qingdao', 'liaoning', 'taiwan'] as const;

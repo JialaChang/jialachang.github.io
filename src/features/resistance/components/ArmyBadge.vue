@@ -1,13 +1,26 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { NationId } from '../model/types';
 
-defineProps<{ x: number; y: number; army: number; owner: NationId; city?: boolean }>();
+const props = defineProps<{
+  // The counter's left edge, or its right edge when it grows leftwards.
+  x: number;
+  y: number;
+  army: number;
+  owner: NationId;
+  leftwards?: boolean;
+}>();
+
+const HEIGHT = 17;
+
+const width = computed(() => 8 + String(props.army).length * 8);
+const left = computed(() => (props.leftwards ? props.x - width.value : props.x));
 </script>
 
 <template>
-  <g v-show="army > 0" class="army-badge" :class="[owner, { 'city-badge': city }]">
-    <circle :cx="x" :cy="y" :r="city ? 12 : 15" />
-    <text :x="x" :y="y + 1">{{ army }}</text>
+  <g v-show="army > 0" class="army-badge" :class="`faction-${owner}`">
+    <rect :x="left" :y="y" :width="width" :height="HEIGHT" />
+    <text :x="left + width / 2" :y="y + HEIGHT / 2 + 0.5">{{ army }}</text>
   </g>
 </template>
 
@@ -16,28 +29,19 @@ defineProps<{ x: number; y: number; army: number; owner: NationId; city?: boolea
   pointer-events: none;
 }
 
-.army-badge circle {
-  fill: var(--marker);
-  stroke-width: 2.6;
-}
-
-.army-badge.roc circle {
-  stroke: var(--roc-bright);
-}
-.army-badge.jap circle {
-  stroke: var(--japan-bright);
+.army-badge rect {
+  fill: var(--faction-bright);
+  stroke: var(--ink);
+  stroke-width: 1.2;
 }
 
 .army-badge text {
-  fill: var(--map-label);
+  fill: var(--ink);
   font-family: var(--font-serif);
   font-weight: 900;
-  font-size: 17px;
+  font-size: 14.5px;
+  font-variant-numeric: lining-nums tabular-nums;
   text-anchor: middle;
   dominant-baseline: central;
-}
-
-.city-badge circle {
-  stroke-width: 2.2;
 }
 </style>

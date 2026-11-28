@@ -1,6 +1,21 @@
+<script setup lang="ts">
+import { FACTIONS } from '../data/factions';
+import type { NationId } from '../model/types';
+
+const REGIONAL = (Object.keys(FACTIONS) as NationId[]).filter((id) => FACTIONS[id].regional);
+</script>
+
 <template>
-  <div class="legend-row"><span class="swatch swatch-roc"></span>國民政府</div>
-  <div class="legend-row"><span class="swatch swatch-jap"></span>大日本帝國（含滿洲國）</div>
+  <div class="legend-row"><span class="swatch faction-roc"></span>國民政府</div>
+  <div class="regional">
+    <div v-for="id in REGIONAL" :key="id" class="legend-row">
+      <span class="swatch" :class="`faction-${id}`"></span>{{ FACTIONS[id].name }}
+    </div>
+  </div>
+  <div class="legend-row">
+    <span class="swatch swatch-jap faction-jap"></span>大日本帝國（含滿洲國）
+  </div>
+  <div class="legend-row"><span class="swatch faction-neutral"></span>中立地區</div>
   <div class="legend-row"><span class="badge-demo">12</span>駐軍數（單位：萬人）</div>
   <div class="legend-row"><span class="dot-demo"></span>院轄市</div>
   <div class="legend-row"><span class="star-demo">★</span>首都</div>
@@ -30,23 +45,26 @@
 .swatch {
   height: 12px;
   border: 1px solid var(--ink);
+  background: var(--faction);
 }
 
-.swatch-roc {
-  background: var(--roc);
-}
 .swatch-jap {
-  background: var(--hatch-swatch), var(--japan);
+  background: var(--hatch-swatch), var(--faction);
+}
+
+.regional {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
 }
 
 .badge-demo {
-  height: 18px;
-  border-radius: 50%;
-  background: var(--marker);
-  border: 2px solid var(--roc-bright);
-  color: var(--map-label);
+  height: 16px;
+  background: var(--roc-bright);
+  border: 1px solid var(--ink);
+  color: var(--ink);
   font-weight: 900;
-  font-size: 0.58rem;
+  font-size: 0.62rem;
   line-height: 14px;
 }
 

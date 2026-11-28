@@ -19,6 +19,47 @@
   overflow: hidden;
 }
 
+/* Components read --faction and --faction-bright, so only this list pairs them with a faction. */
+[data-page='resistance'] .faction-roc {
+  --faction: var(--roc);
+  --faction-bright: var(--roc-bright);
+}
+
+[data-page='resistance'] .faction-jap {
+  --faction: var(--japan);
+  --faction-bright: var(--japan-bright);
+}
+
+[data-page='resistance'] .faction-jinsui {
+  --faction: var(--jinsui);
+  --faction-bright: var(--jinsui-bright);
+}
+
+[data-page='resistance'] .faction-gui {
+  --faction: var(--gui);
+  --faction-bright: var(--gui-bright);
+}
+
+[data-page='resistance'] .faction-chuan {
+  --faction: var(--chuan);
+  --faction-bright: var(--chuan-bright);
+}
+
+[data-page='resistance'] .faction-dian {
+  --faction: var(--dian);
+  --faction-bright: var(--dian-bright);
+}
+
+[data-page='resistance'] .faction-ma {
+  --faction: var(--ma);
+  --faction-bright: var(--ma-bright);
+}
+
+[data-page='resistance'] .faction-neutral {
+  --faction: var(--neutral);
+  --faction-bright: var(--neutral);
+}
+
 /* Low specificity so a component can still restyle a muted element. */
 :where([data-page='resistance']) .muted {
   color: var(--ui-text-dim);

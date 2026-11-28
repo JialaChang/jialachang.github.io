@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { FINAL_TURN } from '../data/calendar';
 import { ADJACENCY, MAP_DATA } from '../data/mapData';
 import { DORMANT_MUNICIPALITY } from '../data/scenario';
 import { Game } from './Game';
 import type { ProvinceId } from './types';
+
+const SEED = 7;
+
+function emptyOut(game: Game, id: ProvinceId): void {
+  game.get(id).army = 0;
+}
 
 describe('Game', () => {
   it('keeps every adjacency mutual', () => {
@@ -14,92 +21,221 @@ describe('Game', () => {
   });
 
   it('leaves dormant municipalities out of play', () => {
-    const game = new Game();
+    const game = new Game({ seed: SEED });
 
     for (const id of Object.keys(DORMANT_MUNICIPALITY) as ProvinceId[]) {
       expect(game.provinces.has(id)).toBe(false);
     }
+    expect(game.provinces.has('hankou')).toBe(true);
+  });
+
+  it('starts with regional armies and neutral land in place', () => {
+    const game = new Game({ seed: SEED });
+
+    expect(game.get('shanxi').owner).toBe('jinsui');
+    expect(game.get('sichuan').owner).toBe('chuan');
+    expect(game.get('xinjiang').owner).toBe('neutral');
+    expect(game.get('chongqing').owner).toBe('chuan');
+    expect(game.get('gansu').owner).toBe('ma');
+  });
+
+  it('closes neutral land and allied provinces to the player', () => {
+    const game = new Game({ seed: SEED });
+
+    expect(game.targetsOf('gansu')).not.toContain('xinjiang');
+    expect(game.targetsOf('henan')).not.toContain('shanxi');
+    expect(game.targetsOf('hebei')).toContain('rehe');
+    expect(game.execAction('henan', 'shanxi', 1)).toEqual([]);
   });
 
   it('merges troops moved between own provinces', () => {
-    const game = new Game();
+    const game = new Game({ seed: SEED });
     const [event] = game.execAction('hebei', 'beiping', 5);
 
     expect(event?.kind).toBe('move');
-    expect(game.get('hebei').army).toBe(25);
-    expect(game.get('beiping').army).toBe(15);
+    expect(game.get('hebei').army).toBe(10);
+    expect(game.get('beiping').army).toBe(11);
     expect(game.get('beiping').acted).toBe(true);
   });
 
-  it('captures a province when attackers outnumber defenders', () => {
-    const game = new Game();
-    const [event] = game.execAction('hebei', 'rehe', 20);
+  it('takes an empty province without a fight', () => {
+    const game = new Game({ seed: SEED });
+    emptyOut(game, 'rehe');
+    expect(game.odds('hebei', 'rehe', 1)).toBe(1);
+
+    const [event] = game.execAction('hebei', 'rehe', 3);
 
     expect(event?.kind).toBe('battleWin');
-    expect(game.get('rehe')).toMatchObject({ owner: 'roc', army: 5, acted: true });
+    expect(game.get('rehe')).toMatchObject({ owner: 'roc', army: 3, acted: true });
   });
 
-  it('lets the defender hold on a tie', () => {
-    const game = new Game();
-    const [event] = game.execAction('hebei', 'rehe', 15);
+  it('sends a beaten attack back where it came from', () => {
+    const game = new Game({ seed: SEED });
+    game.get('rehe').army = 200;
+
+    const [event] = game.execAction('hebei', 'rehe', 5);
 
     expect(event?.kind).toBe('battleLose');
-    expect(game.get('rehe')).toMatchObject({ owner: 'jap', army: 0 });
+    expect(game.get('rehe').owner).toBe('jap');
+    expect(game.get('hebei').army).toBeGreaterThan(10);
+    expect(game.get('hebei').army).toBeLessThan(15);
+    expect(game.get('hebei').acted).toBe(true);
+  });
+
+  it('lets beaten defenders retreat to a neighbouring garrison', () => {
+    const game = new Game({ seed: SEED });
+    game.get('rehe').army = 2;
+    game.get('hebei').army = 200;
+    const liaoning = game.get('liaoning').army;
+
+    const events = game.execAction('hebei', 'rehe', 200);
+
+    expect(game.get('rehe').owner).toBe('roc');
+    const retreat = events.find(({ kind }) => kind === 'retreat');
+    if (retreat) expect(game.get('liaoning').army).toBeGreaterThan(liaoning);
+  });
+
+  it('rests a force that has attacked: next month it may move but not strike', () => {
+    const game = new Game({ seed: SEED });
+    game.get('rehe').army = 200;
+    game.execAction('hebei', 'rehe', 5);
+    game.endPhase();
+    game.endPhase();
+    game.endPhase();
+
+    expect(game.isResting('hebei')).toBe(true);
+    expect(game.targetsOf('hebei')).not.toContain('rehe');
+    expect(game.targetsOf('hebei')).toContain('beiping');
+
+    game.turnNumber++;
+    expect(game.targetsOf('hebei')).toContain('rehe');
+    expect(game.isResting('hebei')).toBe(false);
   });
 
   it('never sends more troops than the province holds', () => {
-    const game = new Game();
+    const game = new Game({ seed: SEED });
     game.execAction('hebei', 'beiping', 999);
 
     expect(game.get('hebei').army).toBe(0);
-    expect(game.get('beiping').army).toBe(40);
+    expect(game.get('beiping').army).toBe(21);
   });
 
-  it('relocates the capital when it falls, then goes into exile', () => {
-    const game = new Game();
+  it('moves the government down its chain and loses when it runs out', () => {
+    const game = new Game({ seed: SEED });
     game.get('jiangsu').owner = 'jap';
     game.get('jiangsu').army = 10;
+    emptyOut(game, 'nanjing');
 
     const first = game.execAction('jiangsu', 'nanjing', 1);
-    expect(first.map(({ kind }) => kind)).toEqual(['battleWin', 'capitalFell']);
+    expect(first.map(({ kind }) => kind)).toEqual(['battleWin', 'bulletin', 'capitalFell']);
+    expect(game.nations.roc.capital?.locId).toBe('hankou');
+
+    game.get('hubei').owner = 'jap';
+    game.get('hubei').army = 10;
+    emptyOut(game, 'hankou');
+    game.execAction('hubei', 'hankou', 1);
     expect(game.nations.roc.capital?.locId).toBe('chongqing');
 
     game.get('sichuan').owner = 'jap';
     game.get('sichuan').army = 10;
-    const second = game.execAction('sichuan', 'chongqing', 1);
-    expect(second.map(({ kind }) => kind)).toContain('capitalFell');
-    expect(game.nations.roc.capital).toBeNull();
+    emptyOut(game, 'chongqing');
+    const last = game.execAction('sichuan', 'chongqing', 1);
+    expect(last.at(-1)?.kind).toBe('gameOver');
+    expect(game.result).toEqual({ outcome: 'defeat' });
+  });
+
+  it('has the 川軍 sign 重慶 and 四川 over when the government moves there', () => {
+    const game = new Game({ seed: SEED });
+    const garrison = game.get('sichuan').army;
+    game.nations.roc.relocateCapital('nanjing', () => true);
+    game.get('hubei').owner = 'jap';
+    game.get('hubei').army = 10;
+    emptyOut(game, 'hankou');
+
+    const events = game.execAction('hubei', 'hankou', 1);
+
+    expect(game.get('chongqing').owner).toBe('roc');
+    expect(game.get('sichuan')).toMatchObject({ owner: 'roc', army: garrison });
+    expect(game.get('xikang').owner).toBe('chuan');
+    expect(events.at(-1)?.text).toBe('國府入川，重慶、四川改隸中央。');
+  });
+
+  it('skips a seat already lost and takes over only what still resists', () => {
+    const game = new Game({ seed: SEED });
+    game.get('hankou').owner = 'jap';
+    game.get('sichuan').owner = 'jap';
+    game.get('jiangsu').owner = 'jap';
+    game.get('jiangsu').army = 10;
+    emptyOut(game, 'nanjing');
+
+    const events = game.execAction('jiangsu', 'nanjing', 1);
+
+    expect(game.nations.roc.capital?.locId).toBe('chongqing');
+    expect(game.get('sichuan').owner).toBe('jap');
+    expect(events.at(-1)?.text).toBe('國府入川，重慶改隸中央。');
   });
 
   it('starts every game with fresh capitals', () => {
-    const first = new Game();
+    const first = new Game({ seed: SEED });
     first.nations.roc.relocateCapital('nanjing', () => true);
 
-    expect(new Game().nations.roc.capital?.locId).toBe('nanjing');
+    expect(new Game({ seed: SEED }).nations.roc.capital?.locId).toBe('nanjing');
   });
 
-  it('advances the turn number once both sides have acted', () => {
-    const game = new Game();
+  it('advances the date once both sides have acted and raises new troops', () => {
+    const game = new Game({ seed: SEED });
+    const sichuan = game.get('sichuan').army;
     game.execAction('hebei', 'beiping', 1);
 
-    game.endTurn();
-    expect(game).toMatchObject({ currentNation: 'jap', turnNumber: 1 });
+    game.endPhase();
+    expect(game).toMatchObject({ phase: 'allies', turnNumber: 1 });
     expect(game.get('beiping').acted).toBe(false);
+    expect(game.isSelectable(game.get('hebei'))).toBe(false);
 
-    game.endTurn();
-    expect(game).toMatchObject({ currentNation: 'roc', turnNumber: 2 });
+    game.endPhase();
+    expect(game).toMatchObject({ phase: 'jap', turnNumber: 1 });
+    const events = game.endPhase();
+    expect(game).toMatchObject({ phase: 'roc', turnNumber: 2, date: '民國二十六年八月' });
+    expect(events.some(({ kind }) => kind === 'recruit')).toBe(true);
+    // A month's recruits are a fraction of a unit, which adds up over the months.
+    expect(game.get('sichuan').army + game.get('sichuan').recruitProgress).toBeGreaterThan(sichuan);
   });
 
-  it('ends once one side holds every province', () => {
-    const game = new Game();
-    for (const province of game.provinces.values()) province.owner = 'roc';
+  it('ends in victory after the final month, rated by the land still held', () => {
+    const game = new Game({ seed: SEED });
+    game.turnNumber = FINAL_TURN;
+    game.phase = 'jap';
+
+    const events = game.endPhase();
+
+    expect(events.map(({ kind }) => kind)).toEqual(['bulletin', 'gameOver']);
+    expect(game.bulletins.at(-1)?.id).toBe('surrender');
+    expect(game.result?.outcome).toBe('victory');
+    expect(game.result?.rating).toBe('堅守');
+    expect(game.endPhase()).toEqual([]);
+  });
+
+  it('counts the land still held and the strength of each side', () => {
+    const game = new Game({ seed: SEED });
+
+    expect(game.holdings.held).toBeLessThan(game.holdings.total);
+    expect(game.strengths('hebei', 'rehe').defense).toBeGreaterThan(
+      game.strengths('hebei', 'rehe').attack,
+    );
+  });
+
+  it('ends early once the resistance holds every contested province', () => {
+    const game = new Game({ seed: SEED });
+    for (const province of game.provinces.values()) {
+      if (province.owner === 'jap') province.owner = 'roc';
+    }
     game.get('rehe').owner = 'jap';
-    game.get('rehe').army = 0;
+    emptyOut(game, 'rehe');
 
     const events = game.execAction('hebei', 'rehe', 1);
 
     expect(events.at(-1)?.kind).toBe('gameOver');
-    expect(game.ended).toBe(true);
+    expect(game.result).toEqual({ outcome: 'victory', rating: '光復' });
     expect(game.execAction('hebei', 'beiping', 1)).toEqual([]);
   });
 });

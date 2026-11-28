@@ -1,29 +1,154 @@
+import { createRandom, type Random } from '@/math/random';
+import { dateLabel, FINAL_TURN } from '../data/calendar';
+import { FACTIONS, JAPAN_REINFORCEMENT, LANDING_SITES, qualityOf, sideOf } from '../data/factions';
+import { BULLETINS } from '../data/bulletins';
 import { ADJACENCY, MAP_DATA } from '../data/mapData';
-import { DORMANT_MUNICIPALITY, INITIAL_ARMIES, NATION_START } from '../data/scenario';
+import { crossesRiver, MANPOWER, TERRAIN_DEFENCE, terrainOf } from '../data/provinces';
+import { DORMANT_MUNICIPALITY, INITIAL_ARMIES, startOwner } from '../data/scenario';
+import { RIVER_BONUS, resolveBattle, winChance, type BattleInput } from './combat';
 import { createNations } from './createNations';
 import type { Nation } from './Nation';
 import { Province } from './Province';
-import type { GameEvent, NationId, ProvinceId } from './types';
+import type {
+  Bulletin,
+  BulletinId,
+  ChoiceId,
+  GameEvent,
+  NationId,
+  Phase,
+  ProvinceId,
+} from './types';
+import {
+  adjustQuality,
+  createWarState,
+  FLOOD_TURNS,
+  isFlooded,
+  recruitFactor,
+  RULES,
+  type NewsTime,
+} from './war';
 
-function initialOwner(id: ProvinceId): NationId {
-  for (const nation of Object.keys(NATION_START) as NationId[]) {
-    if (NATION_START[nation].has(id)) return nation;
-  }
-  throw new Error(`Province "${id}" is not in any nation's NATION_START set`);
+export type Rating = '慘勝' | '堅守' | '光復';
+
+export interface GameResult {
+  outcome: 'victory' | 'defeat';
+  rating?: Rating;
 }
+
+export interface GameOptions {
+  seed?: number;
+}
+
+// Share of the contested provinces the resistance holds at the end, for each rating.
+const RATING_THRESHOLDS: [number, Rating][] = [
+  [0.9, '光復'],
+  [0.6, '堅守'],
+  [0, '慘勝'],
+];
 
 export class Game {
   readonly provinces = new Map<ProvinceId, Province>();
-  currentNation: NationId = 'roc';
+  readonly nations: Record<NationId, Nation> = createNations();
+  phase: Phase = 'roc';
   turnNumber = 1;
   selectedId: ProvinceId | null = null;
-  ended = false;
+  // Whole units are shipped as they add up; the rest waits for the next month.
+  private shipment = 0;
+  result: GameResult | null = null;
+  japanReinforcement = JAPAN_REINFORCEMENT;
+  readonly war = createWarState();
+  // News waiting to be read, oldest first.
+  readonly bulletins: (Bulletin & { id: BulletinId })[] = [];
+  // Reports of the news that broke before the first move.
+  readonly openingEvents: GameEvent[];
+  private readonly published = new Set<BulletinId>();
+  private landings: { toId: ProvinceId; troops: number }[] = [];
+  private readonly random: Random;
 
-  constructor(readonly nations: Record<NationId, Nation> = createNations()) {
+  constructor({ seed = Date.now() }: GameOptions = {}) {
+    this.random = createRandom(seed);
     for (const { id, cx, cy } of MAP_DATA.shapes) {
       if (id in DORMANT_MUNICIPALITY) continue;
-      this.provinces.set(id, new Province(id, cx, cy, initialOwner(id), INITIAL_ARMIES[id] ?? 0));
+      this.provinces.set(id, new Province(id, cx, cy, startOwner(id), INITIAL_ARMIES[id] ?? 0));
     }
+    this.openingEvents = this.breakNews('turnStart');
+  }
+
+  // Whether the resistance side holds a province.
+  holds(id: ProvinceId): boolean {
+    return sideOf(this.get(id).owner) === 'resistance';
+  }
+
+  // The player must answer a pending decision before the month can go on.
+  get awaitingChoice(): boolean {
+    return this.bulletins.some(({ choices }) => choices);
+  }
+
+  // Closes the news on top, unless it asks for a decision.
+  dismiss(): void {
+    if (!this.bulletins[0]?.choices) this.bulletins.shift();
+  }
+
+  choose(choice: ChoiceId): GameEvent[] {
+    const asked = this.bulletins[0];
+    if (!asked?.choices?.some(({ id }) => id === choice)) return [];
+    this.bulletins.shift();
+    if (choice !== 'breach') return [{ kind: 'bulletin', text: '政府決定不掘黃河大堤。' }];
+    this.war.breached = true;
+    this.war.floodedUntil = this.turnNumber + FLOOD_TURNS;
+    return [this.publish('breach')];
+  }
+
+  // Troops from the sea, who attack when Japan next moves.
+  planLanding(toId: ProvinceId, troops: number): void {
+    this.landings.push({ toId, troops });
+  }
+
+  // Sends fresh troops to the Japanese province closest to a campaign's objective.
+  reinforceFront(objective: ProvinceId, troops: number): void {
+    const queue: ProvinceId[] = [objective];
+    const seen = new Set(queue);
+    while (queue.length > 0) {
+      const province = this.get(queue.shift()!);
+      if (province.owner === 'jap') {
+        province.army += troops;
+        return;
+      }
+      for (const next of this.neighborsOf(province.id)) {
+        if (!seen.has(next)) {
+          seen.add(next);
+          queue.push(next);
+        }
+      }
+    }
+  }
+
+  private publish(id: BulletinId): GameEvent {
+    this.published.add(id);
+    const bulletin = BULLETINS[id];
+    this.bulletins.push({ ...bulletin, id, date: bulletin.date ?? this.date });
+    return { kind: 'bulletin', text: `【${bulletin.headline}】${bulletin.effect ?? ''}` };
+  }
+
+  // Each piece of news breaks at most once, in its month or when the war brings it about.
+  private breakNews(at: NewsTime): GameEvent[] {
+    const events: GameEvent[] = [];
+    for (const { id, turn, at: due = 'turnStart', when, apply } of RULES) {
+      if (due !== at) continue;
+      if (this.published.has(id) || (turn !== undefined && turn !== this.turnNumber)) continue;
+      if (when && !when(this)) continue;
+      apply?.(this);
+      events.push(this.publish(id));
+    }
+    return events;
+  }
+
+  get ended(): boolean {
+    return this.result !== null;
+  }
+
+  get date(): string {
+    return dateLabel(this.turnNumber);
   }
 
   get(id: ProvinceId): Province {
@@ -36,74 +161,303 @@ export class Game {
     return ADJACENCY[id].filter((neighbor) => this.provinces.has(neighbor));
   }
 
+  // Neutral land is closed, and a faction may only enter an ally's province by fighting nobody.
+  targetsOf(id: ProvinceId): ProvinceId[] {
+    const { owner } = this.get(id);
+    const resting = this.isResting(id);
+    return this.neighborsOf(id).filter((neighborId) => {
+      const target = this.get(neighborId).owner;
+      if (isFlooded(this, owner, neighborId)) return false;
+      if (target === owner) return true;
+      return !resting && target !== 'neutral' && sideOf(target) !== sideOf(owner);
+    });
+  }
+
+  isResting(id: ProvinceId): boolean {
+    return this.get(id).restUntil >= this.turnNumber;
+  }
+
+  // Whether the province's owner is the one moving now.
+  isActing(owner: NationId): boolean {
+    if (this.phase === 'allies') return FACTIONS[owner].regional === true;
+    return owner === this.phase;
+  }
+
+  // Only the government is played by hand.
   isSelectable(province: Province): boolean {
-    return province.owner === this.currentNation && province.army > 0 && !province.acted;
+    return this.phase === 'roc' && province.owner === 'roc' && province.army > 0 && !province.acted;
+  }
+
+  private battleInput(fromId: ProvinceId, toId: ProvinceId, troops: number): BattleInput {
+    const from = this.get(fromId);
+    const to = this.get(toId);
+    return {
+      attackers: troops,
+      defenders: to.army,
+      attackQuality: this.qualityIn(from.owner, toId),
+      defenseQuality: this.qualityIn(to.owner, toId),
+      defenseBonus:
+        TERRAIN_DEFENCE[terrainOf(toId)] * (crossesRiver(fromId, toId) ? RIVER_BONUS : 1),
+    };
+  }
+
+  private qualityIn(nation: NationId, battlefield: ProvinceId): number {
+    return adjustQuality(this, nation, qualityOf(nation, this.turnNumber), battlefield);
+  }
+
+  // What each side brings to a battle, for showing before it is fought.
+  strengths(fromId: ProvinceId, toId: ProvinceId): { attack: number; defense: number } {
+    return {
+      attack: this.qualityIn(this.get(fromId).owner, toId),
+      defense: this.qualityIn(this.get(toId).owner, toId),
+    };
+  }
+
+  // Provinces and cities the resistance holds, out of all the war is fought over.
+  get holdings(): { held: number; total: number } {
+    const contested = this.contested();
+    const held = contested.filter(({ id }) => this.holds(id)).length;
+    return { held, total: contested.length };
+  }
+
+  // Chance that sending `troops` from one province takes the other.
+  odds(fromId: ProvinceId, toId: ProvinceId, troops: number): number {
+    return winChance(this.battleInput(fromId, toId, troops));
   }
 
   execAction(fromId: ProvinceId, toId: ProvinceId, troops: number): GameEvent[] {
+    if (this.ended || !this.targetsOf(fromId).includes(toId)) return [];
     const from = this.get(fromId);
     const to = this.get(toId);
     const attackers = Math.min(Math.max(1, Math.floor(troops)), from.army);
-    if (attackers <= 0 || this.ended) return [];
+    if (attackers <= 0) return [];
 
     from.army -= attackers;
     const attacker = this.nations[from.owner];
-    const context = { fromName: from.name, toName: to.name, attackers };
+    const names = { fromName: from.name, toName: to.name, attackers };
 
     if (to.owner === from.owner) {
       to.army += attackers;
       to.acted = true;
-      return [attacker.narrate('move', { ...context, defenders: 0, remaining: 0 })];
+      const context = { ...names, defenders: 0, attackerLoss: 0, defenderLoss: 0 };
+      return [attacker.narrate('move', context)];
     }
 
     const defenders = to.army;
+    const battle = resolveBattle(this.battleInput(fromId, toId, attackers), this.random);
+    if (defenders > 0) this.rest(from);
+    const context = { ...names, defenders, ...battle };
 
-    // Ties go to the defender.
-    if (attackers <= defenders) {
-      const remaining = defenders - attackers;
-      to.army = remaining;
-      return [attacker.narrate('battleLose', { ...context, defenders, remaining })];
+    if (!battle.attackerWon) {
+      to.army -= battle.defenderLoss;
+      // The survivors fall back and are spent for this turn.
+      from.army += attackers - battle.attackerLoss;
+      from.acted = true;
+      return [attacker.narrate('battleLose', context)];
     }
 
-    const remaining = attackers - defenders;
-    const previousOwner = to.owner;
-    to.owner = from.owner;
-    to.army = remaining;
-    to.acted = true;
-    const events = [attacker.narrate('battleWin', { ...context, defenders, remaining })];
-
-    const relocation = this.nations[previousOwner].relocateCapital(
-      toId,
-      (id) => this.get(id).owner === previousOwner,
+    const events = [attacker.narrate('battleWin', context)];
+    events.push(
+      ...this.capture(to, from.owner, attackers - battle.attackerLoss, battle.defenderLoss),
     );
-    if (relocation) events.push({ kind: 'capitalFell', text: relocation });
-
-    const victory = this.checkVictory();
-    if (victory) events.push(victory);
     return events;
   }
 
-  // TODO: assumes exactly two nations.
-  endTurn(): GameEvent {
-    this.selectedId = null;
-    this.currentNation = this.currentNation === 'roc' ? 'jap' : 'roc';
-    if (this.currentNation === 'roc') this.turnNumber++;
-    for (const province of this.provinces.values()) province.acted = false;
-    return {
-      kind: 'turnChange',
-      text: this.currentNation === 'roc' ? '—— 我方行動 ——' : '—— 日軍行動 ——',
-    };
+  private rest(province: Province): void {
+    province.restUntil = this.turnNumber + 1;
   }
 
-  // TODO: assumes exactly two nations.
-  private checkVictory(): GameEvent | null {
-    const owners = new Set(Array.from(this.provinces.values(), ({ owner }) => owner));
-    let text: string;
-    if (!owners.has('jap')) text = '【抗戰勝利】我軍光復全境，日軍勢力盡逐！';
-    else if (!owners.has('roc')) text = '【全境淪陷】抗戰失敗……';
-    else return null;
+  // Hands a province to the winner and reports whatever its fall brings about.
+  private capture(
+    to: Province,
+    winner: NationId,
+    troops: number,
+    defenderLoss: number,
+  ): GameEvent[] {
+    const events: GameEvent[] = [];
+    const retreat = this.retreat(to, to.army - defenderLoss);
+    if (retreat) events.push(retreat);
 
-    this.ended = true;
-    return { kind: 'gameOver', text };
+    to.owner = winner;
+    to.army = troops;
+    to.acted = true;
+    if (defenderLoss > 0) this.rest(to);
+
+    if (to.id === 'nanjing' && winner === 'jap' && !this.published.has('nanjing')) {
+      events.push(this.publish('nanjing'));
+    }
+    if (winner === 'jap') events.push(...this.moveGovernment(to.id));
+
+    const outcome = this.checkOutcome();
+    if (outcome) events.push(outcome);
+    return events;
+  }
+
+  // An ally may be holding the next seat, so any province still resisting will do.
+  private moveGovernment(fallenId: ProvinceId): GameEvent[] {
+    const { roc } = this.nations;
+    const relocation = roc.relocateCapital(fallenId, (id) => this.holds(id));
+    if (!relocation) return [];
+    const events: GameEvent[] = [{ kind: 'capitalFell', text: relocation }];
+
+    const seat = roc.capital;
+    if (!seat) return events;
+    const ceded = [seat.hostId, ...(seat.cedes ?? [])]
+      .map((id) => this.get(id))
+      .filter(({ id, owner }) => owner !== 'roc' && this.holds(id));
+    for (const province of ceded) province.owner = 'roc';
+    // The report speaks of entering 四川, so only the move there carries it.
+    if (seat.cedes && ceded.length > 0) {
+      const names = ceded.map(({ name }) => name).join('、');
+      events.push({ kind: 'capitalFell', text: `國府入川，${names}改隸中央。` });
+    }
+    return events;
+  }
+
+  private resolveLandings(): GameEvent[] {
+    const landings = this.landings;
+    this.landings = [];
+    return landings.flatMap(({ toId, troops }) => {
+      const to = this.get(toId);
+      if (this.ended) return [];
+      if (to.owner === 'jap') {
+        to.army += troops;
+        return [{ kind: 'move' as const, text: `日軍 ${troops} 萬自海上增援${to.name}。` }];
+      }
+      const input = {
+        attackers: troops,
+        defenders: to.army,
+        attackQuality: this.qualityIn('jap', toId),
+        defenseQuality: this.qualityIn(to.owner, toId),
+        defenseBonus: TERRAIN_DEFENCE[terrainOf(toId)],
+      };
+      const battle = resolveBattle(input, this.random);
+      const context = {
+        fromName: '海上',
+        toName: to.name,
+        attackers: troops,
+        defenders: to.army,
+        ...battle,
+      };
+      if (!battle.attackerWon) {
+        to.army -= battle.defenderLoss;
+        return [
+          {
+            kind: 'battleLose' as const,
+            text: `日軍 ${troops} 萬自海上進攻${to.name}未克，退回艦上；我軍損失 ${battle.defenderLoss} 萬。`,
+          },
+        ];
+      }
+      return [
+        this.nations.jap.narrate('battleWin', context),
+        ...this.capture(to, 'jap', troops - battle.attackerLoss, battle.defenderLoss),
+      ];
+    });
+  }
+
+  // Beaten defenders join the strongest neighbouring garrison of their own, if there is one.
+  private retreat(from: Province, survivors: number): GameEvent | null {
+    if (survivors <= 0) return null;
+    const refuge = this.neighborsOf(from.id)
+      .map((id) => this.get(id))
+      .filter((province) => province.owner === from.owner)
+      .sort((a, b) => b.army - a.army)[0];
+    if (!refuge) return null;
+    refuge.army += survivors;
+    return { kind: 'retreat', text: `${from.name}守軍殘部 ${survivors} 萬退往${refuge.name}。` };
+  }
+
+  endPhase(): GameEvent[] {
+    if (this.ended || this.awaitingChoice) return [];
+    this.selectedId = null;
+    for (const province of this.provinces.values()) province.acted = false;
+
+    if (this.phase === 'roc') {
+      this.phase = 'allies';
+      return [];
+    }
+    if (this.phase === 'allies') {
+      this.phase = 'jap';
+      return [{ kind: 'turnChange', text: '—— 日軍行動 ——' }, ...this.resolveLandings()];
+    }
+
+    this.phase = 'roc';
+    const closing = this.breakNews('turnEnd');
+    if (this.turnNumber >= FINAL_TURN) {
+      return [...closing, this.publish('surrender'), this.finish()];
+    }
+    this.turnNumber++;
+    return [
+      ...closing,
+      { kind: 'turnChange', text: `—— ${this.date} ——` },
+      ...this.recruit(),
+      ...this.breakNews('turnStart'),
+    ];
+  }
+
+  private recruit(): GameEvent[] {
+    const raised: Partial<Record<NationId, number>> = {};
+    for (const province of this.provinces.values()) {
+      const rate =
+        FACTIONS[province.owner].recruitRate *
+        MANPOWER[province.id] *
+        recruitFactor(this, province);
+      province.recruitProgress += rate;
+      const whole = Math.floor(province.recruitProgress);
+      if (whole <= 0) continue;
+      province.recruitProgress -= whole;
+      province.army += whole;
+      raised[province.owner] = (raised[province.owner] ?? 0) + whole;
+    }
+
+    const events: GameEvent[] = [];
+    const resistance = (Object.keys(raised) as NationId[])
+      .filter((id) => sideOf(id) === 'resistance')
+      .reduce((sum, id) => sum + raised[id]!, 0);
+    if (resistance > 0) {
+      events.push({ kind: 'recruit', text: `各地徵得新兵 ${resistance} 萬。` });
+    }
+
+    const landing = LANDING_SITES.map((id) => this.provinces.get(id)).find(
+      (province) => province?.owner === 'jap',
+    );
+    this.shipment += landing ? this.japanReinforcement : 0;
+    const shipped = Math.floor(this.shipment);
+    this.shipment -= shipped;
+    const japan = (raised.jap ?? 0) + shipped;
+    if (landing) landing.army += shipped;
+    if (japan > 0) {
+      const where = landing ? `，主力登陸${landing.name}` : '';
+      events.push({ kind: 'recruit', text: `日軍增兵 ${japan} 萬${where}。` });
+    }
+    return events;
+  }
+
+  private contested(): Province[] {
+    return Array.from(this.provinces.values()).filter(({ owner }) => owner !== 'neutral');
+  }
+
+  private checkOutcome(): GameEvent | null {
+    if (this.nations.roc.inExile) {
+      this.result = { outcome: 'defeat' };
+      return { kind: 'gameOver', text: '【全境淪陷】政府流亡，抗戰失敗……' };
+    }
+    if (this.contested().every(({ owner }) => sideOf(owner) === 'resistance')) {
+      this.result = { outcome: 'victory', rating: '光復' };
+      return { kind: 'gameOver', text: '【抗戰勝利】我軍光復全境，日軍勢力盡逐！' };
+    }
+    return null;
+  }
+
+  // The war ends with the surrender in the final month, however far the front has moved.
+  private finish(): GameEvent {
+    const { held, total } = this.holdings;
+    const share = held / total;
+    const rating = RATING_THRESHOLDS.find(([threshold]) => share >= threshold)![1];
+    this.result = { outcome: 'victory', rating };
+    return {
+      kind: 'gameOver',
+      text: `【抗戰勝利】日本宣布投降，八年抗戰終告勝利。戰果：${rating}（守住 ${held}／${total} 省市）。`,
+    };
   }
 }

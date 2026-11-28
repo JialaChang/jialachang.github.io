@@ -1,0 +1,37 @@
+import type { ProvinceId } from '../model/types';
+
+// What Japan's army aims for from a given turn on, after the main campaigns of the war.
+// An empty list means holding the line and taking only easy gains.
+export const CAMPAIGNS: { from: number; targets: ProvinceId[] }[] = [
+  // 平津作戰
+  { from: 1, targets: ['beiping', 'tianjin', 'hebei', 'chahar'] },
+  // 淞滬會戰 and the march on 南京, while the north presses into 山西 and 山東
+  { from: 2, targets: ['shanghai', 'nanjing', 'jiangsu', 'shandong', 'shanxi', 'suiyuan'] },
+  // 徐州會戰, then 武漢會戰
+  { from: 8, targets: ['jiangsu', 'anhui', 'henan', 'hubei', 'hankou'] },
+  // 南昌 and 長沙
+  { from: 20, targets: ['jiangxi', 'hunan', 'hubei'] },
+  // 宜昌, the road towards 重慶
+  { from: 34, targets: ['hubei'] },
+  // The Pacific War draws Japan's strength away from China.
+  { from: 53, targets: [] },
+  // 一號作戰
+  { from: 82, targets: ['henan', 'hunan', 'guangxi', 'guizhou'] },
+  { from: 94, targets: [] },
+];
+
+// Coastal provinces Japan raided or blockaded throughout, beyond the main campaigns.
+const COASTAL_REACH: ProvinceId[] = ['zhejiang', 'fujian', 'guangdong', 'qingdao', 'tianjin'];
+
+export function campaignTargets(turn: number): ProvinceId[] {
+  return CAMPAIGNS.filter(({ from }) => from <= turn).at(-1)?.targets ?? [];
+}
+
+// Everywhere Japan has aimed for so far: it takes easy gains here, but rarely strays beyond.
+export function japaneseReach(turn: number): Set<ProvinceId> {
+  const reach = new Set(COASTAL_REACH);
+  for (const { from, targets } of CAMPAIGNS) {
+    if (from <= turn) targets.forEach((id) => reach.add(id));
+  }
+  return reach;
+}

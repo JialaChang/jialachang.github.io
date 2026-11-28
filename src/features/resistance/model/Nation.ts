@@ -1,4 +1,5 @@
-import { NATION_NAME, PROVINCE_NAME } from '../data/scenario';
+import { FACTIONS } from '../data/factions';
+import { PROVINCE_NAME } from '../data/scenario';
 import type {
   CapitalSeat,
   GameEvent,
@@ -21,11 +22,21 @@ export class Nation {
   ) {}
 
   get name(): string {
-    return NATION_NAME[this.id];
+    return FACTIONS[this.id].name;
   }
 
   get capital(): CapitalSeat | null {
     return this.capitalChain[this.capitalIndex] ?? null;
+  }
+
+  // Whether the government has run out of seats; nations without a chain never fall this way.
+  get inExile(): boolean {
+    return this.capitalChain.length > 0 && !this.capital;
+  }
+
+  // Whether the government sits, or may yet sit, in this province.
+  seatedAt(hostId: ProvinceId): boolean {
+    return this.capitalChain.slice(this.capitalIndex).some((seat) => seat.hostId === hostId);
   }
 
   // Moves down the relocation chain to the next seat still held, if the fallen province hosted it.

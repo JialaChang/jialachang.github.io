@@ -31,6 +31,7 @@ const {
   zoomIn,
   zoomOut,
   showAll,
+  focusRect,
 } = usePanZoom(
   viewport,
   sheet,
@@ -42,6 +43,9 @@ const {
   // The map already has its own margins, and phones need to get close to the small cities.
   { minZoom: 1, maxZoom: 5, maxFitPadding: 0 },
 );
+
+// Scenes steer the view from outside.
+defineExpose({ focusRect, showAll });
 </script>
 
 <template>

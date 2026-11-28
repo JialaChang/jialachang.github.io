@@ -62,7 +62,7 @@ const provinceName = computed(() =>
 
 /* A fixed height keeps the battle log from jumping as provinces are selected. */
 .panel-info {
-  flex: 0 1 13rem;
+  flex: 0 1 21rem;
   min-height: 6rem;
 }
 

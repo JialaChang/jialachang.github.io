@@ -1,0 +1,92 @@
+import type { Bulletin, BulletinId } from '../model/types';
+
+export const MASTHEAD = '戰時號外';
+// A decision reaches the player as a confidential telegram rather than as news.
+export const TELEGRAM_MASTHEAD = '密電';
+
+export const BULLETINS: Record<BulletinId, Bulletin> = {
+  lugou: {
+    date: '民國二十六年七月八日',
+    headline: '日軍夜襲盧溝橋',
+    body: '駐華日軍藉口士兵失蹤，要求入宛平城搜查，遭拒後開炮轟城。我第二十九軍奮起抵抗。',
+  },
+  shanghai: {
+    date: '民國二十六年八月十四日',
+    headline: '滬戰爆發',
+    body: '敵軍在滬挑釁，我軍奮起應戰。敵海陸空大舉增援，戰況空前激烈。',
+    effect: '日軍十四萬將於本月自海上進攻上海。',
+  },
+  pingxing: {
+    date: '民國二十六年九月二十六日',
+    headline: '平型關告捷',
+    body: '第二戰區所屬第八路軍，於晉北平型關伏擊敵軍，斬獲甚眾，士氣大振。',
+    effect: '敵後游擊展開：華北淪陷區的日方徵兵減半。',
+  },
+  nanjing: {
+    headline: '首都淪陷',
+    body: '我軍苦戰後撤出南京。敵軍入城後大肆屠戮，軍民死難無數，中外震駭。',
+  },
+  taierzhuang: {
+    date: '民國二十七年四月八日',
+    headline: '台兒莊大捷',
+    body: '我第五戰區將士血戰旬餘，擊潰敵軍精銳，舉國歡騰。',
+    effect: '三個月內我軍在山東、江蘇作戰，戰力提高三成。',
+  },
+  huayuankou: {
+    headline: '花園口決堤之議',
+    body: '敵軍逼近鄭州，武漢危急。有建議掘開花園口黃河大堤，以水阻敵。',
+    choices: [
+      {
+        id: 'breach',
+        label: '決堤阻敵',
+        effect: '日軍一年內無法進入河南；河南兵源盡失，安徽、江蘇減半。',
+      },
+      { id: 'hold', label: '不予決堤', effect: '維持現狀。' },
+    ],
+  },
+  breach: {
+    headline: '黃河決口',
+    body: '我軍掘開花園口大堤，豫、皖、蘇四十四縣淪為澤國，百姓流離，死難者眾。',
+  },
+  dayawan: {
+    date: '民國二十七年十月十三日',
+    headline: '敵軍登陸大亞灣',
+    body: '敵艦大批駛抵粵東，強行登陸，進逼廣州。',
+    effect: '日軍十四萬將於本月登陸廣東。',
+  },
+  wang: {
+    date: '民國二十九年三月三十一日',
+    headline: '汪逆組織偽府',
+    body: '汪兆銘在南京成立偽政府，甘為敵寇傀儡，全國聲討。',
+    effect: '關內淪陷區的日方徵兵加倍。',
+  },
+  hundred: {
+    date: '民國二十九年八月二十一日',
+    headline: '華北我軍出擊',
+    body: '第八路軍於華北各鐵路沿線發動攻勢，破壞敵軍交通，攻拔據點多處。',
+    effect: '游擊增強：華北淪陷區的日方徵兵降至四分之一。',
+  },
+  pacific: {
+    date: '民國三十年十二月九日',
+    headline: '我正式對日宣戰',
+    body: '太平洋戰事爆發。國民政府今日對日宣戰，並對德、義宣戰。',
+    effect: '日本本土增援減半；美援到來，我軍戰力提高。',
+  },
+  burma: {
+    date: '民國三十一年五月',
+    headline: '滇緬路斷，空運繼起',
+    body: '敵軍陷臘戌，滇緬公路中斷。盟軍飛越喜馬拉雅山運送物資。',
+    effect: '此後須守住雲南，美援才能繼續。',
+  },
+  ichigo: {
+    date: '民國三十三年四月',
+    headline: '敵軍大舉南犯',
+    body: '敵軍進攻豫中，意在打通南北交通線，戰火蔓延。',
+    effect: '日軍增兵三十萬。',
+  },
+  surrender: {
+    date: '民國三十四年八月十五日',
+    headline: '日本投降',
+    body: '日本接受波茨坦宣言。八年抗戰，終告勝利，舉國歡騰。',
+  },
+};

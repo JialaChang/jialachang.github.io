@@ -1,26 +1,33 @@
 <script setup lang="ts">
 import HomeLink from '@/components/HomeLink.vue';
-import { NATION_NAME } from '../data/scenario';
-import type { NationId } from '../model/types';
+import { FINAL_TURN } from '../data/calendar';
+import type { Phase } from '../model/types';
 
-defineProps<{ faction: NationId; turn: number; ended: boolean }>();
-const emit = defineEmits<{ endTurn: [] }>();
+defineProps<{ phase: Phase; date: string; turn: number; ended: boolean; replaying: boolean }>();
+
+const PHASE_NAME: Record<Phase, string> = {
+  roc: '我方行動',
+  allies: '友軍行動',
+  jap: '日軍行動',
+};
+const emit = defineEmits<{ endTurn: []; restart: [] }>();
 </script>
 
 <template>
   <header class="topbar">
     <h1 class="title">抗戰到底<span class="title-year">・一九三七</span></h1>
     <div class="turn-box">
-      <span class="turn-label turn-prompt">當前行動方</span>
-      <span class="turn-faction" :class="faction">{{ NATION_NAME[faction] }}</span>
-      <span class="turn-label">第 {{ turn }} 回合</span>
+      <span class="turn-date">{{ date }}</span>
+      <span class="turn-faction" :class="phase">
+        {{ ended ? '戰事結束' : PHASE_NAME[phase] }}
+      </span>
+      <span class="turn-label turn-prompt">第 {{ turn }}／{{ FINAL_TURN }} 回合</span>
       <button
         type="button"
         class="end-turn-btn ui-button ui-button--solid"
-        :disabled="ended"
-        @click="emit('endTurn')"
+        @click="ended ? emit('restart') : emit('endTurn')"
       >
-        結束回合
+        {{ ended ? '再戰' : replaying ? '略過' : '結束回合' }}
       </button>
     </div>
     <HomeLink class="home-btn ui-button" />
@@ -61,6 +68,11 @@ const emit = defineEmits<{ endTurn: [] }>();
   justify-self: center;
 }
 
+.turn-date {
+  font-weight: 600;
+  letter-spacing: 0.15em;
+}
+
 .turn-label {
   color: var(--ui-text-dim);
   letter-spacing: 0.1em;
@@ -76,6 +88,9 @@ const emit = defineEmits<{ endTurn: [] }>();
 
 .turn-faction.roc {
   color: var(--roc-bright);
+}
+.turn-faction.allies {
+  color: var(--allied-bright);
 }
 .turn-faction.jap {
   color: var(--japan-bright);

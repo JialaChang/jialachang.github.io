@@ -7,6 +7,10 @@ export const isMunicipalityId = (id: ProvinceId): id is MunicipalityId =>
 
 export class Province {
   acted = false;
+  // Fractions of a unit raised so far; a whole unit joins the garrison once it adds up.
+  // After an attack, the force here may only move until this month is out.
+  restUntil = 0;
+  recruitProgress = 0;
 
   constructor(
     readonly id: ProvinceId,

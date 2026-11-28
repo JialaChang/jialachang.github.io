@@ -1,12 +1,30 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { crossesRiver, TERRAIN_DEFENCE, TERRAIN_NAME, terrainOf } from '../data/provinces';
+import { RIVER_BONUS } from '../model/combat';
 import type { Province } from '../model/Province';
 
-const props = defineProps<{ from: Province; to: Province }>();
+const props = defineProps<{
+  from: Province;
+  to: Province;
+  chance: (troops: number) => number;
+  strengths: { attack: number; defense: number };
+}>();
 const emit = defineEmits<{ confirm: [troops: number]; cancel: [] }>();
 
 const troops = ref(props.from.army);
 const isAttack = computed(() => props.to.owner !== props.from.owner);
+const percent = computed(() => Math.round(props.chance(troops.value) * 100));
+// What weighs on the battle, one line each.
+const factors = computed(() => {
+  const terrain = terrainOf(props.to.id);
+  const lines = [
+    `戰力：我軍 ${props.strengths.attack.toFixed(2)}，守軍 ${props.strengths.defense.toFixed(2)}`,
+    `地形：${TERRAIN_NAME[terrain]}，守方 ×${TERRAIN_DEFENCE[terrain]}`,
+  ];
+  if (crossesRiver(props.from.id, props.to.id)) lines.push(`渡河：守方 ×${RIVER_BONUS}`);
+  return lines;
+});
 
 function setHalf(): void {
   troops.value = Math.max(1, Math.floor(props.from.army / 2));
@@ -23,6 +41,14 @@ function setHalf(): void {
         <span class="move-count">{{ troops }}</span>
         <span class="move-unit">萬人</span>
       </div>
+      <div v-if="isAttack" class="move-odds">
+        <span
+          >勝算約 <strong>{{ percent }}%</strong></span
+        >
+      </div>
+      <ul v-if="isAttack" class="move-factors muted">
+        <li v-for="line in factors" :key="line">{{ line }}</li>
+      </ul>
       <input
         v-model.number="troops"
         class="ui-range"
@@ -86,6 +112,24 @@ function setHalf(): void {
   font-size: 2.2rem;
   font-weight: 900;
   color: var(--gold);
+}
+
+.move-factors {
+  list-style: none;
+  margin-top: 4px;
+  text-align: center;
+  line-height: 1.7;
+}
+
+.move-odds {
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--ui-text-muted);
+}
+
+.move-odds strong {
+  color: var(--paper);
+  font-size: 1.05rem;
 }
 
 .move-unit {
