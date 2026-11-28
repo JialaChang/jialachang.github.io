@@ -12,6 +12,7 @@ import SuperEvent from './SuperEvent.vue';
 import TopBar from './TopBar.vue';
 import { useResistanceGame } from '../composables/useResistanceGame';
 import { useScene } from '../composables/useScene';
+import { useSkipKeys } from '../composables/useSkipKeys';
 import type { MapView } from '../data/mapViews';
 import type { ProvinceId } from '../model/types';
 
@@ -56,6 +57,14 @@ function showView(view: MapView): void {
 }
 
 const { scene, close: closeScene } = useScene(bulletin, dismissBulletin);
+// Space or Esc puts away the news on top; a decision has to be made.
+useSkipKeys(() => {
+  if (scene.value) closeScene();
+  else if (bulletin.value && !bulletin.value.choices) dismissBulletin();
+  else return false;
+  return true;
+});
+
 // News takes over the screen, so the panel gets out of its way.
 watch(scene, (playing) => {
   if (playing) overviewOpen.value = false;
@@ -79,7 +88,7 @@ watch(scene, (playing) => {
       :view="mapView"
       @select="selectProvince"
       @overview="openOverview()"
-      @control="mapView = 'control'"
+      @view="mapView = $event"
     >
       <template #default="{ nameAll }">
         <GameMap :game="game" :last-move="lastMove" :view="mapView" :name-all="nameAll" />

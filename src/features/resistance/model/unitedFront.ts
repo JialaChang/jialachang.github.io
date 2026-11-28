@@ -4,7 +4,8 @@ import type { NationId, WarlordId } from './types';
 
 export interface FrontState {
   willingness: Record<WarlordId, number>;
-  joined: Set<WarlordId>;
+  // The regional armies that have come in, and the 中共 once it has.
+  joined: Set<WarlordId | 'ccp'>;
   // Armies whose land Japan has already attacked.
   provoked: Set<WarlordId>;
 }

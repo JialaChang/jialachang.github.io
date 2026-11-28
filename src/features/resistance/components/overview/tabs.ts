@@ -8,5 +8,5 @@ export const OVERVIEW_TABS: { id: OverviewTab; name: string }[] = [
   { id: 'supply', name: '補給' },
   { id: 'map', name: '地圖' },
   { id: 'war', name: '戰局' },
-  { id: 'guide', name: '圖例說明' },
+  { id: 'guide', name: '說明' },
 ];

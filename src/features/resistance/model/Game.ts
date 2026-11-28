@@ -10,7 +10,14 @@ import { harass, raiseBands } from './guerrillas';
 import { CUT_OFF_ATTRITION, CUT_OFF_QUALITY, isBlocked, suppliedProvinces } from './supply';
 import { inFront, isWarlord, rouse, WARLORD_IDS } from './unitedFront';
 import { ALLIES, ATTACKED_RISE, BORDER_RISE, MONTHLY_RISE, NEWS_RISE } from '../data/unitedFront';
-import { RIVER_BONUS, resolveBattle, winChance, type BattleInput } from './combat';
+import {
+  RIVER_BONUS,
+  resolveBattle,
+  winChance,
+  type BattleInput,
+  type BattleResult,
+} from './combat';
+import { DECISIONS, GREAT_VICTORY } from './events';
 import { createNations } from './createNations';
 import type { Nation } from './Nation';
 import { Province } from './Province';
@@ -27,6 +34,7 @@ import type {
 import {
   adjustQuality,
   createWarState,
+  type Levy,
   FLOOD_TURNS,
   isFlooded,
   recruitFactor,
@@ -122,10 +130,44 @@ export class Game {
     const asked = this.bulletins[0];
     if (!asked?.choices?.some(({ id }) => id === choice)) return [];
     this.bulletins.shift();
-    if (choice !== 'breach') return [{ kind: 'bulletin', text: '政府決定不掘黃河大堤。' }];
+    const outcome = DECISIONS[asked.id]![choice]!;
+    outcome.apply?.(this);
+    if (outcome.follow) return [this.publish(outcome.follow)];
+    return [{ kind: 'bulletin', text: outcome.report }];
+  }
+
+  // Cuts the 黃河 dike: a year's flood across 河南, and lasting damage to its people.
+  breachDike(): void {
     this.war.breached = true;
     this.war.floodedUntil = this.turnNumber + FLOOD_TURNS;
-    return [this.publish('breach')];
+  }
+
+  levy(levy: Levy): void {
+    this.war.levies.push(levy);
+  }
+
+  hasPublished(id: BulletinId): boolean {
+    return this.published.has(id);
+  }
+
+  // The government's largest force.
+  strongest(): Province {
+    return Array.from(this.provinces.values())
+      .filter(({ owner }) => owner === 'roc')
+      .sort((a, b) => b.army - a.army)[0]!;
+  }
+
+  // New government troops, who gather at the seat of government.
+  muster(troops: number): void {
+    const seat = this.nations.roc.capital;
+    const at = seat && this.get(seat.hostId).owner === 'roc' ? this.get(seat.hostId) : null;
+    const place = at ?? this.strongest();
+    if (place) place.army += troops;
+  }
+
+  // Sends troops out of the war's map, always leaving some to hold the ground.
+  detach(province: Province | undefined, troops: number): void {
+    if (province) province.army -= Math.min(troops, Math.max(0, province.army - 1));
   }
 
   // Troops from the sea, who attack when Japan next moves.
@@ -311,6 +353,7 @@ export class Game {
       outbreak.push({ kind: 'move', text: `游擊隊 ${band} 萬配合進攻${to.name}。` });
     }
     if (defenders > 0) this.rest(from);
+    this.tally(from.owner, to.owner, battle);
     // The band bears the first losses and never adds to a garrison.
     const survivors = Math.min(attackers, attackers + band - battle.attackerLoss);
     const context = { ...names, defenders, ...battle };
@@ -326,6 +369,14 @@ export class Game {
     const events = [...outbreak, attacker.narrate('battleWin', context)];
     events.push(...this.capture(to, from.owner, survivors, battle.defenderLoss));
     return events;
+  }
+
+  // Remembers a battle that cost Japan dearly.
+  private tally(attacker: NationId, defender: NationId, battle: BattleResult): void {
+    const attack = attacker === 'jap';
+    if (!attack && defender !== 'jap') return;
+    const killed = attack ? battle.attackerLoss : battle.defenderLoss;
+    if (killed >= GREAT_VICTORY) this.war.greatVictory = true;
   }
 
   private rest(province: Province): void {
@@ -359,6 +410,7 @@ export class Game {
     const retreat = this.retreat(to, to.army - defenderLoss);
     if (retreat) events.push(retreat);
 
+    if (previousOwner === 'jap') this.war.retaken.add(to.id);
     to.owner = winner;
     to.army = troops;
     to.acted = true;
@@ -401,7 +453,8 @@ export class Game {
     return BORDER_FRONTS.flatMap(({ id: frontId, name, targets, monthly }) => {
       const waiting = fronts[frontId];
       if (this.ended || waiting === undefined) return [];
-      const strength = waiting + monthly;
+      const paused = frontId === 'burma' && this.turnNumber < this.war.burmaHeldUntil;
+      const strength = waiting + (paused ? 0 : monthly);
       fronts[frontId] = strength;
       const troops = Math.floor(strength);
       if (troops < 1) return [];
@@ -461,6 +514,7 @@ export class Game {
     const defenders = to.army;
     const provoked = this.provoke('jap', to.owner);
     const battle = resolveBattle(this.abroadInput(toId, troops), this.random);
+    this.tally('jap', to.owner, battle);
     if (!battle.attackerWon) {
       to.army -= battle.defenderLoss;
       const text = `日軍 ${troops} 萬自${fromName}進攻${to.name}未克，退回${refuge}；我軍損失 ${battle.defenderLoss} 萬。`;

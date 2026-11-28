@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { MAP_VIEWS, type MapView } from '../data/mapViews';
 
-const props = defineProps<{ view: MapView; named: boolean }>();
-const emit = defineEmits<{ overview: []; control: []; names: [] }>();
+const props = defineProps<{ view: MapView }>();
+const emit = defineEmits<{ overview: []; view: [view: MapView] }>();
 
 const shown = computed(() => MAP_VIEWS.find(({ id }) => id === props.view)!);
 </script>
@@ -15,13 +15,21 @@ const shown = computed(() => MAP_VIEWS.find(({ id }) => id === props.view)!);
       <span v-for="key in shown.keys" :key="key.label" class="entry">
         <i class="swatch" :class="key.className"></i>{{ key.label }}
       </span>
-      <button type="button" class="back ui-button" @click="emit('control')">返回控制圖</button>
     </div>
     <div class="row">
       <button type="button" class="key ui-button" @click="emit('overview')">總覽</button>
-      <button type="button" class="key ui-button" :aria-pressed="named" @click="emit('names')">
-        地名
-      </button>
+      <div class="views" role="group" aria-label="地圖檢視">
+        <button
+          v-for="option in MAP_VIEWS"
+          :key="option.id"
+          type="button"
+          class="switch ui-button"
+          :aria-pressed="option.id === view"
+          @click="emit('view', option.id)"
+        >
+          {{ option.short }}
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -48,14 +56,9 @@ const shown = computed(() => MAP_VIEWS.find(({ id }) => id === props.view)!);
   letter-spacing: 0.3em;
 }
 
-.key[aria-pressed='true'] {
-  --ui-surface: var(--ink);
-  --ui-surface-hover: var(--ink);
-  --ui-text: var(--paper);
-}
-
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -88,9 +91,24 @@ const shown = computed(() => MAP_VIEWS.find(({ id }) => id === props.view)!);
   background: var(--fill);
 }
 
-.back {
-  margin-top: 4px;
-  padding: 3px 8px;
-  font-size: 0.74rem;
+.views {
+  display: flex;
+}
+
+.switch {
+  height: 2.2rem;
+  padding: 0 9px 0 11px; /* offsets the trailing letter-spacing */
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+}
+
+.switch + .switch {
+  margin-left: -1px;
+}
+
+.switch[aria-pressed='true'] {
+  --ui-surface: var(--ink);
+  --ui-surface-hover: var(--ink);
+  --ui-text: var(--paper);
 }
 </style>

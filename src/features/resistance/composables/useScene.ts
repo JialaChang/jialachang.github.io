@@ -1,5 +1,4 @@
 import { computed, ref, watch, type Ref } from 'vue';
-import { useWindowEvent } from '@/composables/useWindowEvent';
 import { SCENES } from '../data/scenes';
 import type { Bulletin, BulletinId } from '../model/types';
 
@@ -24,10 +23,6 @@ export function useScene(
     },
     { immediate: true },
   );
-
-  useWindowEvent('keydown', (event) => {
-    if (event.key === 'Escape') close();
-  });
 
   const scene = computed(() => (playing.value ? SCENES[playing.value]! : null));
 

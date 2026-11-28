@@ -18,7 +18,11 @@ const PHOTOS = [
 ];
 
 defineProps<{ view: MapView }>();
-const emit = defineEmits<{ select: [id: ProvinceId]; overview: []; control: [] }>();
+const emit = defineEmits<{
+  select: [id: ProvinceId, all: boolean];
+  overview: [];
+  view: [view: MapView];
+}>();
 
 const viewport = useTemplateRef<HTMLElement>('viewport');
 const sheet = useTemplateRef<HTMLElement>('sheet');
@@ -37,9 +41,10 @@ const {
   viewport,
   sheet,
   sheetSize,
-  (target) => {
+  (target, event) => {
     const id = target?.closest('[data-province]')?.getAttribute('data-province');
-    if (id) emit('select', id as ProvinceId);
+    // Holding Ctrl (⌘ on a Mac) sends everything without asking.
+    if (id) emit('select', id as ProvinceId, event.ctrlKey || event.metaKey);
   },
   // The map already has its own margins, and phones need to get close to the small cities.
   { minZoom: 1, maxZoom: 5, maxFitPadding: 0 },
@@ -85,10 +90,8 @@ const showNames = ref(false);
     <MapKeys
       class="map-keys-corner"
       :view="view"
-      :named="showNames"
-      @names="showNames = !showNames"
       @overview="emit('overview')"
-      @control="emit('control')"
+      @view="emit('view', $event)"
     />
     <div class="zoom">
       <button type="button" class="zoom-button ui-button" aria-label="放大" @click="zoomIn">
@@ -98,6 +101,14 @@ const showNames = ref(false);
         －
       </button>
       <button type="button" class="zoom-button ui-button" @click="showAll">全圖</button>
+      <button
+        type="button"
+        class="zoom-button ui-button"
+        :aria-pressed="showNames"
+        @click="showNames = !showNames"
+      >
+        地名
+      </button>
     </div>
     <!-- Above the map's own controls, and outside the viewport so it never drags the map. -->
     <slot name="overlay" />
@@ -226,6 +237,12 @@ const showNames = ref(false);
   padding: 5px 2px;
   transform: rotate(-3deg);
   opacity: 0.85;
+}
+
+.zoom-button[aria-pressed='true'] {
+  --ui-surface: var(--ink);
+  --ui-surface-hover: var(--ink);
+  --ui-text: var(--paper);
 }
 
 .map-keys-corner {

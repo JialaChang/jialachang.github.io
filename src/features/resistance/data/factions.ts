@@ -13,7 +13,7 @@ export interface Faction {
 
 export const FACTIONS: Record<NationId, Faction> = {
   roc: { name: '中華民國', side: 'resistance', quality: 1, recruitRate: 0.025 },
-  jap: { name: '大日本帝國', side: 'japan', quality: 1.65, recruitRate: 0.004 },
+  jap: { name: '大日本帝國', side: 'japan', quality: 1.66, recruitRate: 0.004 },
   jinsui: { name: '晉綏軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
   gui: { name: '桂軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
   chuan: { name: '川軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },

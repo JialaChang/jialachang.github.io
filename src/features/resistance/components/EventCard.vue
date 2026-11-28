@@ -9,8 +9,12 @@ const emit = defineEmits<{ close: []; choose: [choice: ChoiceId] }>();
 const masthead = computed(() => (props.bulletin.choices ? TELEGRAM_MASTHEAD : MASTHEAD));
 
 const sheet = useTemplateRef<HTMLElement>('sheet');
-// Focus moves onto the card, so the news can be put away from the keyboard.
-onMounted(() => sheet.value?.querySelector('button')?.focus({ preventScroll: true }));
+// Focus moves onto the card, so the news can be put away from the keyboard. A decision takes
+// no focus on a button, so a key pressed to skip news can never answer it.
+onMounted(() => {
+  const target = props.bulletin.choices ? sheet.value : sheet.value?.querySelector('button');
+  target?.focus({ preventScroll: true });
+});
 </script>
 
 <template>
@@ -22,6 +26,7 @@ onMounted(() => sheet.value?.querySelector('button')?.focus({ preventScroll: tru
       :class="{ telegram: bulletin.choices }"
       role="dialog"
       :aria-label="bulletin.headline"
+      tabindex="-1"
     >
       <!-- Mastheads of the time read from right to left. -->
       <h2 class="masthead" :aria-label="masthead">

@@ -35,10 +35,6 @@ const info = computed(() => {
           .map(({ name, troops }) => `${name} ${troops} 萬`)
           .join('、')
       : '',
-    neighbors: props.game
-      .neighborsOf(province.id)
-      .map((id) => props.game.get(id).name)
-      .join('、'),
   };
 });
 </script>
@@ -60,7 +56,6 @@ const info = computed(() => {
         補給：{{ info.supply }}
       </div>
       <div v-if="info.band">游擊隊：{{ info.band }} 萬</div>
-      <div class="muted">相鄰省份：{{ info.neighbors }}</div>
       <div class="actions">
         <button type="button" class="more ui-button" @click="emit('province', info.id)">
           省份介紹

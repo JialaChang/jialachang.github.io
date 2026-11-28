@@ -48,14 +48,15 @@ export function useResistanceGame() {
     inspectedId.value = toId;
   }
 
-  function selectProvince(id: ProvinceId): void {
+  function selectProvince(id: ProvinceId, all = false): void {
     if (game.ended) return;
     const { selectedId } = game;
 
     if (selectedId && selectedId !== id && game.targetsOf(selectedId).includes(id)) {
       // A single unit moving home leaves nothing to decide; an attack still shows its odds.
       const from = game.get(selectedId);
-      if (from.army === 1 && !game.isAttack(selectedId, id)) performAction(selectedId, id, 1);
+      if (all || (from.army === 1 && !game.isAttack(selectedId, id)))
+        performAction(selectedId, id, from.army);
       else pendingMove.value = { fromId: selectedId, toId: id };
       return;
     }

@@ -1,4 +1,5 @@
 import type { Bulletin, BulletinId } from '../model/types';
+import { EVENT_BULLETINS } from './eventBulletins';
 
 export const MASTHEAD = '戰時號外';
 // A decision reaches the player as a confidential telegram rather than as news.
@@ -7,6 +8,7 @@ export const TELEGRAM_MASTHEAD = '密電';
 const JOINED_EFFECT = '此後中央軍可進駐其轄區，其部隊亦可調入中央各省。';
 
 export const BULLETINS: Record<BulletinId, Bulletin> = {
+  ...EVENT_BULLETINS,
   lugou: {
     date: '民國二十六年七月八日',
     headline: '日軍夜襲盧溝橋',
@@ -122,6 +124,12 @@ export const BULLETINS: Record<BulletinId, Bulletin> = {
     headline: '西北諸馬響應抗戰',
     body: '馬氏諸將遣騎兵東出，與中央協同作戰。',
     effect: JOINED_EFFECT,
+  },
+  ccpJoins: {
+    date: '民國二十六年九月二十二日',
+    headline: '中共宣布共赴國難',
+    body: '中共發表宣言，取消蘇維埃政府，紅軍改編為國軍，開赴前線抗日。',
+    effect: '中共加入統一戰線，敵後游擊隨之展開。',
   },
   wuhan: { headline: '武漢會戰' },
   changsha: { headline: '長沙會戰' },

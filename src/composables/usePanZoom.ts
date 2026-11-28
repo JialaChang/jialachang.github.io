@@ -45,7 +45,7 @@ export function usePanZoom(
   viewport: Readonly<Ref<HTMLElement | null>>,
   sheet: Readonly<Ref<HTMLElement | null>>,
   sheetSize: Size,
-  onTap: (target: Element | null) => void,
+  onTap: (target: Element | null, event: PointerEvent) => void,
   { minZoom = 0.8, maxZoom = 2.5, maxFitPadding = 64 }: PanZoomOptions = {},
 ) {
   const isDragging = ref(false);
@@ -194,7 +194,7 @@ export function usePanZoom(
     isDragging.value = false;
     if (tapStart && event.type === 'pointerup') {
       // Pointer capture retargets the event, so look up what is really under the pointer.
-      onTap(document.elementFromPoint(event.clientX, event.clientY));
+      onTap(document.elementFromPoint(event.clientX, event.clientY), event);
     }
     tapStart = null;
   }

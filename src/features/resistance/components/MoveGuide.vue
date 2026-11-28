@@ -1,23 +1,81 @@
+<script setup lang="ts">
+const GROUPS = [
+  {
+    name: '操作',
+    rules: [
+      '先點己方駐軍省份，再點目標調兵或進攻。',
+      '按住 Ctrl 點目標，直接調動全部兵力。',
+      '按空白鍵或 Esc 關閉戰報；抉擇事件必須作答。',
+    ],
+  },
+  {
+    name: '作戰',
+    rules: [
+      '每支部隊每回合行動一次。',
+      '進攻後須休整到下月底，期間只能移動。',
+      '地形越險要，守方越有利；隔河進攻也較吃虧。',
+      '戰敗守軍的殘部退往相鄰的己方省份。',
+      '中央軍進攻時，當地游擊隊一併參戰。',
+    ],
+  },
+  {
+    name: '徵兵與補給',
+    rules: [
+      '每月依省份人口徵兵。',
+      '斷補給：戰力八折，每月減員一成，不能徵兵。',
+      '敵軍佔有院轄市時，所在省份不能徵兵，補給也過不去。',
+      '日軍只要佔有港口，每月還會從本土增兵。',
+    ],
+  },
+  {
+    name: '統一戰線',
+    rules: [
+      '地方軍意願達 100 即加入。',
+      '加入後可互相調兵，但不能指揮其進攻。',
+      '中共加入後在敵後展開游擊。',
+    ],
+  },
+  {
+    name: '勝負',
+    rules: [
+      '首都失守依序遷往漢口、重慶，全部失守即戰敗。',
+      '守住首都到民國三十四年八月，或光復全境，即勝利。',
+    ],
+  },
+];
+</script>
+
 <template>
-  <ol class="steps">
-    <li>點選己方且有駐軍的省份。</li>
-    <li>虛線會指向可行動省份的省會。</li>
-    <li>點選目標後以滑桿決定出兵數量。</li>
-    <li>已行動的部隊該回合不能再行動。</li>
-    <li>發動進攻的部隊須休整到下個月底，期間只能移動。</li>
-    <li>地方軍加入統一戰線後，中央軍與其部隊可互相調動；中央無法指揮其進攻。</li>
-    <li>部隊須經己方或盟軍土地連回補給來源，斷補給者逐月減員、戰力下降。</li>
-    <li>院轄市在敵手時，所在省份不徵兵，補給也無法由此向外延伸。</li>
-    <li>中央軍進攻有游擊隊的省份時，游擊隊一併參戰。</li>
-    <li>結束回合後，友軍與日軍依序行動。</li>
-    <li>守住首都到民國三十四年即為勝利。</li>
-  </ol>
+  <div class="rules">
+    <section v-for="group in GROUPS" :key="group.name" class="group">
+      <h4 class="name">{{ group.name }}</h4>
+      <ul>
+        <li v-for="rule in group.rules" :key="rule">{{ rule }}</li>
+      </ul>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.steps {
+/* Flows into as many columns as fit, without splitting a group between them. */
+.rules {
+  columns: 2 17em;
+  column-gap: 24px;
+}
+
+.group {
+  break-inside: avoid;
+  margin-bottom: 12px;
+}
+
+.name {
+  font-size: 0.82rem;
+  letter-spacing: 0.25em;
+}
+
+.group ul {
+  padding-left: 1.3em;
   font-size: 0.82rem;
   line-height: 1.8;
-  padding-left: 1.4em;
 }
 </style>

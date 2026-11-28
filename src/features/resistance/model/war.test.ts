@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from './Game';
+import { readNews } from './simulate';
 
 const newGame = () => new Game({ seed: 11 });
 
@@ -10,8 +11,7 @@ function readAll(game: Game): void {
 // Moves to the start of a month without letting either computer side act.
 function skipTo(game: Game, turn: number): void {
   while (game.turnNumber < turn) {
-    if (game.awaitingChoice) game.choose('hold');
-    readAll(game);
+    readNews(game);
     game.endPhase();
   }
 }
@@ -133,8 +133,9 @@ describe('the war news', () => {
     const seen: string[] = [];
     while (!game.ended) {
       while (game.bulletins.length > 0) {
-        seen.push(game.bulletins[0]!.id);
-        if (game.awaitingChoice && game.bulletins[0]!.choices) game.choose('hold');
+        const { id, choices } = game.bulletins[0]!;
+        seen.push(id);
+        if (choices) game.choose(choices.at(-1)!.id);
         else game.dismiss();
       }
       game.endPhase();

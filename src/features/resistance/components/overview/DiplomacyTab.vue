@@ -19,6 +19,8 @@ const armies = computed(() =>
   })),
 );
 
+const ccpJoined = computed(() => props.game.war.front.joined.has('ccp'));
+
 const bands = computed(() =>
   (Object.entries(props.game.war.bands) as [ProvinceId, number][])
     .map(([id, band]) => `${PROVINCE_NAME[id]} ${band} 萬`)
@@ -48,7 +50,7 @@ const fronts = computed(() =>
     <section>
       <h3 class="heading">抗日民族統一戰線</h3>
       <p class="note">
-        意願滿百即加入。日軍壓境、轄地遭攻擊、首都失守與重大戰事，都會促使各軍表態。
+        各軍意願達 100 即加入。日軍逼近或進攻其轄區、南京失守及重大戰事，都會提高意願。
       </p>
       <div v-for="army in armies" :key="army.id" class="army">
         <span class="army-name"
@@ -56,6 +58,11 @@ const fronts = computed(() =>
         >
         <meter class="meter" min="0" :max="JOIN_AT" :value="army.willingness"></meter>
         <span class="state">{{ army.joined ? '已加入' : `意願 ${army.willingness}` }}</span>
+      </div>
+      <div class="army">
+        <span class="army-name"><i class="swatch faction-ccp"></i>中共</span>
+        <meter class="meter" min="0" :max="JOIN_AT" :value="ccpJoined ? JOIN_AT : 0"></meter>
+        <span class="state">{{ ccpJoined ? '已加入' : '九月表態' }}</span>
       </div>
     </section>
     <section>

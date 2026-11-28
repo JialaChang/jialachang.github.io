@@ -7,6 +7,8 @@ export type MapView = 'control' | 'terrain' | 'manpower' | 'supply';
 interface MapViewInfo {
   id: MapView;
   name: string;
+  // For the switch on the map.
+  short: string;
   description: string;
   // The colours the view uses, each a class that sets --fill.
   keys: { className: string; label: string }[];
@@ -42,10 +44,11 @@ export const supplyClass = (status: SupplyStatus): string =>
   status === 'neutral' ? 'fill-unlisted' : `fill-supply-${status}`;
 
 export const MAP_VIEWS: MapViewInfo[] = [
-  { id: 'control', name: '控制圖', description: '各方現在控制的地區。', keys: [] },
+  { id: 'control', name: '控制圖', short: '控制', description: '各方現在控制的地區。', keys: [] },
   {
     id: 'terrain',
     name: '地形圖',
+    short: '地形',
     description: '地形越險要，守方越有利。',
     keys: ELEVATION_BANDS.map((label, index) => ({
       className: `fill-elevation-${index + 1}`,
@@ -55,7 +58,8 @@ export const MAP_VIEWS: MapViewInfo[] = [
   {
     id: 'supply',
     name: '補給圖',
-    description: '斷絕補給的部隊逐月減員，戰力下降。',
+    short: '補給',
+    description: '斷補給者減員、戰力下降。',
     keys: (['ok', 'blocked', 'cut'] as const).map((status) => ({
       className: supplyClass(status),
       label: SUPPLY_NAME[status],
@@ -64,7 +68,8 @@ export const MAP_VIEWS: MapViewInfo[] = [
   {
     id: 'manpower',
     name: '人口圖',
-    description: '人口越多，每月徵得的新兵越多。',
+    short: '人口',
+    description: '人口越多，徵兵越多。',
     keys: MANPOWER_BANDS.map(({ label }, index) => ({
       className: `fill-density-${MANPOWER_BANDS.length - index}`,
       label,

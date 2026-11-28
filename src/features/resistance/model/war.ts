@@ -1,5 +1,6 @@
-import { sideOf } from '../data/factions';
+import { FACTIONS, sideOf } from '../data/factions';
 import { openFront, type FrontStrengths } from './borderFronts';
+import { EVENT_RULES } from './events';
 import type { Game } from './Game';
 import type { Bands } from './guerrillas';
 import type { Province } from './Province';
@@ -21,6 +22,24 @@ export interface WarState {
   footholds: Set<ProvinceId>;
   front: FrontState;
   bands: Bands;
+  // Changes to recruitment that decisions and events have brought.
+  levies: Levy[];
+  // Until this month, the front in 緬甸 gains no troops.
+  burmaHeldUntil: number;
+  aidFactor: number;
+  aidSuspendedUntil: number;
+  // Whether a battle has yet cost Japan dearly, and the places won back from it.
+  greatVictory: boolean;
+  retaken: Set<ProvinceId>;
+}
+
+export interface Levy {
+  who: 'resistance' | 'government' | 'allies' | 'japan';
+  factor: number;
+  // The first month it no longer applies.
+  until: number;
+  // Left out for every province.
+  provinces?: ProvinceId[];
 }
 
 export const createWarState = (): WarState => ({
@@ -35,7 +54,20 @@ export const createWarState = (): WarState => ({
   footholds: new Set(),
   front: createFrontState(),
   bands: {},
+  levies: [],
+  burmaHeldUntil: 0,
+  aidFactor: 1,
+  aidSuspendedUntil: 0,
+  greatVictory: false,
+  retaken: new Set(),
 });
+
+function levyApplies({ who }: Levy, owner: NationId): boolean {
+  if (who === 'japan') return owner === 'jap';
+  if (who === 'government') return owner === 'roc';
+  if (who === 'allies') return FACTIONS[owner].regional === true;
+  return sideOf(owner) === 'resistance';
+}
 
 const NORTH_CHINA: ProvinceId[] = [
   'hebei',
@@ -76,6 +108,10 @@ export function recruitFactor(game: Game, province: Province): number {
     if (id === 'henan') return 0;
     if (id === 'anhui' || id === 'jiangsu') factor *= 0.5;
   }
+  for (const levy of war.levies) {
+    const here = !levy.provinces || levy.provinces.includes(id);
+    if (here && game.turnNumber < levy.until && levyApplies(levy, owner)) factor *= levy.factor;
+  }
   if (owner !== 'jap') return factor;
   if (NORTH_CHINA.includes(id)) factor *= GUERRILLA_YIELD[war.guerrilla];
   if (war.puppetRegime && !OLD_OCCUPATION.includes(id)) factor *= 2;
@@ -91,8 +127,9 @@ export function adjustQuality(
 ): number {
   if (sideOf(nation) !== 'resistance') return quality;
   const { war } = game;
-  const aided = war.aid && (!war.aidNeedsYunnan || game.holds('yunnan'));
-  const base = quality + (aided ? AID_BONUS : 0);
+  const flowing = game.turnNumber >= war.aidSuspendedUntil;
+  const aided = war.aid && flowing && (!war.aidNeedsYunnan || game.holds('yunnan'));
+  const base = quality + (aided ? AID_BONUS * war.aidFactor : 0);
   const roused = game.turnNumber < war.moraleUntil && MORALE_PROVINCES.includes(battlefield);
   return roused ? base * MORALE_BONUS : base;
 }
@@ -104,7 +141,7 @@ export const isFlooded = (game: Game, mover: NationId, targetId: ProvinceId): bo
 // News of what happened during a month waits until it is over.
 export type NewsTime = 'turnStart' | 'turnEnd';
 
-interface Rule {
+export interface Rule {
   id: BulletinId;
   turn?: number;
   at?: NewsTime;
@@ -113,8 +150,8 @@ interface Rule {
   apply?: (game: Game) => void;
 }
 
-// In the order the news breaks.
-export const RULES: Rule[] = [
+// The war's campaigns, in the order the news breaks.
+const CAMPAIGN_RULES: Rule[] = [
   { id: 'lugou', turn: 1 },
   {
     id: 'shanghai',
@@ -122,6 +159,7 @@ export const RULES: Rule[] = [
     when: (game) => game.holds('shanghai'),
     apply: (game) => game.planLanding('shanghai', LANDING_TROOPS),
   },
+  { id: 'ccpJoins', turn: 3, apply: (game) => game.war.front.joined.add('ccp') },
   { id: 'pingxing', turn: 3, at: 'turnEnd', apply: (game) => (game.war.guerrilla = 1) },
   {
     id: 'taierzhuang',
@@ -162,6 +200,8 @@ export const RULES: Rule[] = [
     apply: (game) => {
       game.war.aidNeedsYunnan = true;
       openFront(game.war.fronts, 'burma');
+      // The expedition has blunted the army that arrives.
+      if (game.turnNumber < game.war.burmaHeldUntil) game.war.fronts.burma! /= 2;
     },
   },
   {
@@ -170,3 +210,5 @@ export const RULES: Rule[] = [
     apply: (game) => game.reinforceFront('henan', ICHIGO_TROOPS),
   },
 ];
+
+export const RULES: Rule[] = [...CAMPAIGN_RULES, ...EVENT_RULES];

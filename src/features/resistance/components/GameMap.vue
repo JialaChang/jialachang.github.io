@@ -310,6 +310,7 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
   stroke-width: 4;
   stroke-linejoin: round;
   pointer-events: none;
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--ink) 70%, transparent));
 }
 
 .province.municipality {
@@ -340,13 +341,13 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
   pointer-events: none;
 }
 .band rect {
-  fill: var(--faction-bright);
+  fill: var(--faction);
   stroke: var(--ink);
   stroke-width: 1;
   rx: 7;
 }
 .band text {
-  fill: var(--ink);
+  fill: var(--paper);
   font-family: var(--font-serif);
   font-weight: 900;
   font-size: 11.5px;

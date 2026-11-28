@@ -116,8 +116,9 @@
   --dian-bright: #c6abd1;
   --ma: #a99a86;
   --ma-bright: #c8b79f;
-  --ccp: #8f9453;
-  --ccp-bright: #cdd186;
+  /* A deep red, well apart from the pale brick of Japan's land. */
+  --ccp: #b01e17;
+  --ccp-bright: #f0594a;
   --supply-ok: #9db27e;
   --supply-blocked: #d9bd6a;
   --supply-cut: #b4553f;

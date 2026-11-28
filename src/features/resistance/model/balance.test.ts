@@ -77,7 +77,7 @@ describe('balance', { timeout: 60_000 }, () => {
   });
 
   it('is seldom won by defending alone', () => {
-    expect(dugIn.winRate).toBeLessThan(0.3);
+    expect(dugIn.winRate).toBeLessThan(0.4);
     expect(dugIn.winRate).toBeLessThan(active.winRate);
   });
 

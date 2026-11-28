@@ -13,6 +13,23 @@ export function playAiPhase(game: Game, onEvent: (event: GameEvent) => void = ()
   }
 }
 
+// Reads all the news waiting. A decision takes the asked-for answer where it is offered, or
+// else the last one.
+export function readNews(
+  game: Game,
+  choice: ChoiceId = 'hold',
+  onEvent: (event: GameEvent) => void = () => {},
+): void {
+  while (game.bulletins.length > 0) {
+    const { choices } = game.bulletins[0]!;
+    if (!choices) game.dismiss();
+    else {
+      const answer = choices.find(({ id }) => id === choice) ?? choices.at(-1)!;
+      game.choose(answer.id).forEach(onEvent);
+    }
+  }
+}
+
 // Plays a whole game with a scripted government, for balance checks.
 export function playOut(
   game: Game,
@@ -21,10 +38,7 @@ export function playOut(
   choice: ChoiceId = 'hold',
 ): void {
   while (!game.ended) {
-    while (game.bulletins.length > 0) {
-      if (game.awaitingChoice && game.bulletins[0]!.choices) game.choose(choice).forEach(onEvent);
-      else game.dismiss();
-    }
+    readNews(game, choice, onEvent);
     for (let i = 0; i < MAX_MOVES_PER_PHASE; i++) {
       const move = player(game);
       if (!move) break;

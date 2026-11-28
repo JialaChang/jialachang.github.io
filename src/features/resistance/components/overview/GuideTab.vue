@@ -5,13 +5,13 @@ import MoveGuide from '../MoveGuide.vue';
 
 <template>
   <div class="guide">
-    <section>
+    <section class="main">
+      <h3 class="heading">規則要點</h3>
+      <MoveGuide />
+    </section>
+    <section class="legend">
       <h3 class="heading">圖例</h3>
       <MapLegend />
-    </section>
-    <section>
-      <h3 class="heading">行動指示</h3>
-      <MoveGuide />
     </section>
   </div>
 </template>
@@ -19,7 +19,7 @@ import MoveGuide from '../MoveGuide.vue';
 <style scoped>
 .guide {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 340px));
+  grid-template-columns: minmax(0, 1fr) 230px;
   align-items: start;
   gap: 24px;
 }
@@ -30,5 +30,12 @@ import MoveGuide from '../MoveGuide.vue';
   border-bottom: 1px solid var(--ui-border);
   padding-bottom: 4px;
   margin-bottom: 8px;
+}
+
+/* Too narrow for two columns, so the legend goes underneath. */
+@media (max-width: 760px) {
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

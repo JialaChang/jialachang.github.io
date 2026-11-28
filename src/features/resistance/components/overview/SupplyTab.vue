@@ -35,12 +35,11 @@ const lists = computed(() => {
     <section>
       <h3 class="heading">補給規則</h3>
       <ul class="rules">
-        <li>
-          中央與統一戰線由首都、預備首都及各軍根據地補給；日軍由其港口、遼寧與外線佔領地補給。
-        </li>
-        <li>補給只經己方土地傳遞。</li>
-        <li>敵軍握有某省的院轄市時，該省不徵兵，補給也無法由此向外延伸。</li>
-        <li>斷補給的部隊戰力打八折，每月減員一成，也不徵兵。</li>
+        <li>我方由首都、預備首都與各軍根據地補給。</li>
+        <li>日軍由港口、遼寧與境外登陸處補給。</li>
+        <li>補給只能經己方或盟軍的土地傳遞。</li>
+        <li>敵軍佔有省內院轄市時，該省不能徵兵，補給也過不去。</li>
+        <li>斷補給：戰力八折，每月減員一成，不能徵兵。</li>
       </ul>
       <button type="button" class="show ui-button" @click="emit('show')">在地圖上查看</button>
     </section>

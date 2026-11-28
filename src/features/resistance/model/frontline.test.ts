@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from './Game';
 import { harass, raiseBands } from './guerrillas';
+import { readNews } from './simulate';
 import { supplyStatus } from './supply';
 import type { ProvinceId } from './types';
 
@@ -12,10 +13,7 @@ function occupy(game: Game, ...ids: ProvinceId[]): void {
 
 // Ends the government's month, the allies' and Japan's.
 function passMonth(game: Game): void {
-  while (game.bulletins.length > 0) {
-    if (game.awaitingChoice) game.choose('hold');
-    else game.dismiss();
-  }
+  readNews(game);
   for (let phase = 0; phase < 3; phase++) game.endPhase();
 }
 
