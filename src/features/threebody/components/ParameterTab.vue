@@ -4,6 +4,7 @@ import type { StarForm } from '../composables/useThreeBody';
 import { STARS } from '../data/stars';
 
 const stars = defineModel<StarForm[]>('stars', { required: true });
+const showLabels = defineModel<boolean>('showLabels', { required: true });
 const props = defineProps<{ trailSeconds: number }>();
 const emit = defineEmits<{ trailInput: [seconds: number] }>();
 
@@ -23,66 +24,96 @@ function onTrailInput(event: Event): void {
 </script>
 
 <template>
-  <div class="input-container">
-    <label for="point-time-input">軌跡時長</label>
-    <div class="range-wrapper">
-      <input
-        id="point-time-input"
-        type="range"
-        class="ui-range"
-        min="0"
-        :max="MAX_TRAIL_SECONDS"
-        step="1"
-        :value="trailSeconds"
-        @input="onTrailInput"
-      />
-      <span class="range-tooltip" :style="{ left: tooltipLeft }">{{ trailSeconds }}</span>
+  <div class="fields ui-scroll">
+    <label class="toggle">
+      <input v-model="showLabels" type="checkbox" />
+      顯示星名
+    </label>
+
+    <div class="input-container">
+      <label for="point-time-input">軌跡時長</label>
+      <div class="range-wrapper">
+        <input
+          id="point-time-input"
+          type="range"
+          class="ui-range"
+          min="0"
+          :max="MAX_TRAIL_SECONDS"
+          step="1"
+          :value="trailSeconds"
+          @input="onTrailInput"
+        />
+        <span class="range-tooltip" :style="{ left: tooltipLeft }">{{ trailSeconds }}</span>
+      </div>
     </div>
+
+    <template v-for="(star, index) in stars" :key="index">
+      <div class="input-container">
+        <label :for="`star${index}-mass`">{{ STARS[index]?.name }} 質量</label>
+        <input :id="`star${index}-mass`" v-model="star.mass" type="number" step="0.1" />
+      </div>
+
+      <div class="input-container">
+        <label>{{ STARS[index]?.name }} 座標</label>
+        <div class="vector-inputs">
+          <input
+            v-for="(axis, i) in AXES"
+            :key="axis"
+            v-model="star.pos[i]"
+            type="number"
+            step="0.1"
+            :aria-label="`${STARS[index]?.name} 座標 ${axis}`"
+          />
+        </div>
+      </div>
+
+      <div class="input-container">
+        <label>{{ STARS[index]?.name }} 初速</label>
+        <div class="vector-inputs">
+          <input
+            v-for="(axis, i) in AXES"
+            :key="axis"
+            v-model="star.vel[i]"
+            type="number"
+            step="0.1"
+            :aria-label="`${STARS[index]?.name} 初速 ${axis}`"
+          />
+        </div>
+      </div>
+    </template>
   </div>
-
-  <template v-for="(star, index) in stars" :key="index">
-    <div class="input-container">
-      <label :for="`star${index}-mass`">{{ STARS[index]?.name }}質量</label>
-      <input :id="`star${index}-mass`" v-model="star.mass" type="number" step="0.1" />
-    </div>
-
-    <div class="input-container">
-      <label>{{ STARS[index]?.name }}座標</label>
-      <div class="vector-inputs">
-        <input
-          v-for="(axis, i) in AXES"
-          :key="axis"
-          v-model="star.pos[i]"
-          type="number"
-          step="0.1"
-          :aria-label="`${STARS[index]?.name}座標 ${axis}`"
-        />
-      </div>
-    </div>
-
-    <div class="input-container">
-      <label>{{ STARS[index]?.name }}初速</label>
-      <div class="vector-inputs">
-        <input
-          v-for="(axis, i) in AXES"
-          :key="axis"
-          v-model="star.vel[i]"
-          type="number"
-          step="0.1"
-          :aria-label="`${STARS[index]?.name}初速 ${axis}`"
-        />
-      </div>
-    </div>
-  </template>
 </template>
 
 <style scoped>
+.fields {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  flex: 1;
+  min-height: 0;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 1rem;
+  color: var(--ui-text-dim);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.toggle input {
+  accent-color: var(--ui-accent);
+}
+
 .input-container {
   display: flex;
   align-items: center;
-  flex: 1 1;
+  flex: 1 0 auto;
   justify-content: center;
-  width: 70%;
+  width: 85%;
   margin-top: 1rem;
 }
 
@@ -104,8 +135,8 @@ function onTrailInput(event: Event): void {
   background: var(--ui-surface);
   color: var(--ui-text);
   border-radius: 8px;
-  font-family: inherit;
-  font-size: 0.85rem;
+  font-family: var(--ui-font-mono);
+  font-size: 0.8rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
 
@@ -151,15 +182,15 @@ function onTrailInput(event: Event): void {
   left: 0;
   transform: translateX(-50%);
 
-  background: rgb(13 17 30 / 0.85);
+  background: var(--ui-tooltip);
   border: 1px solid var(--ui-border);
   color: var(--ui-text);
   padding: 2px 8px;
   border-radius: 6px;
+  font-family: var(--ui-font-mono);
   font-size: 0.8rem;
-  font-weight: bold;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--ui-shadow-hover);
   pointer-events: none;
 
   opacity: 0;
@@ -178,11 +209,5 @@ input[type='number']::-webkit-outer-spin-button {
 }
 input[type='number'] {
   appearance: textfield;
-}
-
-@media screen and (max-width: 768px) {
-  .input-container {
-    width: 85%;
-  }
 }
 </style>

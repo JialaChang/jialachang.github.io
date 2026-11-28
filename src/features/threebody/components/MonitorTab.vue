@@ -26,7 +26,7 @@ const toHex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
 <style scoped>
 .data-card {
-  width: 70%;
+  width: 85%;
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
   border-radius: 10px;
@@ -39,8 +39,8 @@ const toHex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 }
 
 .data-title {
-  font-weight: 400;
-  font-size: 1rem;
+  font-weight: 700;
+  font-size: 0.95rem;
   letter-spacing: 0.08em;
   color: var(--ui-text);
   margin-bottom: 0.2rem;
@@ -54,7 +54,8 @@ const toHex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 .data-row span {
   float: right;
   color: var(--ui-text);
-  font-family: Consolas, 'SF Mono', monospace;
+  font-family: var(--ui-font-mono);
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 </style>

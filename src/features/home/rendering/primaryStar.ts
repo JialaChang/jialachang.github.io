@@ -1,5 +1,5 @@
 import { collectorPoint, createSwarm, OUTER, TRUSSES } from '../system/dysonSwarm';
-import { createFbm, smoothstep } from '../system/noise';
+import { createFbm, smoothstep } from '@/math/noise';
 import { createSprite } from './sprites';
 
 const TAU = Math.PI * 2;

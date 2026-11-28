@@ -1,4 +1,4 @@
-import { createRandom } from './random';
+import { createRandom } from '@/math/random';
 
 // One collector of the swarm, on its own inclined circular orbit around the star.
 export interface Collector {

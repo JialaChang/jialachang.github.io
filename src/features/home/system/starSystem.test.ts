@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE_PATHS } from '@/router/paths';
-import { createRandom } from './random';
+import { createRandom } from '@/math/random';
 import { ringNormal, ringPoint3, RINGS } from './rings';
 import { nextReading, orbitAngle, orbitalPeriodDays, orbitPoint, PLANETS } from './starSystem';
 import { GATE } from './targets';

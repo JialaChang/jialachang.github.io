@@ -1,11 +1,7 @@
 [data-page='threebody'] body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
   overflow: hidden;
   color: var(--ui-text);
-  font-family: 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--ui-font-body);
 
   -webkit-user-select: none;
   user-select: none;

@@ -6,7 +6,7 @@
 
 <p align="center">
   <img src="./docs/main.webp" width="48%" alt="主頁">
-  <img src="./docs/threebody.webp" width="48%" alt="三體模擬器">
+  <img src="./docs/threebody.webp" width="48%" alt="三體">
 </p>
 <p align="center">
   <img src="./docs/poem.webp" width="48%" alt="詩詞推薦頁">
@@ -52,6 +52,7 @@ npm run dev
     ├── router/             ← 路由、舊網址對照與頁面切換遮罩
     ├── components/         ← 跨頁共用元件
     ├── composables/        ← 跨頁共用邏輯
+    ├── math/               ← 跨頁共用運算（亂數與雜訊）
     ├── styles/             ← 主題色與共用樣式
     └── features/           ← 每頁一個資料夾，含頁面元件與專用程式
         ├── home/           ← 主頁
@@ -60,7 +61,7 @@ npm run dev
         ├── poem/           ← 詩詞推薦頁
         │   ├── data/       ← 詩作與篆印字形
         │   └── sheet/      ← 版面與鏡頭運算
-        ├── threebody/      ← 三體模擬器
+        ├── threebody/      ← 三體
         │   ├── simulation/ ← 物理運算
         │   └── rendering/  ← three.js 渲染
         └── resistance/     ← 抗戰到底・一九三七
@@ -73,7 +74,7 @@ npm run dev
 |------|------|
 | 主頁 | `/` |
 | 詩詞推薦 | `/poem` |
-| 三體模擬 | `/threebody` |
+| 三體：開場旁白、三體運動（點星體或星名讓鏡頭跟隨）與觀測站（調整參數、特殊解、數據監測） | `/threebody` |
 | 抗戰到底 | `/resistance` |
 
 ## 主要依賴
@@ -82,10 +83,11 @@ npm run dev
 |------|------|
 | Vue 3、Vue Router | 介面與路由 |
 | Vite、TypeScript | 建置與型別檢查 |
-| Three.js r160 | 三體模擬器 3D 渲染 |
+| Three.js r160 | 三體頁 3D 渲染 |
 | Google Fonts — Cormorant Garamond、IBM Plex Mono | 主頁標題與數據字型 |
 | Google Fonts — Noto Serif TC | 主頁、抗戰頁中文字型 |
 | Google Fonts — LXGW WenKai TC（霞鶩文楷） | 詩詞頁字型 |
+| Google Fonts — WDXL Lubrifont TC、Oxanium、Noto Sans TC、Share Tech Mono | 三體頁標題、內文與數據字型 |
 
 ## 授權與來源
 

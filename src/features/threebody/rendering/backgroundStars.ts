@@ -1,67 +1,109 @@
 import {
+  AdditiveBlending,
   BufferGeometry,
-  CanvasTexture,
   Float32BufferAttribute,
   Points,
-  PointsMaterial,
+  ShaderMaterial,
+  Vector3,
 } from 'three';
+import { createRandom, type Random } from '@/math/random';
+import { GALACTIC_NORMAL } from './galaxy';
 
-const STAR_COUNT = 5000;
-const FIELD_SIZE = 2000;
-// Keeps stars out of the area where the simulation happens.
-const CLEAR_HALF_SIZE = 100;
-const SPRITE_SIZE = 128;
+const SCATTERED_STARS = 9000;
+// Crowded toward the galactic plane.
+const BAND_STARS = 11000;
+// Half thickness of that crowd, as a fraction of the sky's radius.
+const BAND_SPREAD = 0.16;
+const RADIUS = 800;
+// Most stars are near white; the rest lean cool or warm.
+const TINTS: [number, number, number][] = [
+  [1, 1, 1],
+  [1, 1, 1],
+  [1, 1, 1],
+  [0.8, 0.87, 1],
+  [1, 0.9, 0.78],
+];
 
-// Points render as squares by default; a radial gradient sprite makes them round.
-function createSpriteTexture(): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = SPRITE_SIZE;
-  canvas.height = SPRITE_SIZE;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('2D canvas context is unavailable');
+const VERTEX_SHADER = /* glsl */ `
+  uniform float pixelRatio;
+  attribute float size;
+  attribute vec3 tint;
+  varying vec3 vTint;
+  void main() {
+    vTint = tint;
+    gl_PointSize = size * pixelRatio;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
 
-  const half = SPRITE_SIZE / 2;
-  const gradient = context.createRadialGradient(half, half, 0, half, half, half);
-  gradient.addColorStop(0, 'rgba(255,255,255,1)');
-  gradient.addColorStop(0.2, 'rgba(255,255,255,1)');
-  gradient.addColorStop(1, 'rgba(255,255,255,0)');
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, SPRITE_SIZE, SPRITE_SIZE);
+const FRAGMENT_SHADER = /* glsl */ `
+  varying vec3 vTint;
+  void main() {
+    float distance = length(gl_PointCoord - 0.5) * 2.0;
+    gl_FragColor = vec4(vTint, 1.0 - smoothstep(0.2, 1.0, distance));
+  }
+`;
 
-  return new CanvasTexture(canvas);
-}
+// A normally distributed value with unit deviation.
+const gaussian = (random: Random) =>
+  Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 
-function randomPosition(): [number, number, number] {
-  const random = () => (Math.random() - 0.5) * FIELD_SIZE;
-  let position: [number, number, number];
-  do {
-    position = [random(), random(), random()];
-  } while (position.every((value) => Math.abs(value) < CLEAR_HALF_SIZE));
-  return position;
+function randomDirection(random: Random, target: Vector3): Vector3 {
+  const height = random() * 2 - 1;
+  const angle = random() * Math.PI * 2;
+  const ring = Math.sqrt(1 - height * height);
+  return target.set(ring * Math.cos(angle), height, ring * Math.sin(angle));
 }
 
 export function createBackgroundStars() {
-  const positions = Array.from({ length: STAR_COUNT }, randomPosition).flat();
+  const random = createRandom(1207);
+  const direction = new Vector3();
+  const positions: number[] = [];
+  const tints: number[] = [];
+  const sizes: number[] = [];
+
+  for (let i = 0; i < SCATTERED_STARS + BAND_STARS; i++) {
+    randomDirection(random, direction);
+    if (i >= SCATTERED_STARS) {
+      // Pulled onto the plane, then lifted off it a little.
+      direction.addScaledVector(GALACTIC_NORMAL, -direction.dot(GALACTIC_NORMAL)).normalize();
+      direction.addScaledVector(GALACTIC_NORMAL, gaussian(random) * BAND_SPREAD).normalize();
+    }
+    positions.push(...direction.multiplyScalar(RADIUS).toArray());
+
+    // High powers make faint, small stars vastly outnumber the bright ones.
+    const brightness = 0.1 + 0.78 * random() ** 3;
+    const [r, g, b] = TINTS[Math.floor(random() * TINTS.length)]!;
+    tints.push(r * brightness, g * brightness, b * brightness);
+    sizes.push(1.1 + 1.9 * random() ** 11);
+  }
+
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('tint', new Float32BufferAttribute(tints, 3));
+  geometry.setAttribute('size', new Float32BufferAttribute(sizes, 1));
 
-  const texture = createSpriteTexture();
-  const material = new PointsMaterial({
-    color: 0xffffff,
-    size: 1.5,
-    map: texture,
-    sizeAttenuation: true,
+  const pixelRatio = { value: 1 };
+  const material = new ShaderMaterial({
+    uniforms: { pixelRatio },
+    vertexShader: VERTEX_SHADER,
+    fragmentShader: FRAGMENT_SHADER,
     transparent: true,
-    // Discards the faint rim of the sprite, which would otherwise occlude stars behind it.
-    alphaTest: 0.5,
+    blending: AdditiveBlending,
+    depthWrite: false,
   });
+  const points = new Points(geometry, material);
+  // Behind everything else that is blended.
+  points.renderOrder = -1;
 
   return {
-    points: new Points(geometry, material),
+    points,
+    setPixelRatio(ratio: number): void {
+      pixelRatio.value = ratio;
+    },
     dispose(): void {
       geometry.dispose();
       material.dispose();
-      texture.dispose();
     },
   };
 }

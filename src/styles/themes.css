@@ -30,8 +30,18 @@
   --ui-radius: 0;
 }
 
-/* The three-body simulator: glass over deep space. */
+/* Three-body: a chronicle told over deep space, with glass instruments. */
 :root[data-page='threebody'] {
+  --ui-font-title: 'WDXL Lubrifont TC', 'Noto Sans TC', sans-serif;
+  /* Latin and digits come from the first family, Chinese from the second. */
+  --ui-font-body: 'Oxanium', 'Noto Sans TC', sans-serif;
+  --ui-font-mono: 'Share Tech Mono', monospace;
+  --ui-narration: rgb(236 232 222);
+  --ui-narration-shadow: 0 0 16px rgb(0 0 0 / 0.9), 0 1px 3px rgb(0 0 0 / 0.8);
+  --ui-vignette: radial-gradient(ellipse at center, transparent 45%, rgb(0 0 0 / 0.65) 100%);
+  --ui-panel: rgb(12 14 24 / 0.9);
+  --ui-prologue-shade: linear-gradient(transparent 45%, rgb(0 0 0 / 0.75));
+  --ui-tooltip: rgb(13 17 30 / 0.85);
   --ui-text: rgb(255 255 255);
   --ui-text-dim: rgb(255 255 255 / 0.55);
   --ui-surface: rgb(255 255 255 / 0.05);

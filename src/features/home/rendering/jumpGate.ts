@@ -1,4 +1,4 @@
-import { createRandom } from '../system/random';
+import { createRandom } from '@/math/random';
 import { GATE } from '../system/targets';
 import { drawGlow } from './sprites';
 

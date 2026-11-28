@@ -1,6 +1,6 @@
 import type { WriteText } from './textSprites';
 import { HUD } from './palette';
-import { createRandom } from '../system/random';
+import { createRandom } from '@/math/random';
 import { orbitPoint } from '../system/starSystem';
 import { isInView, type Viewport } from '../system/viewport';
 

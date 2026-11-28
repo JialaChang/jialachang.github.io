@@ -25,10 +25,11 @@ npm test              # Vitest
 - `src/router/` — `paths.ts` lists page and legacy URLs; it is shared with the build plugin, so keep it free of Vue and DOM imports. `pageVeil.ts` covers the first load and route changes with the `#veil` element, whose markup and critical CSS are inline in `index.html`; `data-page` changes while the page is covered
 - `src/composables/` — shared helpers that clean up on unmount (window events, timers, frame throttling)
 - `src/components/` — shared components (`HomeLink`, `SvgIcon`)
+- `src/math/` — pure helpers shared between pages (seeded random numbers, 3D noise)
 - `src/styles/` — `base.css`, `themes.css` (per-page `--ui-*` tokens) and `ui.css` (shared `ui-*` classes)
 - `src/features/<page>/` — one folder per page (`home`, `poem`, `threebody`, `resistance`) with its view, components, composables, data and page CSS
   - `home/`: `system/` (pure data and geometry, one planet per page) → `rendering/` (stacked Canvas 2D layers, with the planets in WebGL 2 between them) → Vue UI
-  - `threebody/`: `simulation/` (pure physics) → `rendering/` (three.js, pinned to 0.160.0) → Vue UI
+  - `threebody/`: `simulation/` (pure physics) → `rendering/` (three.js, pinned to 0.160.0) → Vue UI. Told as a story: `data/narration.ts` holds the narration, star surfaces, coronas and the far sky are painted once into textures (no per-frame shaders or post-processing, for speed), clicking a star or its name makes the camera follow it (`rendering/CameraFollow.ts`), a prologue plays once per session, and the parameter, preset and monitor tabs sit in the observatory drawer
   - `poem/`: `data/` and `sheet/` (pure layout and camera maths) → `composables/usePanZoom.ts` → components
   - `resistance/`: `model/` (pure game rules) → `composables/useResistanceGame.ts` (controller) → components (SVG map and panels). `data/mapData.ts` is adapted from a Wikimedia Commons map (CC BY-SA 4.0); keep the attribution
 - `build/spaEntries.ts` — copies `index.html` to a file per route, legacy URL and `404.html` so deep links work on GitHub Pages

@@ -1,4 +1,4 @@
-import { createFbm, smoothstep } from '../system/noise';
+import { createFbm, smoothstep } from '@/math/noise';
 import { generateStars, SKY_MARGIN, type Star } from '../system/starCatalog';
 import type { Viewport } from '../system/viewport';
 

@@ -1,5 +1,5 @@
 import { PAGE_PATHS } from '@/router/paths';
-import type { Random } from './random';
+import type { Random } from '@/math/random';
 
 export type PlanetKind = 'ocean' | 'desert' | 'rust';
 

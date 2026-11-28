@@ -3,41 +3,69 @@ import { useTemplateRef } from 'vue';
 import ControlBar from './components/ControlBar.vue';
 import MonitorTab from './components/MonitorTab.vue';
 import ParameterTab from './components/ParameterTab.vue';
+import PrologueOverlay from './components/PrologueOverlay.vue';
 import SettingsPanel from './components/SettingsPanel.vue';
 import SolutionTab from './components/SolutionTab.vue';
+import StarLabels from './components/StarLabels.vue';
+import TitleBlock from './components/TitleBlock.vue';
+import { usePrologue } from './composables/usePrologue';
 import { useThreeBody } from './composables/useThreeBody';
 import './threebody.css';
 
 const canvasHost = useTemplateRef<HTMLElement>('canvasHost');
+const starLabels = useTemplateRef('starLabels');
 const {
   isPaused,
   isSettingsOpen,
   activeTab,
   trailSeconds,
+  showLabels,
+  followedStar,
+  toggleFollow,
   form,
   readouts,
   togglePause,
   reset,
   applySolution,
   setTrailSeconds,
-} = useThreeBody(canvasHost);
+} = useThreeBody(canvasHost, (points) => starLabels.value?.place(points));
+const prologue = usePrologue();
+const { isOpen: isPrologueOpen, lineIndex } = prologue;
 </script>
 
 <template>
   <div ref="canvasHost"></div>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <StarLabels
+    v-show="showLabels && !isPrologueOpen"
+    ref="starLabels"
+    :followed="followedStar"
+    @select="toggleFollow"
+  />
+  <TitleBlock :paused="isPaused" />
 
-  <div class="ui-container">
+  <Transition name="fade">
+    <PrologueOverlay v-if="isPrologueOpen" :line-index="lineIndex" @close="prologue.close" />
+  </Transition>
+
+  <template v-if="!isPrologueOpen">
     <ControlBar
       :paused="isPaused"
+      :observatory-open="isSettingsOpen"
       @reset="reset"
       @toggle-pause="togglePause"
       @toggle-settings="isSettingsOpen = !isSettingsOpen"
     />
 
-    <SettingsPanel v-model:active-tab="activeTab" :open="isSettingsOpen">
+    <SettingsPanel
+      v-model:active-tab="activeTab"
+      :open="isSettingsOpen"
+      @close="isSettingsOpen = false"
+    >
       <template #values>
         <ParameterTab
           v-model:stars="form"
+          v-model:show-labels="showLabels"
           :trail-seconds="trailSeconds"
           @trail-input="setTrailSeconds"
         />
@@ -49,31 +77,30 @@ const {
         <MonitorTab :readouts="readouts" />
       </template>
     </SettingsPanel>
-  </div>
+  </template>
 </template>
 
 <style scoped>
-.ui-container {
-  z-index: 1;
+/* A vignette over the render. */
+.atmosphere {
   position: fixed;
-  top: 2rem;
-  right: 2rem;
-
-  width: 35vw;
-  height: 90vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.25rem;
+  inset: 0;
+  pointer-events: none;
+  background: var(--ui-vignette);
 }
 
-@media screen and (max-width: 768px) {
-  .ui-container {
-    top: 1rem;
-    right: 1rem;
-    width: calc(100vw - 2rem);
-    height: auto;
-    gap: 1rem;
+.fade-leave-active {
+  transition: opacity 0.8s ease;
+}
+
+.fade-leave-to {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-leave-active {
+    transition: none;
   }
 }
 </style>

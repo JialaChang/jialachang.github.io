@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import { useWindowEvent } from '@/composables/useWindowEvent';
 import SvgIcon from '@/components/SvgIcon.vue';
 import type { SettingsTab } from '../composables/useThreeBody';
 import { ICONS } from '../data/icons';
 
 defineProps<{ open: boolean }>();
+const emit = defineEmits<{ close: [] }>();
 const activeTab = defineModel<SettingsTab>('activeTab', { required: true });
+
+useWindowEvent('keydown', (event) => {
+  if (event.key === 'Escape') emit('close');
+});
 
 const TABS: { id: SettingsTab; title: string }[] = [
   { id: 'values', title: '參數調整' },
@@ -14,7 +20,19 @@ const TABS: { id: SettingsTab; title: string }[] = [
 </script>
 
 <template>
-  <div class="setting-panel ui-glass" :class="{ show: open }">
+  <aside class="setting-panel ui-glass" :class="{ show: open }" aria-label="觀測站">
+    <div class="panel-header">
+      <h2>觀測站</h2>
+      <button
+        type="button"
+        class="ui-button close-button"
+        aria-label="關閉觀測站"
+        @click="emit('close')"
+      >
+        <SvgIcon :path="ICONS.close" />
+      </button>
+    </div>
+
     <div class="tab-header">
       <button
         v-for="tab in TABS"
@@ -34,32 +52,73 @@ const TABS: { id: SettingsTab; title: string }[] = [
       class="tab-pane ui-scroll"
       :class="{ active: tab.id === activeTab }"
     >
-      <h4>{{ tab.title }}</h4>
+      <h3>{{ tab.title }}</h3>
       <slot :name="tab.id" />
     </div>
-  </div>
+  </aside>
 </template>
 
 <style scoped>
 .setting-panel {
-  display: none;
-  width: 100%;
-  height: 80vh;
-  border-radius: 1.5rem;
+  /* Opaque enough to read without blurring the moving scene on every frame. */
+  background: var(--ui-panel);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  /* Stops above the control bar so its buttons stay reachable. */
+  bottom: 6rem;
+  z-index: 2;
+  display: flex;
   flex-direction: column;
   align-items: center;
+  width: min(24rem, calc(100vw - 2rem));
   overflow: hidden;
+  border-radius: 1.25rem;
+
+  visibility: hidden;
+  opacity: 0;
+  translate: calc(100% + 1rem) 0;
+  transition:
+    translate 0.45s var(--ui-ease-release),
+    opacity 0.3s var(--ease-smooth),
+    visibility 0.45s;
 }
 
 .setting-panel.show {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+}
+
+.panel-header {
   display: flex;
-  animation: ui-rise-in 0.28s var(--ease-smooth);
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  padding: 1rem 1rem 0 1.5rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+}
+
+.close-button {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
 }
 
 .tab-header {
   display: flex;
   gap: 0.4rem;
-  margin: 1.25rem 0 0.5rem;
+  margin: 0.75rem 0 0.5rem;
   padding: 0.3rem;
 
   background: var(--ui-surface);
@@ -116,7 +175,7 @@ const TABS: { id: SettingsTab; title: string }[] = [
   display: flex;
 }
 
-h4 {
+h3 {
   color: var(--ui-text-dim);
   margin: 0.75rem 0 0.25rem;
   font-size: 0.85rem;
@@ -125,10 +184,10 @@ h4 {
   text-indent: 0.35em;
 }
 
-@media screen and (max-width: 768px) {
+@media (prefers-reduced-motion: reduce) {
   .setting-panel {
-    height: 80vh;
-    border-radius: 1.25rem;
+    translate: none;
+    transition: none;
   }
 }
 </style>

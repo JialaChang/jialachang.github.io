@@ -1,17 +1,5 @@
-import {
-  Mesh,
-  MeshStandardMaterial,
-  PerspectiveCamera,
-  Scene,
-  SphereGeometry,
-  Vector2,
-  Vector3,
-  WebGLRenderer,
-} from 'three';
+import { PerspectiveCamera, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { StarMeta } from '../data/stars';
 import {
   STEP_INTERVAL,
@@ -26,15 +14,39 @@ import {
 } from '../simulation/physics';
 import { FixedStepClock } from '../simulation/FixedStepClock';
 import { createBackgroundStars } from './backgroundStars';
-import { Trail } from './Trail';
+import { CameraFollow } from './CameraFollow';
+import { createDeepSky } from './deepSky';
+import { pickStar } from './pickStar';
+import { STAR_RADIUS, Star } from './Star';
+import { StarPointer } from './StarPointer';
+import { Trail, type TrailViewport } from './Trail';
 
 export const DEFAULT_TRAIL_SECONDS = 15;
 const CAMERA_DISTANCE = 3;
-const BLOOM = { strength: 1.2, radius: 1.2, threshold: 0.1 };
+const CAMERA_RANGE = { min: 0.3, max: 80 };
+// Sharper screens gain little from more pixels and pay for every one of them.
+const MAX_PIXEL_RATIO = 1.5;
+// A long stall must not make the star surfaces leap ahead.
+const MAX_FRAME_SECONDS = 0.1;
+// Keeps extreme masses typed into the form from hiding or filling the view.
+const STAR_SCALE_RANGE = { min: 0.5, max: 2.5 };
+// The camera starts to drift once it has been left alone this long.
+const IDLE_BEFORE_ROTATE_MS = 8000;
+const AUTO_ROTATE_SPEED = 0.35;
 
 interface StarVisual {
-  mesh: Mesh<SphereGeometry, MeshStandardMaterial>;
+  star: Star;
   trail: Trail;
+}
+
+export interface ScreenPoint {
+  x: number;
+  y: number;
+  // Apparent size of the star, in pixels.
+  radius: number;
+  // How far the star is from the camera, in world units.
+  distance: number;
+  visible: boolean;
 }
 
 export class ThreeBodyScene {
@@ -44,9 +56,22 @@ export class ThreeBodyScene {
   private readonly camera = new PerspectiveCamera(75, 1, 0.1, 10000);
   private readonly renderer = new WebGLRenderer({ antialias: true });
   private readonly controls: OrbitControls;
-  private readonly composer: EffectComposer;
-  private readonly bloomPass: UnrealBloomPass;
+  private readonly pointer: StarPointer;
   private readonly background = createBackgroundStars();
+  private readonly deepSky = createDeepSky(this.renderer);
+  private readonly trailViewport: TrailViewport = {
+    resolution: { value: new Vector2() },
+    pixelRatio: { value: 1 },
+  };
+  private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private readonly projected = new Vector3();
+  private readonly cameraFollow = new CameraFollow();
+  private interacting = false;
+  // Starts idle so the opening view is already drifting.
+  private lastInteraction = -Infinity;
+  private lastFrameTime: number | null = null;
+  private starSeconds = 0;
+  private viewHeight = 1;
   private readonly bodies: Body[];
   private readonly visuals: StarVisual[];
   private maxTrailPoints = DEFAULT_TRAIL_SECONDS / STEP_INTERVAL;
@@ -58,31 +83,34 @@ export class ThreeBodyScene {
     stars: StarMeta[],
     states: BodyState[],
     private readonly onFrame: (timestamp: number) => void,
+    onPickStar: (index: number) => void,
   ) {
     const canvas = this.renderer.domElement;
     canvas.style.position = 'fixed';
     canvas.style.top = '0';
     canvas.style.left = '0';
     canvas.style.display = 'block';
-    this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     host.appendChild(canvas);
 
     this.camera.position.set(0, 0, CAMERA_DISTANCE);
     this.controls = new OrbitControls(this.camera, canvas);
-
-    this.bloomPass = new UnrealBloomPass(
-      new Vector2(window.innerWidth, window.innerHeight),
-      BLOOM.strength,
-      BLOOM.radius,
-      BLOOM.threshold,
+    this.controls.minDistance = CAMERA_RANGE.min;
+    this.controls.maxDistance = CAMERA_RANGE.max;
+    this.controls.autoRotateSpeed = AUTO_ROTATE_SPEED;
+    this.controls.addEventListener('start', this.onControlStart);
+    this.controls.addEventListener('end', this.onControlEnd);
+    this.pointer = new StarPointer(
+      canvas,
+      (x, y) => pickStar(this.projectStars(), x, y),
+      onPickStar,
     );
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.composer.addPass(this.bloomPass);
 
     this.bodies = states.map(createBody);
-    this.visuals = stars.map(({ color }) => this.createVisual(color));
+    this.visuals = stars.map((meta, i) => this.createVisual(meta, i));
+    this.scene.background = this.deepSky.texture;
     this.scene.add(this.background.points);
+    this.resizeStars();
 
     recenterOnMass(this.bodies);
     this.resize();
@@ -99,9 +127,20 @@ export class ThreeBodyScene {
       if (state) resetBody(body, state);
     });
     this.visuals.forEach(({ trail }) => trail.clear());
+    this.resizeStars();
     recenterOnMass(this.bodies);
     this.clock.discard();
+    this.cameraFollow.reset();
+    this.controls.enablePan = true;
+    this.controls.target.set(0, 0, 0);
     this.camera.position.set(0, 0, CAMERA_DISTANCE);
+  }
+
+  // Centres the view on a star, or on the whole system again when given null.
+  follow(index: number | null): void {
+    this.cameraFollow.follow(index, this.camera, this.controls.target);
+    // Panning would only be undone on the next frame.
+    this.controls.enablePan = !this.cameraFollow.isFollowing;
   }
 
   // Current positions paired with the velocities the run was started with.
@@ -120,6 +159,22 @@ export class ThreeBodyScene {
     }));
   }
 
+  // Valid after a frame has rendered, which is when onFrame runs.
+  projectStars(): ScreenPoint[] {
+    const { clientWidth: width, clientHeight: height } = this.renderer.domElement;
+    return this.bodies.map(({ position }, i) => {
+      const radius = this.pixelRadius(i, position);
+      const { x, y, z } = this.projected.copy(position).project(this.camera);
+      return {
+        x: ((x + 1) / 2) * width,
+        y: ((1 - y) / 2) * height,
+        radius,
+        distance: this.camera.position.distanceTo(position),
+        visible: z < 1,
+      };
+    });
+  }
+
   setTrailSeconds(seconds: number): void {
     this.maxTrailPoints = seconds / STEP_INTERVAL;
     this.visuals.forEach(({ trail }) => trail.resize(this.maxTrailPoints));
@@ -129,36 +184,45 @@ export class ThreeBodyScene {
     if (this.frame !== null) cancelAnimationFrame(this.frame);
     window.removeEventListener('resize', this.resize);
 
+    this.controls.removeEventListener('start', this.onControlStart);
+    this.controls.removeEventListener('end', this.onControlEnd);
     this.controls.dispose();
-    for (const { mesh, trail } of this.visuals) {
-      mesh.geometry.dispose();
-      mesh.material.dispose();
+    this.pointer.dispose();
+    for (const { star, trail } of this.visuals) {
+      star.dispose();
       trail.dispose();
     }
+    this.deepSky.dispose();
     this.background.dispose();
-    this.bloomPass.dispose();
-    this.composer.dispose();
     this.renderer.dispose();
     // Browsers cap live WebGL contexts, so release it now instead of waiting for GC.
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
 
-  private createVisual(color: number): StarVisual {
-    const mesh = new Mesh(
-      new SphereGeometry(0.05, 32, 32),
-      new MeshStandardMaterial({
-        color,
-        emissive: color,
-        emissiveIntensity: 2.5,
-        transparent: true,
-        depthWrite: true,
-        alphaTest: 0.9,
-      }),
-    );
-    const trail = new Trail(color, this.maxTrailPoints);
-    this.scene.add(mesh, trail.line);
-    return { mesh, trail };
+  private createVisual(meta: StarMeta, index: number): StarVisual {
+    const star = new Star(meta, index);
+    const trail = new Trail(meta.color, this.maxTrailPoints, this.trailViewport);
+    this.scene.add(star.group, trail.mesh);
+    return { star, trail };
+  }
+
+  // How large a star looks from where the camera is.
+  private pixelRadius(index: number, position: Vector3): number {
+    const size = STAR_RADIUS * (this.visuals[index]?.star.group.scale.x ?? 1);
+    const pixelsPerUnit = (this.viewHeight / 2) * this.camera.projectionMatrix.elements[5]!;
+    return (size * pixelsPerUnit) / this.camera.position.distanceTo(position);
+  }
+
+  // Size follows the cube root of mass, as for a body of constant density.
+  private resizeStars(): void {
+    this.bodies.forEach(({ mass }, i) => {
+      const visual = this.visuals[i];
+      if (!visual) return;
+      const { min, max } = STAR_SCALE_RANGE;
+      const scale = Math.min(max, Math.max(min, Math.cbrt(mass)));
+      visual.star.group.scale.setScalar(scale);
+    });
   }
 
   private step(): void {
@@ -180,10 +244,42 @@ export class ThreeBodyScene {
       for (let i = 0; i < steps; i++) this.step();
     }
 
-    this.bodies.forEach((body, i) => this.visuals[i]?.mesh.position.copy(body.position));
-    this.controls.update();
-    this.composer.render();
+    this.controls.autoRotate =
+      !this.reducedMotion.matches &&
+      !this.interacting &&
+      timestamp - this.lastInteraction > IDLE_BEFORE_ROTATE_MS;
+    const elapsed = this.lastFrameTime === null ? 0 : (timestamp - this.lastFrameTime) / 1000;
+    this.lastFrameTime = timestamp;
+    this.cameraFollow.update(
+      this.camera,
+      this.controls.target,
+      this.bodies.map(({ position }) => position),
+      elapsed,
+      this.reducedMotion.matches,
+    );
+    this.controls.update(elapsed);
+    if (!this.paused && !this.reducedMotion.matches) {
+      this.starSeconds += Math.min(elapsed, MAX_FRAME_SECONDS);
+    }
+    this.bodies.forEach(({ position }, i) => {
+      const star = this.visuals[i]?.star;
+      star?.group.position.copy(position);
+      star?.update(this.starSeconds, this.pixelRadius(i, position));
+    });
+    this.renderer.render(this.scene, this.camera);
+    this.pointer.updateCursor();
     this.onFrame(timestamp);
+  };
+
+  private readonly onControlStart = (): void => {
+    this.interacting = true;
+    this.cameraFollow.releaseZoom();
+  };
+
+  // The same clock as animation frame timestamps.
+  private readonly onControlEnd = (): void => {
+    this.interacting = false;
+    this.lastInteraction = performance.now();
   };
 
   private readonly resize = (): void => {
@@ -191,7 +287,10 @@ export class ThreeBodyScene {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
-    this.composer.setSize(width, height);
-    this.bloomPass.resolution.set(width, height);
+    this.viewHeight = height;
+    const ratio = this.renderer.getPixelRatio();
+    this.renderer.getDrawingBufferSize(this.trailViewport.resolution.value);
+    this.trailViewport.pixelRatio.value = ratio;
+    this.background.setPixelRatio(ratio);
   };
 }
