@@ -2,6 +2,9 @@
 
 :root {
   --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Overshoots a little, so a released control bounces back. */
+  --ui-ease-release: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ui-press-scale: 0.97;
   --font-serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
 }
 
@@ -25,7 +28,6 @@
   --ui-solid-hover: rgb(196 184 255);
   --ui-solid-text: rgb(12 9 28);
   --ui-radius: 0;
-  --ui-lift: 0;
 }
 
 /* The three-body simulator: glass over deep space. */
@@ -43,6 +45,9 @@
   --ui-shadow: 0 24px 60px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.1);
   --ui-shadow-hover: 0 0 16px rgb(0 0 0 / 0.3);
   --ui-radius: 999px;
+  /* Settles without bouncing, and the round controls sink a little further. */
+  --ui-ease-release: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-icon-press-scale: 0.95;
 }
 
 /* Poems: a large sheet of rice paper on a silk mount, written in ink and sealed in cinnabar. */
@@ -66,7 +71,6 @@
   --ui-glass: transparent;
   --ui-shadow: none;
   --ui-radius: 0;
-  --ui-lift: 0;
 }
 
 /* Styled after a 1930s general-staff operations map. */

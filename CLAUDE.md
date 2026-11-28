@@ -22,7 +22,7 @@ npm test              # Vitest
 ## Structure
 
 - `index.html`, `src/main.ts`, `src/App.vue` — single entry point
-- `src/router/` — `paths.ts` lists page and legacy URLs; it is shared with the build plugin, so keep it free of Vue and DOM imports
+- `src/router/` — `paths.ts` lists page and legacy URLs; it is shared with the build plugin, so keep it free of Vue and DOM imports. `pageVeil.ts` covers the first load and route changes with the `#veil` element, whose markup and critical CSS are inline in `index.html`; `data-page` changes while the page is covered
 - `src/composables/` — shared helpers that clean up on unmount (window events, timers, frame throttling)
 - `src/components/` — shared components (`HomeLink`, `SvgIcon`)
 - `src/styles/` — `base.css`, `themes.css` (per-page `--ui-*` tokens) and `ui.css` (shared `ui-*` classes)
@@ -34,6 +34,10 @@ npm test              # Vitest
 - `build/spaEntries.ts` — copies `index.html` to a file per route, legacy URL and `404.html` so deep links work on GitHub Pages
 
 To add a page: add its path to `src/router/paths.ts`, a route in `src/router/index.ts`, a planet in `home/system/starSystem.ts` and a theme in `themes.css`.
+
+## Before committing
+
+Update the documentation in the same commit as the change it describes. Check `CLAUDE.md` (structure, commands, conventions) and `README.md` (commands, project structure, pages, dependencies, credits, screenshots in `docs/`).
 
 ## Commit messages
 
@@ -57,6 +61,7 @@ Write commit messages in English, in this format:
 - Vue components use `<script setup lang="ts">`.
 - Keep game rules and physics free of Vue and DOM code so they can be unit tested. Do not make three.js objects reactive.
 - Reuse the `ui-*` classes (glass, button, icon button, range, scroll) and `--ui-*` tokens before writing new styles; add colours as theme tokens, not literals in components. Keep shared selectors at single-class specificity so scoped rules can override them.
+- Button and range motion lives in `ui.css`: buttons shrink when pressed and do not lift on hover. Tune it per page through the `--ui-ease-release`, `--ui-press-scale` and `--ui-icon-press-scale` tokens, and keep movement off under `prefers-reduced-motion`.
 - Prefer scoped styles. Page-wide rules go in the page's CSS file and must be guarded by `[data-page='<route name>']`, because every page shares one document.
 - Anything registered on `window` or scheduled with a timer or animation frame must be released on unmount.
 

@@ -13,9 +13,119 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=IBM+Plex+Mono:wght@300;400&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@400;600;700;900&display=swap"
     />
+    <!-- Inline so the veil is painted before the bundle arrives, on every deep-link copy too. -->
+    <style>
+      .veil {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: grid;
+        place-items: center;
+        background: #030407;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+          opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+          visibility 0.28s;
+      }
+
+      /* Blocks clicks while covered so a second click cannot start another navigation. */
+      .veil.is-covering {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      .veil__loader {
+        opacity: 0;
+      }
+
+      /* Delayed so quick navigations never flash the loader. */
+      .veil.is-loading .veil__loader {
+        animation: veil-appear 0.3s ease 0.5s forwards;
+      }
+
+      /* A loader that has not appeared yet stays hidden while the veil fades out. */
+      .veil:not(.is-covering) .veil__loader {
+        animation-play-state: paused;
+      }
+
+      .veil__orbit {
+        position: relative;
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 1px solid rgb(233 235 240 / 0.16);
+        border-radius: 50%;
+        animation: veil-orbit 1.6s linear infinite;
+      }
+
+      .veil__orbit::before {
+        content: '';
+        position: absolute;
+        inset: 42%;
+        border-radius: 50%;
+        background: rgb(255 214 160 / 0.85);
+        box-shadow: 0 0 10px rgb(255 214 160 / 0.6);
+      }
+
+      .veil__orbit span {
+        position: absolute;
+        top: -3px;
+        left: calc(50% - 3px);
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgb(168 150 255);
+        box-shadow: 0 0 8px rgb(168 150 255);
+      }
+
+      .veil__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      @keyframes veil-appear {
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes veil-orbit {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes veil-pulse {
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .veil {
+          transition-duration: 0.12s;
+        }
+
+        .veil__orbit {
+          animation: veil-pulse 2s ease-in-out infinite;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="veil" class="veil is-covering is-loading" role="status" aria-live="polite">
+      <div class="veil__loader" aria-hidden="true">
+        <div class="veil__orbit"><span></span></div>
+      </div>
+      <span class="veil__label">載入中</span>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

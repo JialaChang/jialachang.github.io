@@ -49,7 +49,7 @@ npm run dev
 └── src/
     ├── main.ts
     ├── App.vue
-    ├── router/             ← 路由與舊網址對照
+    ├── router/             ← 路由、舊網址對照與頁面切換遮罩
     ├── components/         ← 跨頁共用元件
     ├── composables/        ← 跨頁共用邏輯
     ├── styles/             ← 主題色與共用樣式

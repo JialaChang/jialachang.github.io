@@ -1,4 +1,12 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
+import {
+  createRouter,
+  createWebHistory,
+  isNavigationFailure,
+  loadRouteLocation,
+  NavigationFailureType,
+  type RouteRecordRaw,
+} from 'vue-router';
+import { coverPage, revealPage } from './pageVeil';
 import { LEGACY_PATHS, PAGE_PATHS } from './paths';
 
 const SITE_NAME = 'Starle Web';
@@ -48,10 +56,27 @@ export const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 });
 
-router.afterEach((to) => {
-  const { title, quote } = to.meta;
-  document.title = title ? `${SITE_NAME} — ${title}` : SITE_NAME;
-  // Page-level html/body styles key off this attribute so they cannot leak between routes.
-  document.documentElement.dataset.page = String(to.name);
-  if (quote) console.log(quote);
+router.beforeEach(async (to, from) => {
+  // The first navigation starts already covered, and staying on a page needs no transition.
+  if (from.matched.length === 0 || to.path === from.path) return;
+  // The page chunk downloads while the veil fades in.
+  await Promise.all([coverPage(), loadRouteLocation(to)]);
 });
+
+router.afterEach((to, _from, failure) => {
+  // The navigation that cancelled this one is still running and reveals the page itself.
+  if (isNavigationFailure(failure, NavigationFailureType.cancelled)) return;
+
+  if (!failure) {
+    const { title, quote } = to.meta;
+    document.title = title ? `${SITE_NAME} — ${title}` : SITE_NAME;
+    // Page-level html/body styles key off this attribute so they cannot leak between routes.
+    // It changes behind the veil, so the page being left never shows the next theme.
+    document.documentElement.dataset.page = String(to.name);
+    if (quote) console.log(quote);
+  }
+  void revealPage();
+});
+
+// A page chunk that fails to load must not leave the veil up.
+router.onError(() => void revealPage());
