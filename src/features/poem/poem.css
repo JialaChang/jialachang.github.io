@@ -1,17 +1,22 @@
-:root[data-page='poem'] {
-  --text-poem: rgb(68, 68, 68);
-}
-
 [data-page='poem'] body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
   overflow: hidden;
 
-  background-color: #f4f7f6;
-  background-image: radial-gradient(var(--ui-text) 0.4px, transparent 0.8px);
-  background-size: 30px 30px;
+  background-color: var(--mount);
+  color: var(--ink);
+  font-family: var(--font-kai);
+}
 
-  color: rgb(51, 51, 51);
-  font-family: var(--font-serif);
+/* The fibre noise is greyscale with alpha, so it darkens whatever paper colour sits beneath it. */
+[data-page='poem'] .poem-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7 0.22' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.27 0 0 0 0 0.16 0 0 0 0.45 -0.17'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  box-shadow: var(--sheet-shadow);
 }

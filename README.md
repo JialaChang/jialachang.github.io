@@ -5,12 +5,12 @@
 **網站連結**：[jialachang.github.io](https://jialachang.github.io/)
 
 <p align="center">
-  <img src="./docs/main.png" width="48%" alt="主頁">
-  <img src="./docs/threebody.png" width="48%" alt="三體模擬器">
+  <img src="./docs/main.webp" width="48%" alt="主頁">
+  <img src="./docs/threebody.webp" width="48%" alt="三體模擬器">
 </p>
 <p align="center">
-  <img src="./docs/poem.png" width="48%" alt="詩詞推薦頁">
-  <img src="./docs/resistance.png" width="48%" alt="抗戰到底・一九三七">
+  <img src="./docs/poem.webp" width="48%" alt="詩詞推薦頁">
+  <img src="./docs/resistance.webp" width="48%" alt="抗戰到底・一九三七">
 </p>
 
 ## 本地開發
@@ -45,7 +45,7 @@ npm run dev
 ├── index.html              ← 唯一入口
 ├── build/                  ← 為每個路由產生 HTML 的 Vite plugin
 ├── public/                 ← 原樣複製的靜態檔案
-├── docs/                   ← README 截圖
+├── docs/                   ← README 截圖與改繪地圖
 └── src/
     ├── main.ts
     ├── App.vue
@@ -53,11 +53,13 @@ npm run dev
     ├── components/         ← 跨頁共用元件
     ├── composables/        ← 跨頁共用邏輯
     ├── styles/             ← 主題色與共用樣式
-    └── features/
+    └── features/           ← 每頁一個資料夾，含頁面元件與專用程式
         ├── home/           ← 主頁
         │   ├── system/     ← 星系資料與幾何運算
         │   └── rendering/  ← Canvas 與 WebGL 繪製
         ├── poem/           ← 詩詞推薦頁
+        │   ├── data/       ← 詩作與篆印字形
+        │   └── sheet/      ← 版面與鏡頭運算
         ├── threebody/      ← 三體模擬器
         │   ├── simulation/ ← 物理運算
         │   └── rendering/  ← three.js 渲染
@@ -82,7 +84,8 @@ npm run dev
 | Vite、TypeScript | 建置與型別檢查 |
 | Three.js r160 | 三體模擬器 3D 渲染 |
 | Google Fonts — Cormorant Garamond、IBM Plex Mono | 主頁標題與數據字型 |
-| Google Fonts — Noto Serif TC | 主頁、詩詞頁、抗戰頁中文字型 |
+| Google Fonts — Noto Serif TC | 主頁、抗戰頁中文字型 |
+| Google Fonts — LXGW WenKai TC（霞鶩文楷） | 詩詞頁字型 |
 
 ## 授權與來源
 

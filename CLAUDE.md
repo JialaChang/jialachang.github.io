@@ -23,12 +23,13 @@ npm test              # Vitest
 
 - `index.html`, `src/main.ts`, `src/App.vue` — single entry point
 - `src/router/` — `paths.ts` lists page and legacy URLs; it is shared with the build plugin, so keep it free of Vue and DOM imports
-- `src/composables/` — shared helpers that clean up on unmount (window events, timers, frame throttling, wheel/key step input)
+- `src/composables/` — shared helpers that clean up on unmount (window events, timers, frame throttling)
 - `src/components/` — shared components (`HomeLink`, `SvgIcon`)
 - `src/styles/` — `base.css`, `themes.css` (per-page `--ui-*` tokens) and `ui.css` (shared `ui-*` classes)
 - `src/features/<page>/` — one folder per page (`home`, `poem`, `threebody`, `resistance`) with its view, components, composables, data and page CSS
   - `home/`: `system/` (pure data and geometry, one planet per page) → `rendering/` (stacked Canvas 2D layers, with the planets in WebGL 2 between them) → Vue UI
   - `threebody/`: `simulation/` (pure physics) → `rendering/` (three.js, pinned to 0.160.0) → Vue UI
+  - `poem/`: `data/` and `sheet/` (pure layout and camera maths) → `composables/usePanZoom.ts` → components
   - `resistance/`: `model/` (pure game rules) → `composables/useResistanceGame.ts` (controller) → components (SVG map and panels). `data/mapData.ts` is adapted from a Wikimedia Commons map (CC BY-SA 4.0); keep the attribution
 - `build/spaEntries.ts` — copies `index.html` to a file per route, legacy URL and `404.html` so deep links work on GitHub Pages
 
