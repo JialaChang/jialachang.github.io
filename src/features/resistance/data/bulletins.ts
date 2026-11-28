@@ -5,7 +5,7 @@ export const MASTHEAD = '戰時號外';
 // A decision reaches the player as a confidential telegram rather than as news.
 export const TELEGRAM_MASTHEAD = '密電';
 
-const JOINED_EFFECT = '此後中央軍可進駐其轄區，其部隊亦可調入中央各省。';
+const JOINED_EFFECT = '此後中央軍與其部隊可互相進出轄區。';
 
 export const BULLETINS: Record<BulletinId, Bulletin> = {
   ...EVENT_BULLETINS,
@@ -62,7 +62,7 @@ export const BULLETINS: Record<BulletinId, Bulletin> = {
     date: '民國二十九年三月三十一日',
     headline: '汪逆組織偽府',
     body: '汪兆銘在南京成立偽政府，甘為敵寇傀儡，全國聲討。',
-    effect: '關內淪陷區的日方徵兵加倍。',
+    effect: '汪偽政權接管淪陷的南京、江蘇；關內淪陷區的日方徵兵加倍。',
   },
   hundred: {
     date: '民國二十九年八月二十一日',
@@ -126,10 +126,15 @@ export const BULLETINS: Record<BulletinId, Bulletin> = {
     effect: JOINED_EFFECT,
   },
   ccpJoins: {
-    date: '民國二十六年九月二十二日',
     headline: '中共宣布共赴國難',
     body: '中共發表宣言，取消蘇維埃政府，紅軍改編為國軍，開赴前線抗日。',
     effect: '中共加入統一戰線，敵後游擊隨之展開。',
+  },
+  xinjiang: {
+    date: '民國三十一年九月',
+    headline: '新疆轉向中央',
+    body: '新疆督辦盛世才與蘇聯疏遠，轉向中央。軍政漸歸重慶，西北通道自此打開。',
+    effect: '新疆併入我方轄區，中央軍進駐四萬。',
   },
   wuhan: { headline: '武漢會戰' },
   changsha: { headline: '長沙會戰' },

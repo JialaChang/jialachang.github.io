@@ -8,13 +8,15 @@ import type { Province } from '../model/Province';
 const props = defineProps<{
   from: Province;
   to: Province;
+  // The government's troops that may go.
+  available: number;
   chance: (troops: number) => number;
   strengths: { attack: number; defense: number };
 }>();
 const emit = defineEmits<{ confirm: [troops: number]; cancel: [] }>();
 
-const troops = ref(props.from.army);
-const isAttack = computed(() => sideOf(props.to.owner) !== sideOf(props.from.owner));
+const troops = ref(props.available);
+const isAttack = computed(() => sideOf(props.to.owner) !== 'resistance');
 const percent = computed(() => Math.round(props.chance(troops.value) * 100));
 // What weighs on the battle, one line each.
 const factors = computed(() => {
@@ -28,7 +30,7 @@ const factors = computed(() => {
 });
 
 function setHalf(): void {
-  troops.value = Math.max(1, Math.floor(props.from.army / 2));
+  troops.value = Math.max(1, Math.floor(props.available / 2));
 }
 </script>
 
@@ -36,7 +38,7 @@ function setHalf(): void {
   <div class="move-dialog">
     <div class="move-card">
       <h3 class="move-title">
-        {{ from.name }} → {{ to.name }}{{ isAttack ? `（進攻，守軍 ${to.army} 萬）` : '（調動）' }}
+        {{ from.name }} → {{ to.name }}{{ isAttack ? `（進攻，守軍 ${to.total} 萬）` : '（調動）' }}
       </h3>
       <div class="move-count-row">
         <span class="move-count">{{ troops }}</span>
@@ -55,13 +57,13 @@ function setHalf(): void {
         class="ui-range"
         type="range"
         min="1"
-        :max="from.army"
+        :max="available"
         aria-label="出兵數量"
       />
       <div class="move-quick">
         <button type="button" class="ui-button" @click="troops = 1">1</button>
         <button type="button" class="ui-button" @click="setHalf">一半</button>
-        <button type="button" class="ui-button" @click="troops = from.army">全部</button>
+        <button type="button" class="ui-button" @click="troops = available">全部</button>
       </div>
       <div class="move-actions">
         <button type="button" class="ui-button" @click="emit('cancel')">取消</button>

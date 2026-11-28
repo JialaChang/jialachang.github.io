@@ -5,10 +5,12 @@ import { PROVINCE_NAME } from '../../data/scenario';
 import { JOIN_AT } from '../../data/unitedFront';
 import { BORDER_FRONTS } from '../../model/borderFronts';
 import type { Game } from '../../model/Game';
+import { POSTURE_NAME, type Posture } from '../../data/diplomacy';
 import type { ProvinceId } from '../../model/types';
 import { WARLORD_IDS } from '../../model/unitedFront';
 
 const props = defineProps<{ game: Game }>();
+const emit = defineEmits<{ posture: [posture: Posture] }>();
 
 const armies = computed(() =>
   WARLORD_IDS.map((id) => ({
@@ -16,10 +18,16 @@ const armies = computed(() =>
     name: FACTIONS[id].name,
     willingness: props.game.war.front.willingness[id],
     joined: props.game.war.front.joined.has(id),
+    gone: props.game.war.front.defected.has(id),
   })),
 );
 
-const ccpJoined = computed(() => props.game.war.front.joined.has('ccp'));
+const postures: Posture[] = ['resist', 'talks'];
+
+const ccp = computed(() => ({
+  joined: props.game.war.front.joined.has('ccp'),
+  willingness: props.game.war.front.willingness.ccp,
+}));
 
 const bands = computed(() =>
   (Object.entries(props.game.war.bands) as [ProvinceId, number][])
@@ -50,22 +58,52 @@ const fronts = computed(() =>
     <section>
       <h3 class="heading">抗日民族統一戰線</h3>
       <p class="note">
-        各軍意願達 100 即加入。日軍逼近或進攻其轄區、南京失守及重大戰事，都會提高意願。
+        信任達 50
+        即加入，加入後不再退出。日軍進逼、重大戰事會提高信任；未加入者若被日方拉攏過頭，會連人帶地投向偽政權。
       </p>
       <div v-for="army in armies" :key="army.id" class="army">
         <span class="army-name"
           ><i class="swatch" :class="`faction-${army.id}`"></i>{{ army.name }}</span
         >
         <meter class="meter" min="0" :max="JOIN_AT" :value="army.willingness"></meter>
-        <span class="state">{{ army.joined ? '已加入' : `意願 ${army.willingness}` }}</span>
+        <span class="state">{{
+          army.joined ? '已加入' : army.gone ? '已叛降' : `信任 ${army.willingness}`
+        }}</span>
       </div>
       <div class="army">
         <span class="army-name"><i class="swatch faction-ccp"></i>中共</span>
-        <meter class="meter" min="0" :max="JOIN_AT" :value="ccpJoined ? JOIN_AT : 0"></meter>
-        <span class="state">{{ ccpJoined ? '已加入' : '九月表態' }}</span>
+        <meter class="meter" min="0" :max="JOIN_AT" :value="ccp.willingness"></meter>
+        <span class="state">{{ ccp.joined ? '已加入' : `信任 ${ccp.willingness}` }}</span>
       </div>
     </section>
     <section>
+      <h3 class="heading">對日態度</h3>
+      <p class="note">
+        日方意志越高，增兵與進攻越猛；我方決心影響徵兵。議和能削弱日方攻勢，卻會磨損我方決心。選定後至少維持六個月。
+      </p>
+      <div class="army">
+        <span class="army-name"><i class="swatch faction-jap"></i>日方意志</span>
+        <meter class="meter" min="0" max="100" :value="game.war.japanResolve"></meter>
+        <span class="state">{{ game.war.japanResolve }}</span>
+      </div>
+      <div class="army">
+        <span class="army-name"><i class="swatch faction-roc"></i>我方決心</span>
+        <meter class="meter" min="0" max="100" :value="game.war.rocResolve"></meter>
+        <span class="state">{{ game.war.rocResolve }}</span>
+      </div>
+      <div class="postures">
+        <button
+          v-for="posture in postures"
+          :key="posture"
+          type="button"
+          class="posture ui-button"
+          :aria-pressed="game.war.posture === posture"
+          :disabled="game.war.posture !== posture && !game.canChangePosture()"
+          @click="emit('posture', posture)"
+        >
+          {{ POSTURE_NAME[posture] }}
+        </button>
+      </div>
       <h3 class="heading">中共敵後游擊</h3>
       <p class="note">{{ bands || '敵後尚無游擊隊。' }}</p>
       <h3 class="heading">外援</h3>
@@ -129,5 +167,21 @@ const fronts = computed(() =>
 
 .state {
   text-align: right;
+}
+
+.postures {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.posture {
+  flex: 1;
+  font-size: 0.82rem;
+}
+
+.posture[aria-pressed='true'] {
+  border-color: var(--ink);
+  font-weight: 700;
 }
 </style>

@@ -55,6 +55,16 @@
   --faction-bright: var(--ma-bright);
 }
 
+[data-page='resistance'] .faction-manchukuo {
+  --faction: var(--manchukuo);
+  --faction-bright: var(--manchukuo-bright);
+}
+
+[data-page='resistance'] .faction-wang {
+  --faction: var(--wang);
+  --faction-bright: var(--wang-bright);
+}
+
 [data-page='resistance'] .faction-ccp {
   --faction: var(--ccp);
   --faction-bright: var(--ccp-bright);

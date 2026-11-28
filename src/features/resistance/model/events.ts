@@ -1,7 +1,8 @@
 import { MANPOWER } from '../data/provinces';
 import { sideOf } from '../data/factions';
 import type { Game } from './Game';
-import type { BulletinId, ChoiceId, ProvinceId } from './types';
+import { japanAdvancing, japanHolds, menaced } from './situation';
+import type { BulletinId, ChoiceId } from './types';
 import type { Rule } from './war';
 
 // A province this populous (in millions) sends refugees on the road when it falls.
@@ -18,6 +19,7 @@ const COMFORT_TROOPS = 3;
 const SHIPPED_TROOPS = 10;
 const EXPEDITION_TROOPS = 8;
 const STILWELL_TROOPS = 10;
+const XINJIANG_TROOPS = 4;
 const YEAR = 12;
 // How long a lasting change to recruitment holds, counting the month it takes to begin.
 const ONE_YEAR_ON = YEAR + 1;
@@ -25,19 +27,28 @@ const TWO_YEARS_ON = 2 * YEAR + 1;
 // A levy begins with the next month's, so it ends one month later than it lasts.
 const HALF_YEAR = 6;
 
-const bordersJapan = (game: Game, id: ProvinceId) =>
-  game.neighborsOf(id).some((next) => game.get(next).owner === 'jap');
-
 const between = (game: Game, from: number, to: number) =>
   game.turnNumber >= from && game.turnNumber <= to;
 
 // In the order the news breaks, after the campaigns of the same month.
 export const EVENT_RULES: Rule[] = [
   { id: 'sovietPact', turn: 2, apply: (game) => game.muster(SOVIET_TROOPS) },
-  { id: 'airDay', turn: 2, at: 'turnEnd' },
-  { id: 'warehouse', turn: 4, when: (game) => game.hasPublished('shanghai') },
-  { id: 'treasures', turn: 5, when: (game) => game.holds('nanjing') },
-  { id: 'lianda', turn: 10, when: (game) => game.holds('yunnan') },
+  { id: 'airDay', turn: 2, at: 'turnEnd', when: (game) => game.holds('zhejiang') },
+  {
+    id: 'warehouse',
+    when: (game) => between(game, 3, 8) && japanHolds(game, 'shanghai'),
+  },
+  {
+    id: 'treasures',
+    turn: 5,
+    when: (game) =>
+      game.holds('nanjing') && (japanHolds(game, 'shanghai') || menaced(game, 'jiangsu')),
+  },
+  {
+    id: 'lianda',
+    turn: 10,
+    when: (game) => game.holds('yunnan') && japanHolds(game, 'beiping', 'tianjin'),
+  },
   { id: 'leaflets', turn: 11, when: (game) => game.holds('hankou') },
   {
     id: 'yichang',
@@ -45,36 +56,58 @@ export const EVENT_RULES: Rule[] = [
       between(game, 12, 30) &&
       game.holds('hankou') &&
       game.holds('hubei') &&
-      (bordersJapan(game, 'hubei') || bordersJapan(game, 'hankou')),
+      menaced(game, 'hubei', 'hankou'),
   },
   {
     id: 'changshaFire',
-    when: (game) => between(game, 17, 40) && game.holds('hunan') && bordersJapan(game, 'hunan'),
+    when: (game) => between(game, 17, 40) && menaced(game, 'hunan'),
   },
-  { id: 'wangTelegram', turn: 18 },
+  { id: 'wangTelegram', turn: 18, when: (game) => japanHolds(game, 'nanjing') },
   {
     id: 'overseas',
     turn: 20,
     when: (game) => game.holds('yunnan'),
     apply: (game) => game.muster(OVERSEAS_TROOPS),
   },
-  { id: 'airRaids', turn: 23, when: (game) => game.holds('chongqing') },
-  { id: 'zhangZizhong', turn: 35 },
+  {
+    id: 'airRaids',
+    turn: 23,
+    when: (game) => game.holds('chongqing') && japanHolds(game, 'hankou', 'hubei'),
+  },
+  { id: 'zhangZizhong', turn: 35, when: (game) => menaced(game, 'hubei') },
   { id: 'landTax', turn: 48 },
-  { id: 'flyingTigers', turn: 54, when: (game) => game.holds('yunnan') },
-  { id: 'expedition', turn: 57, when: (game) => game.holds('yunnan') },
+  {
+    id: 'flyingTigers',
+    turn: 54,
+    when: (game) => game.holds('yunnan') && game.war.fronts.indochina !== undefined,
+  },
+  {
+    id: 'expedition',
+    turn: 57,
+    when: (game) => game.holds('yunnan') && japanAdvancing(game),
+  },
+  {
+    id: 'xinjiang',
+    turn: 63,
+    when: (game) => game.holds('gansu'),
+    apply: (game) => game.joinXinjiang(XINJIANG_TROOPS),
+  },
   { id: 'famine', turn: 61, when: (game) => game.holds('henan') },
   { id: 'newTreaties', turn: 67 },
   { id: 'madameSpeech', turn: 68 },
   { id: 'inflation', turn: 73 },
   { id: 'youthArmy', turn: 88, apply: (game) => game.muster(YOUTH_TROOPS) },
-  { id: 'stilwell', turn: 88, when: (game) => game.war.aid },
+  {
+    id: 'stilwell',
+    turn: 88,
+    when: (game) => game.war.aid && game.war.fronts.burma !== undefined,
+  },
   // The rest wait for what the war brings, whenever that is.
   {
     id: 'refugees',
     when: (game) =>
       Array.from(game.provinces.values()).some(
-        ({ id, owner }) => owner === 'jap' && MANPOWER[id] >= POPULOUS,
+        ({ id, owner }) => sideOf(owner) === 'japan' && MANPOWER[id] >= POPULOUS,
       ),
   },
   {
@@ -178,7 +211,7 @@ export const DECISIONS: Partial<Record<BulletinId, Partial<Record<ChoiceId, Outc
       report: '史迪威接掌指揮，中央軍一部調赴緬甸。',
       apply: (game) => {
         game.war.aidFactor = 2;
-        game.detach(game.strongest(), STILWELL_TROOPS);
+        game.detach(game.strongest(), STILWELL_TROOPS, 'roc');
       },
     },
     recall: {

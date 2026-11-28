@@ -16,7 +16,6 @@ export const EVENT_BULLETINS = {
     body: '敵機來襲杭州，我空軍升空迎擊。高志航率隊於筧橋上空擊落敵機，首開紀錄。',
   },
   warehouse: {
-    date: '民國二十六年十月二十六日',
     headline: '八百壯士守四行',
     body: '我軍西撤，謝晉元團副率四百餘人堅守蘇州河畔四行倉庫。隔河市民爭送食物，女童軍冒險獻旗。',
   },
@@ -106,7 +105,7 @@ export const EVENT_BULLETINS = {
     ],
   },
   changshaBurnt: {
-    headline: '長沙大火',
+    headline: '文夕大火',
     body: '長沙全城起火，數日不熄，房屋大半焚毀，未及撤離的民眾死傷慘重。',
   },
   yichang: {

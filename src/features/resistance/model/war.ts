@@ -1,9 +1,17 @@
+import {
+  MORALE_MAX,
+  MORALE_MIN,
+  POSTURE_HOLD,
+  RESOLVE_START,
+  type Posture,
+} from '../data/diplomacy';
 import { FACTIONS, sideOf } from '../data/factions';
 import { openFront, type FrontStrengths } from './borderFronts';
 import { EVENT_RULES } from './events';
 import type { Game } from './Game';
 import type { Bands } from './guerrillas';
 import type { Province } from './Province';
+import { bordersJapan, japanAdvancing, japanHolds, menaced, OLD_OCCUPATION } from './situation';
 import type { BulletinId, NationId, ProvinceId } from './types';
 import { createFrontState, type FrontState } from './unitedFront';
 
@@ -11,6 +19,13 @@ import { createFrontState, type FrontState } from './unitedFront';
 export interface WarState {
   guerrilla: 0 | 1 | 2;
   puppetRegime: boolean;
+  // How set each government is on the war, and the attitude the player has taken.
+  japanResolve: number;
+  rocResolve: number;
+  posture: Posture;
+  postureSince: number;
+  // Set once the landing at 上海 has been beaten off, which turns Japan's campaign north.
+  shanghaiRepelled: boolean;
   aid: boolean;
   aidNeedsYunnan: boolean;
   // The last month in which the victory at 台兒莊 still lifts the armies nearby.
@@ -45,6 +60,11 @@ export interface Levy {
 export const createWarState = (): WarState => ({
   guerrilla: 0,
   puppetRegime: false,
+  japanResolve: RESOLVE_START,
+  rocResolve: RESOLVE_START,
+  posture: 'resist',
+  postureSince: -POSTURE_HOLD,
+  shanghaiRepelled: false,
   aid: false,
   aidNeedsYunnan: false,
   moraleUntil: 0,
@@ -63,7 +83,7 @@ export const createWarState = (): WarState => ({
 });
 
 function levyApplies({ who }: Levy, owner: NationId): boolean {
-  if (who === 'japan') return owner === 'jap';
+  if (who === 'japan') return sideOf(owner) === 'japan';
   if (who === 'government') return owner === 'roc';
   if (who === 'allies') return FACTIONS[owner].regional === true;
   return sideOf(owner) === 'resistance';
@@ -80,30 +100,23 @@ const NORTH_CHINA: ProvinceId[] = [
   'tianjin',
   'qingdao',
 ];
-// Held since before the war, so neither guerrillas nor the puppet regime changes them.
-const OLD_OCCUPATION: ProvinceId[] = [
-  'liaoning',
-  'jilin',
-  'heilongjiang',
-  'rehe',
-  'chahar',
-  'taiwan',
-  'shenyang',
-  'haerbin',
-];
 const MORALE_PROVINCES: ProvinceId[] = ['shandong', 'jiangsu'];
 const MORALE_BONUS = 1.3;
 const AID_BONUS = 0.1;
 const GUERRILLA_YIELD = [1, 0.5, 0.25] as const;
 export const FLOOD_TURNS = 12;
 const MORALE_TURNS = 3;
-const LANDING_TROOPS = 14;
+const LANDING_TROOPS = 22;
 const ICHIGO_TROOPS = 30;
+const WANG_TROOPS = 8;
+
+export const morale = (resolve: number): number =>
+  MORALE_MIN + ((MORALE_MAX - MORALE_MIN) * resolve) / 100;
 
 export function recruitFactor(game: Game, province: Province): number {
   const { war } = game;
   const { id, owner } = province;
-  let factor = 1;
+  let factor = sideOf(owner) === 'resistance' ? morale(war.rocResolve) : 1;
   if (war.breached) {
     if (id === 'henan') return 0;
     if (id === 'anhui' || id === 'jiangsu') factor *= 0.5;
@@ -112,7 +125,7 @@ export function recruitFactor(game: Game, province: Province): number {
     const here = !levy.provinces || levy.provinces.includes(id);
     if (here && game.turnNumber < levy.until && levyApplies(levy, owner)) factor *= levy.factor;
   }
-  if (owner !== 'jap') return factor;
+  if (sideOf(owner) !== 'japan') return factor;
   if (NORTH_CHINA.includes(id)) factor *= GUERRILLA_YIELD[war.guerrilla];
   if (war.puppetRegime && !OLD_OCCUPATION.includes(id)) factor *= 2;
   return factor;
@@ -136,7 +149,7 @@ export function adjustQuality(
 
 // The flood keeps Japan out of 河南 for a year.
 export const isFlooded = (game: Game, mover: NationId, targetId: ProvinceId): boolean =>
-  mover === 'jap' && targetId === 'henan' && game.turnNumber < game.war.floodedUntil;
+  sideOf(mover) === 'japan' && targetId === 'henan' && game.turnNumber < game.war.floodedUntil;
 
 // News of what happened during a month waits until it is over.
 export type NewsTime = 'turnStart' | 'turnEnd';
@@ -159,12 +172,11 @@ const CAMPAIGN_RULES: Rule[] = [
     when: (game) => game.holds('shanghai'),
     apply: (game) => game.planLanding('shanghai', LANDING_TROOPS),
   },
-  { id: 'ccpJoins', turn: 3, apply: (game) => game.war.front.joined.add('ccp') },
   { id: 'pingxing', turn: 3, at: 'turnEnd', apply: (game) => (game.war.guerrilla = 1) },
   {
     id: 'taierzhuang',
     turn: 10,
-    when: (game) => MORALE_PROVINCES.some((id) => game.holds(id)),
+    when: (game) => menaced(game, ...MORALE_PROVINCES),
     apply: (game) => (game.war.moraleUntil = game.turnNumber + MORALE_TURNS),
   },
   {
@@ -175,17 +187,36 @@ const CAMPAIGN_RULES: Rule[] = [
       game.turnNumber <= 22 &&
       game.holds('henan') &&
       game.holds('hankou') &&
-      game.neighborsOf('henan').some((id) => game.get(id).owner === 'jap'),
+      bordersJapan(game, 'henan'),
   },
   {
     id: 'dayawan',
     turn: 16,
-    when: (game) => game.holds('guangdong'),
+    when: (game) => game.holds('guangdong') && japanAdvancing(game),
     apply: (game) => game.planLanding('guangdong', LANDING_TROOPS),
   },
-  { id: 'wang', turn: 33, apply: (game) => (game.war.puppetRegime = true) },
-  { id: 'hundred', turn: 38, apply: (game) => (game.war.guerrilla = 2) },
-  { id: 'indochina', turn: 39, apply: (game) => openFront(game.war.fronts, 'indochina') },
+  {
+    id: 'wang',
+    turn: 33,
+    // His government sits in 南京, and follows from his call for peace.
+    when: (game) => game.hasPublished('wangTelegram') && japanHolds(game, 'nanjing'),
+    apply: (game) => {
+      game.war.puppetRegime = true;
+      game.raiseWangRegime(WANG_TROOPS);
+    },
+  },
+  {
+    id: 'hundred',
+    turn: 38,
+    when: (game) => japanHolds(game, 'hebei', 'shanxi', 'shandong', 'henan', 'beiping'),
+    apply: (game) => (game.war.guerrilla = 2),
+  },
+  {
+    id: 'indochina',
+    turn: 39,
+    when: japanAdvancing,
+    apply: (game) => openFront(game.war.fronts, 'indochina'),
+  },
   {
     id: 'pacific',
     turn: 54,
@@ -197,6 +228,7 @@ const CAMPAIGN_RULES: Rule[] = [
   {
     id: 'burma',
     turn: 59,
+    when: japanAdvancing,
     apply: (game) => {
       game.war.aidNeedsYunnan = true;
       openFront(game.war.fronts, 'burma');
@@ -207,6 +239,7 @@ const CAMPAIGN_RULES: Rule[] = [
   {
     id: 'ichigo',
     turn: 82,
+    when: (game) => japanAdvancing(game) && menaced(game, 'henan'),
     apply: (game) => game.reinforceFront('henan', ICHIGO_TROOPS),
   },
 ];

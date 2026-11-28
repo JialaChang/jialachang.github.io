@@ -9,7 +9,7 @@ export function playAiPhase(game: Game, onEvent: (event: GameEvent) => void = ()
   for (let i = 0; i < MAX_MOVES_PER_PHASE; i++) {
     const move = nextAiMove(game);
     if (!move) return;
-    game.execAction(move.fromId, move.toId, move.troops).forEach(onEvent);
+    game.execAction(move.fromId, move.toId, move.troops, move.faction).forEach(onEvent);
   }
 }
 
@@ -42,7 +42,7 @@ export function playOut(
     for (let i = 0; i < MAX_MOVES_PER_PHASE; i++) {
       const move = player(game);
       if (!move) break;
-      game.execAction(move.fromId, move.toId, move.troops).forEach(onEvent);
+      game.execAction(move.fromId, move.toId, move.troops, move.faction).forEach(onEvent);
     }
     game.endPhase().forEach(onEvent);
     playAiPhase(game, onEvent);

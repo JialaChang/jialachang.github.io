@@ -1,7 +1,9 @@
 // The regional armies that joined the war under the government but kept their own command.
 export type WarlordId = 'jinsui' | 'gui' | 'chuan' | 'dian' | 'ma';
 // 中共 holds no land of its own: it fights as bands behind the enemy's lines.
-export type NationId = 'roc' | 'jap' | WarlordId | 'ccp' | 'neutral';
+// The governments Japan set up, whose own troops fight at its side.
+export type PuppetId = 'manchukuo' | 'wang';
+export type NationId = 'roc' | 'jap' | WarlordId | PuppetId | 'ccp' | 'neutral';
 // Each month the government moves, then the regional armies, then Japan.
 export type Phase = 'roc' | 'allies' | 'jap';
 export type Side = 'resistance' | 'japan' | 'neutral';
@@ -77,7 +79,17 @@ export interface CapitalSeat {
 
 export type TemplatedKind = 'move' | 'battleWin' | 'battleLose';
 export type EventKind =
-  TemplatedKind | 'retreat' | 'capitalFell' | 'turnChange' | 'recruit' | 'bulletin' | 'gameOver';
+  | TemplatedKind
+  | 'retreat'
+  | 'capitalFell'
+  | 'turnChange'
+  | 'recruit'
+  // News that pops up on its own, and the record of a decision taken.
+  | 'bulletin'
+  | 'decision'
+  // Word of what the enemy is about to do.
+  | 'warning'
+  | 'gameOver';
 
 export type BulletinId =
   | 'lugou'
@@ -125,6 +137,7 @@ export type BulletinId =
   | 'dianJoins'
   | 'maJoins'
   | 'ccpJoins'
+  | 'xinjiang'
   | 'ichigo'
   | 'surrender'
   | 'wuhan'

@@ -45,17 +45,16 @@ export const PROVINCE_NAME: Record<ProvinceId, string> = {
 };
 
 // Who held each province in July 1937, municipalities included.
-const JAPAN: ProvinceId[] = [
-  'taiwan',
-  'heilongjiang',
-  'jilin',
-  'liaoning',
-  'rehe',
-  // The north was already under the Japanese-backed Mongol government of 德王.
-  'chahar',
-  'shenyang',
-  'haerbin',
-];
+// 察哈爾's Mongol government under 德王 answered to Japan's own army there.
+const JAPAN: ProvinceId[] = ['taiwan', 'chahar'];
+const PUPPETS: Partial<Record<ProvinceId, NationId>> = {
+  heilongjiang: 'manchukuo',
+  jilin: 'manchukuo',
+  liaoning: 'manchukuo',
+  rehe: 'manchukuo',
+  shenyang: 'manchukuo',
+  haerbin: 'manchukuo',
+};
 const WARLORDS: Partial<Record<ProvinceId, NationId>> = {
   shanxi: 'jinsui',
   suiyuan: 'jinsui',
@@ -74,21 +73,21 @@ const NEUTRAL: ProvinceId[] = ['menggu', 'xinjiang', 'xizang'];
 export function startOwner(id: ProvinceId): NationId {
   if (JAPAN.includes(id)) return 'jap';
   if (NEUTRAL.includes(id)) return 'neutral';
-  return WARLORDS[id] ?? 'roc';
+  return PUPPETS[id] ?? WARLORDS[id] ?? 'roc';
 }
 
-// Troop counts are in units of 10,000.
+// Troop counts are in units of 10,000, and are the holder's own.
 export const INITIAL_ARMIES: Partial<Record<ProvinceId, number>> = {
-  liaoning: 20,
-  jilin: 10,
-  heilongjiang: 8,
-  rehe: 10,
+  liaoning: 6,
+  jilin: 4,
+  heilongjiang: 4,
+  rehe: 3,
   taiwan: 4,
 
   hebei: 15,
   beiping: 6,
   tianjin: 4,
-  chahar: 4,
+  chahar: 6,
   shandong: 8,
   qingdao: 2,
   jiangsu: 12,
@@ -116,6 +115,14 @@ export const INITIAL_ARMIES: Partial<Record<ProvinceId, number>> = {
   yunnan: 6,
   ningxia: 3,
   qinghai: 3,
+};
+
+// Japanese troops stationed in their client states.
+export const INITIAL_GUESTS: Partial<Record<ProvinceId, Partial<Record<NationId, number>>>> = {
+  liaoning: { jap: 20 },
+  jilin: { jap: 8 },
+  heilongjiang: { jap: 6 },
+  rehe: { jap: 10 },
 };
 
 // Municipalities not yet in play, drawn as part of their host province.

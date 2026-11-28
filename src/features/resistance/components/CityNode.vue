@@ -2,8 +2,9 @@
 import { computed } from 'vue';
 import { MUNICIPALITY_LABEL_OFFSET } from '../data/mapData';
 import type { Province } from '../model/Province';
-import type { MunicipalityId } from '../model/types';
+import type { MunicipalityId, NationId } from '../model/types';
 import ArmyBadge from './ArmyBadge.vue';
+import { badgeRow } from './badgeLayout';
 
 const props = defineProps<{
   province: Province;
@@ -11,6 +12,7 @@ const props = defineProps<{
   targetable: boolean;
   isCapital: boolean;
   cut: boolean;
+  spent: (faction: NationId) => boolean;
 }>();
 
 const offset = computed(() => {
@@ -25,17 +27,17 @@ const anchor = computed<'start' | 'middle' | 'end'>(() => {
 });
 
 // Reading outwards from the city, the name comes first and then its troops.
-const counter = computed(() => {
+const counters = computed(() => {
   const { cx, cy, name } = props.province;
   const { dx, dy } = offset.value;
   // Chinese characters are as wide as the type is tall.
   const width = name.length * (props.isCapital ? 16 : 15);
   const leftwards = anchor.value === 'end';
   const reach = anchor.value === 'middle' ? width / 2 : width;
+  const x = cx + dx + (leftwards ? -reach - 3 : reach + 3);
   return {
-    x: cx + dx + (leftwards ? -reach - 3 : reach + 3),
     y: cy + dy - 10,
-    align: leftwards ? ('end' as const) : ('start' as const),
+    badges: badgeRow(props.province, x, leftwards ? 'end' : 'start'),
   };
 });
 </script>
@@ -70,7 +72,17 @@ const counter = computed(() => {
     >
       {{ province.name }}
     </text>
-    <ArmyBadge v-bind="counter" :army="province.army" :owner="province.owner" :cut="cut" />
+    <ArmyBadge
+      v-for="badge in counters.badges"
+      :key="badge.faction"
+      :x="badge.x"
+      :y="counters.y"
+      align="start"
+      :army="badge.army"
+      :owner="badge.faction"
+      :cut="cut"
+      :spent="spent(badge.faction)"
+    />
   </g>
 </template>
 

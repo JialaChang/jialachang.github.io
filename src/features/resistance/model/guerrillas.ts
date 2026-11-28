@@ -1,4 +1,5 @@
 import type { Random } from '@/math/random';
+import { sideOf } from '../data/factions';
 import type { Game } from './Game';
 import type { GameEvent, ProvinceId } from './types';
 
@@ -23,7 +24,7 @@ export function raiseBands(game: Game, random: Random): void {
   const reach = turnNumber >= CENTRAL_FROM ? [...NORTH, ...CENTRAL] : NORTH;
   for (let i = 0; i < war.guerrilla; i++) {
     const open = reach.filter(
-      (id) => game.get(id).owner === 'jap' && (war.bands[id] ?? 0) < MAX_BAND,
+      (id) => sideOf(game.get(id).owner) === 'japan' && (war.bands[id] ?? 0) < MAX_BAND,
     );
     if (open.length === 0) return;
     const id = open[Math.floor(random() * open.length)]!;
@@ -40,16 +41,18 @@ export function harass(game: Game, random: Random): GameEvent[] {
   for (const id of Object.keys(bands) as ProvinceId[]) {
     const province = game.get(id);
     const band = bands[id]!;
-    if (province.owner !== 'jap') {
+    if (sideOf(province.owner) !== 'japan') {
       delete bands[id];
       continue;
     }
     const expected = band * HARASSMENT;
     const toll = Math.floor(expected) + (random() < expected % 1 ? 1 : 0);
-    const loss = Math.max(0, Math.min(toll, province.army - 1));
-    province.army -= loss;
+    // The largest garrison there takes the toll, and is never wiped out.
+    const largest = province.garrisons().sort(([, a], [, b]) => b.army - a.army)[0]?.[1];
+    const loss = largest ? Math.max(0, Math.min(toll, largest.army - 1)) : 0;
+    if (largest) largest.army -= loss;
     killed += loss;
-    if (province.army >= band * SWEEP_RATIO && random() < SWEEP_CHANCE) {
+    if (province.total >= band * SWEEP_RATIO && random() < SWEEP_CHANCE) {
       delete bands[id];
       swept.push(province.name);
     }

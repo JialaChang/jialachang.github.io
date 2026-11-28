@@ -153,7 +153,7 @@ export const PROVINCE_INTRO: Partial<Record<ProvinceId, ProvinceIntro>> = {
   hunan: {
     land: '湖南三面環山，北部為洞庭湖平原，湘江縱貫全省。稻米產量豐富，銻礦產量居世界前列。湘菜偏重辛辣，湘繡聞名於世。清末以降軍政人才輩出，有「無湘不成軍」之說。',
     history: [
-      { turn: 17, text: '長沙大火，古城焚毀大半。' },
+      { turn: 17, text: '文夕大火，古城焚毀大半。' },
       { turn: 27, text: '第一次長沙會戰。' },
       { turn: 54, text: '第三次長沙會戰，守軍告捷。' },
       { turn: 77, text: '常德會戰。' },

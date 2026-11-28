@@ -2,7 +2,9 @@
 import { FACTIONS } from '../data/factions';
 import type { NationId } from '../model/types';
 
-const REGIONAL = (Object.keys(FACTIONS) as NationId[]).filter((id) => FACTIONS[id].regional);
+const ids = Object.keys(FACTIONS) as NationId[];
+const REGIONAL = ids.filter((id) => FACTIONS[id].regional);
+const PUPPETS = ids.filter((id) => FACTIONS[id].side === 'japan' && id !== 'jap');
 </script>
 
 <template>
@@ -12,8 +14,11 @@ const REGIONAL = (Object.keys(FACTIONS) as NationId[]).filter((id) => FACTIONS[i
       <span class="swatch" :class="`faction-${id}`"></span>{{ FACTIONS[id].name }}
     </div>
   </div>
-  <div class="legend-row">
-    <span class="swatch swatch-jap faction-jap"></span>大日本帝國（含滿洲國）
+  <div class="legend-row"><span class="swatch swatch-jap faction-jap"></span>大日本帝國</div>
+  <div class="regional">
+    <div v-for="id in PUPPETS" :key="id" class="legend-row">
+      <span class="swatch swatch-jap" :class="`faction-${id}`"></span>{{ FACTIONS[id].name }}
+    </div>
   </div>
   <div class="legend-row"><span class="swatch faction-neutral"></span>中立地區</div>
   <div class="legend-row"><span class="badge-demo">12</span>駐軍數（單位：萬人）</div>

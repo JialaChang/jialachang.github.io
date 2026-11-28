@@ -5,6 +5,7 @@ import {
   enemyNeighbours,
   garrisonNeed,
   marchTowards,
+  readyUnits,
 } from './ai/planning';
 import { Game } from './Game';
 import { playOut, type PlayerStrategy } from './simulate';
@@ -13,31 +14,30 @@ const GAMES = 100;
 
 const passive: PlayerStrategy = () => null;
 
+const government = (game: Game) => readyUnits(game, (faction) => faction === 'roc');
+
 // Moves idle rear troops up to wherever an enemy can strike.
 const defensive: PlayerStrategy = (game) => {
-  const provinces = Array.from(game.provinces.values()).filter(({ owner }) => owner === 'roc');
-  const atFront = new Set(
-    provinces.filter(
-      (province) => enemyNeighbours(game, province).length > 0 || borderThreat(game, province) > 0,
-    ),
+  const atFront = Array.from(game.provinces.values()).filter(
+    (province) =>
+      game.canEnter('roc', province.id) &&
+      (enemyNeighbours(game, province, 'roc').length > 0 || borderThreat(game, province) > 0),
   );
-  const rear = provinces.filter(
-    (province) => !province.acted && province.army > 0 && !atFront.has(province),
-  );
-  const front = Array.from(atFront, ({ id }) => id);
+  const front = atFront.map(({ id }) => id);
+  const rear = government(game).filter(({ province }) => !front.includes(province.id));
   return marchTowards(game, rear, distancesTo(game, front));
 };
 
 // A plain but reasonable government: defends, and strikes on good odds when what stays behind
 // can still hold off the other enemies.
 const sensible: PlayerStrategy = (game) => {
-  for (const province of game.provinces.values()) {
-    if (province.owner !== 'roc' || province.acted || province.army <= 0) continue;
-    for (const enemy of enemyNeighbours(game, province)) {
-      if (!game.targetsOf(province.id).includes(enemy.id)) continue;
-      const troops = province.army - 2 * garrisonNeed(game, province, enemy.id);
-      if (troops > 0 && game.odds(province.id, enemy.id, troops) >= 0.8) {
-        return { fromId: province.id, toId: enemy.id, troops };
+  for (const unit of government(game)) {
+    const { province, faction } = unit;
+    for (const enemy of enemyNeighbours(game, province, faction)) {
+      if (!game.targetsOf(province.id, faction).includes(enemy.id)) continue;
+      const troops = unit.army - 2 * garrisonNeed(game, unit, enemy.id);
+      if (troops > 0 && game.odds(province.id, enemy.id, troops, faction) >= 0.8) {
+        return { fromId: province.id, toId: enemy.id, troops, faction };
       }
     }
   }
@@ -76,18 +76,19 @@ describe('balance', { timeout: 60_000 }, () => {
     expect(active.winRate).toBeGreaterThan(idle.winRate);
   });
 
-  it('is seldom won by defending alone', () => {
-    expect(dugIn.winRate).toBeLessThan(0.4);
+  it('is seldom won by defending alone, and hardly ever by doing nothing', () => {
+    expect(dugIn.winRate).toBeLessThanOrEqual(0.15);
     expect(dugIn.winRate).toBeLessThan(active.winRate);
+    expect(idle.winRate).toBeLessThanOrEqual(0.05);
   });
 
-  it('can be won by sensible play, but not for certain', () => {
-    expect(active.winRate).toBeGreaterThan(0.55);
-    expect(active.winRate).toBeLessThan(0.92);
+  it('can be won by sensible play, but only a minority of the time', () => {
+    expect(active.winRate).toBeGreaterThan(0.15);
+    expect(active.winRate).toBeLessThanOrEqual(0.3);
   });
 
-  it('leaves most games short of recovering the whole country', () => {
-    expect(active.recoveryRate).toBeLessThan(0.4);
+  it('seldom recovers the whole country', () => {
+    expect(active.recoveryRate).toBeLessThanOrEqual(0.06);
   });
 
   it('loses 南京 in the first months if nothing is done', () => {

@@ -1,13 +1,16 @@
 import { campaignTargets, japaneseReach } from '../../data/campaigns';
+import { sideOf } from '../../data/factions';
 import type { Game } from '../Game';
 import { isMunicipalityId } from '../Province';
-import { isBlocked } from '../supply';
+import { hostOf, isBlocked } from '../supply';
+import type { ProvinceId } from '../types';
 import {
   distancesTo,
   enemyNeighbours,
   garrisonNeed,
   isEnemy,
   marchTowards,
+  readyUnits,
   type Move,
 } from './planning';
 
@@ -17,12 +20,22 @@ const CAMPAIGN_ODDS = 0.6;
 const WITHIN_REACH_ODDS = 0.8;
 const BEYOND_REACH_ODDS = 0.95;
 
-// Japan's next move this phase, or null when it has nothing worth doing.
+// The share of a client state's troops that may go out to fight beside Japan's.
+const SORTIE = 0.4;
+// How much each point of intensity above or below the usual moves the odds Japan will accept.
+const INTENSITY_ODDS = 0.25;
+
+// A city left inside land Japan already holds is taken at lower odds, and before the rest.
+const POCKET_ODDS = 0.5;
+const POCKET_BONUS = 1;
+
+const isPocket = (game: Game, id: ProvinceId): boolean =>
+  isMunicipalityId(id) && sideOf(game.get(hostOf(id)).owner) === 'japan';
+
+// Japan's next move, or null when none is worth making.
 export function nextJapanMove(game: Game): Move | null {
-  const own = Array.from(game.provinces.values()).filter(
-    ({ owner, acted, army }) => owner === 'jap' && !acted && army > 0,
-  );
-  const targets = campaignTargets(game.turnNumber).filter((id) =>
+  const own = readyUnits(game, (faction) => sideOf(faction) === 'japan');
+  const targets = campaignTargets(game.turnNumber, game.war.shanghaiRepelled).filter((id) =>
     isEnemy('jap', game.get(id).owner),
   );
   const reach = japaneseReach(game.turnNumber);
@@ -37,35 +50,46 @@ export function nextJapanMove(game: Game): Move | null {
 
   let best: { move: Move; score: number } | null = null;
   const supplied = game.supplied();
-  for (const province of own) {
+  for (const unit of own) {
+    const { province, faction } = unit;
     // From here the army can push on without leaving its supplies behind.
     const carries = supplied.has(province.id) && !isBlocked(game, province.id);
-    const open = game.targetsOf(province.id);
-    for (const enemy of enemyNeighbours(game, province)) {
+    const open = game.targetsOf(province.id, faction);
+    for (const enemy of enemyNeighbours(game, province, faction)) {
       if (!open.includes(enemy.id)) continue;
-      const troops = province.army - garrisonNeed(game, province, enemy.id);
+      // A client state sends only a part of its force out; the rest stays on garrison.
+      const spare = unit.army - garrisonNeed(game, unit, enemy.id);
+      const troops = faction === 'jap' ? spare : Math.min(spare, Math.floor(unit.army * SORTIE));
       if (troops < 1) continue;
-      const odds = game.odds(province.id, enemy.id, troops);
+      const odds = game.odds(province.id, enemy.id, troops, faction);
       const onRoute = targets.includes(enemy.id);
       // A city inside the province is fed from it either way.
       const unfed = !carries && !isMunicipalityId(enemy.id);
-      const needed = unfed
-        ? BEYOND_REACH_ODDS
-        : onRoute
-          ? CAMPAIGN_ODDS
-          : reach.has(enemy.id)
-            ? WITHIN_REACH_ODDS
-            : BEYOND_REACH_ODDS;
-      if (odds < needed) continue;
+      const needed = isPocket(game, enemy.id)
+        ? POCKET_ODDS
+        : unfed
+          ? BEYOND_REACH_ODDS
+          : onRoute
+            ? CAMPAIGN_ODDS
+            : reach.has(enemy.id)
+              ? WITHIN_REACH_ODDS
+              : BEYOND_REACH_ODDS;
+      // A government set on the war accepts worse odds, and one weary of it, better.
+      if (odds < needed - (game.japanIntensity - 1) * INTENSITY_ODDS) continue;
       // Campaign targets first, then whatever brings the army closer to them.
       const closer = (distance.get(province.id) ?? 0) - (distance.get(enemy.id) ?? 0);
-      const score = odds + (onRoute ? 2 : 0) + closer * 0.5;
+      const score =
+        odds + (onRoute ? 2 : 0) + (isPocket(game, enemy.id) ? POCKET_BONUS : 0) + closer * 0.5;
       if (!best || score > best.score) {
-        best = { move: { fromId: province.id, toId: enemy.id, troops }, score };
+        best = { move: { fromId: province.id, toId: enemy.id, troops, faction }, score };
       }
     }
   }
   if (best) return best.move;
 
-  return marchTowards(game, own, distance);
+  return marchTowards(
+    game,
+    own.filter(({ faction }) => faction === 'jap'),
+    distance,
+  );
 }

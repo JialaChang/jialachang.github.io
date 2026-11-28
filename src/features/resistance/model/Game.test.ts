@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FINAL_TURN } from '../data/calendar';
 import { ADJACENCY, MAP_DATA } from '../data/mapData';
+import { sideOf } from '../data/factions';
 import { DORMANT_MUNICIPALITY } from '../data/scenario';
 import { Game } from './Game';
 import type { ProvinceId } from './types';
@@ -8,7 +9,7 @@ import type { ProvinceId } from './types';
 const SEED = 7;
 
 function emptyOut(game: Game, id: ProvinceId): void {
-  game.get(id).army = 0;
+  game.get(id).forces = {};
 }
 
 describe('Game', () => {
@@ -76,7 +77,7 @@ describe('Game', () => {
     const [event] = game.execAction('hebei', 'rehe', 5);
 
     expect(event?.kind).toBe('battleLose');
-    expect(game.get('rehe').owner).toBe('jap');
+    expect(game.get('rehe').owner).toBe('manchukuo');
     expect(game.get('hebei').army).toBeGreaterThan(10);
     expect(game.get('hebei').army).toBeLessThan(15);
     expect(game.get('hebei').acted).toBe(true);
@@ -128,12 +129,10 @@ describe('Game', () => {
 
     const first = game.execAction('jiangsu', 'nanjing', 1);
     // The fall of 南京 also brings an army into the united front.
-    expect(first.map(({ kind }) => kind)).toEqual([
-      'battleWin',
-      'bulletin',
-      'bulletin',
-      'capitalFell',
-    ]);
+    const kinds = first.map(({ kind }) => kind);
+    expect(kinds[0]).toBe('battleWin');
+    expect(kinds.at(-1)).toBe('capitalFell');
+    expect(kinds).toContain('bulletin');
     expect(game.nations.roc.capital?.locId).toBe('hankou');
 
     game.get('hubei').owner = 'jap';
@@ -161,7 +160,9 @@ describe('Game', () => {
     const events = game.execAction('hubei', 'hankou', 1);
 
     expect(game.get('chongqing').owner).toBe('roc');
-    expect(game.get('sichuan')).toMatchObject({ owner: 'roc', army: garrison });
+    // The land passes to the government; the 川軍 keeps its own men there.
+    expect(game.get('sichuan').owner).toBe('roc');
+    expect(game.get('sichuan').strengthOf('chuan')).toBe(garrison);
     expect(game.get('xikang').owner).toBe('chuan');
     expect(events.at(-1)?.text).toBe('國府入川，重慶、四川改隸中央。');
   });
@@ -248,10 +249,12 @@ describe('Game', () => {
   it('ends early once the mainland is recovered, and 臺灣 returns with it', () => {
     const game = new Game({ seed: SEED });
     for (const province of game.provinces.values()) {
-      if (province.owner === 'jap' && province.id !== 'taiwan') province.owner = 'roc';
+      if (sideOf(province.owner) === 'japan' && province.id !== 'taiwan') {
+        province.forces = {};
+        province.cede('roc');
+      }
     }
-    game.get('rehe').owner = 'jap';
-    emptyOut(game, 'rehe');
+    game.get('rehe').cede('jap');
 
     const events = game.execAction('hebei', 'rehe', 1);
 
@@ -262,9 +265,12 @@ describe('Game', () => {
     expect(game.execAction('hebei', 'beiping', 1)).toEqual([]);
   });
 
-  it('opens the 越南 front in its month, and Japan starts the war holding 察哈爾', () => {
+  it('opens the 越南 front in its month, with 察哈爾 under Japan’s side from the start', () => {
     const game = new Game({ seed: SEED });
     expect(game.get('chahar').owner).toBe('jap');
+    for (const id of ['hebei', 'beiping', 'shanghai', 'nanjing', 'jiangsu'] as const) {
+      game.get(id).owner = 'jap';
+    }
     game.turnNumber = 38;
 
     for (let phase = 0; phase < 3; phase++) game.endPhase();

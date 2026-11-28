@@ -23,7 +23,13 @@ export const CAMPAIGNS: { from: number; targets: ProvinceId[] }[] = [
 // Coastal provinces Japan raided or blockaded throughout, beyond the main campaigns.
 const COASTAL_REACH: ProvinceId[] = ['zhejiang', 'fujian', 'guangdong', 'qingdao', 'tianjin'];
 
-export function campaignTargets(turn: number): ProvinceId[] {
+// Where the army turns instead when the landing at 上海 has failed: up the railways from the
+// north towards 武漢.
+const DIVERTED_UNTIL = 20;
+const DIVERTED: ProvinceId[] = ['shandong', 'shanxi', 'suiyuan', 'henan', 'hubei'];
+
+export function campaignTargets(turn: number, diverted = false): ProvinceId[] {
+  if (diverted && turn < DIVERTED_UNTIL && turn >= 2) return DIVERTED;
   return CAMPAIGNS.filter(({ from }) => from <= turn).at(-1)?.targets ?? [];
 }
 

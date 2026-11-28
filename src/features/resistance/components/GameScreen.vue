@@ -31,6 +31,7 @@ const {
   bulletin,
   dismissBulletin,
   choose,
+  setPosture,
 } = useResistanceGame();
 
 const emit = defineEmits<{ restart: [] }>();
@@ -102,6 +103,7 @@ watch(scene, (playing) => {
           :map-view="mapView"
           @view="showView"
           @close="overviewOpen = false"
+          @posture="setPosture"
         />
       </template>
     </MapSheet>
@@ -142,8 +144,9 @@ watch(scene, (playing) => {
     v-if="pendingProvinces"
     :from="pendingProvinces.from"
     :to="pendingProvinces.to"
+    :available="pendingProvinces.from.strengthOf('roc')"
     :chance="chance"
-    :strengths="game.strengths(pendingProvinces.from.id, pendingProvinces.to.id)"
+    :strengths="game.strengths(pendingProvinces.from.id, pendingProvinces.to.id, 'roc')"
     @confirm="confirmMove"
     @cancel="cancelMove"
   />

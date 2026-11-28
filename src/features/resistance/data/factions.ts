@@ -13,12 +13,15 @@ export interface Faction {
 
 export const FACTIONS: Record<NationId, Faction> = {
   roc: { name: '中華民國', side: 'resistance', quality: 1, recruitRate: 0.025 },
-  jap: { name: '大日本帝國', side: 'japan', quality: 1.66, recruitRate: 0.004 },
+  jap: { name: '大日本帝國', side: 'japan', quality: 1.73, recruitRate: 0.004 },
   jinsui: { name: '晉綏軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
   gui: { name: '桂軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
   chuan: { name: '川軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
   dian: { name: '滇軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
   ma: { name: '馬家軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
+  // Japan's client regimes: poorly armed, and unwilling.
+  manchukuo: { name: '偽滿洲國', side: 'japan', quality: 0.9, recruitRate: 0.012 },
+  wang: { name: '汪偽政權', side: 'japan', quality: 0.7, recruitRate: 0.006 },
   // Its bands fight at the side of whoever they join, so they need no figures of their own.
   ccp: { name: '中共', side: 'resistance', quality: 0, recruitRate: 0 },
   neutral: { name: '中立', side: 'neutral', quality: 0, recruitRate: 0 },
@@ -39,5 +42,5 @@ export function qualityOf(nation: NationId, turn: number): number {
 export const sideOf = (nation: NationId): Side => FACTIONS[nation].side;
 
 // Troops shipped in from Japan each month, landing at the first port it holds.
-export const JAPAN_REINFORCEMENT = 4.7;
+export const JAPAN_REINFORCEMENT = 4.05;
 export const LANDING_SITES = ['tianjin', 'shanghai', 'qingdao', 'liaoning', 'taiwan'] as const;

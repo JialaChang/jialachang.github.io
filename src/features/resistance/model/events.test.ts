@@ -30,6 +30,13 @@ function answer(game: Game, id: BulletinId, choice: ChoiceId): void {
   game.choose(choice);
 }
 
+// Puts Japan deep enough in China to open new campaigns.
+function overrun(game: Game): void {
+  for (const id of ['hebei', 'beiping', 'shanghai', 'nanjing', 'jiangsu'] as const) {
+    game.get(id).owner = 'jap';
+  }
+}
+
 describe('events', () => {
   it('has an outcome for every answer offered, and a rule or cause for each decision', () => {
     for (const [id, { choices }] of Object.entries(BULLETINS)) {
@@ -68,8 +75,33 @@ describe('events', () => {
     expect(game.chronicle.map(({ id }) => id)).not.toContain('lianda');
   });
 
+  it('sets up 汪’s government only while Japan holds 南京', () => {
+    const game = newGame();
+    overrun(game);
+    arriveAt(game, 18);
+    game.get('nanjing').owner = 'roc';
+    arriveAt(game, 33);
+
+    const news = game.chronicle.map(({ id }) => id);
+    expect(news).toContain('wangTelegram');
+    expect(news).not.toContain('wang');
+    expect(game.war.puppetRegime).toBe(false);
+  });
+
+  it('opens no new campaign once Japan has been pushed back', () => {
+    const game = newGame();
+
+    for (const turn of [16, 35, 39, 57, 59, 82]) arriveAt(game, turn);
+
+    const news = game.chronicle.map(({ id }) => id);
+    for (const id of ['dayawan', 'zhangZizhong', 'indochina', 'expedition', 'burma', 'ichigo']) {
+      expect(news).not.toContain(id);
+    }
+  });
+
   it('holds back the 緬甸 front after an expedition', () => {
     const game = newGame();
+    overrun(game);
     arriveAt(game, 57);
     const garrison = game.get('yunnan').army;
 
@@ -112,5 +144,33 @@ describe('events', () => {
     game.execAction('hebei', 'rehe', 100);
 
     expect(game.war.greatVictory).toBe(true);
+  });
+});
+
+describe('attitudes towards the war', () => {
+  it('weakens Japan’s push while talks are on, and lets the change stand for six months', () => {
+    const game = newGame();
+    const usual = game.japanIntensity;
+
+    expect(game.setPosture('talks')).toHaveLength(1);
+    expect(game.canChangePosture()).toBe(false);
+    expect(game.setPosture('resist')).toEqual([]);
+    for (let month = 0; month < 6; month++) passMonth(game);
+
+    expect(game.japanIntensity).toBeLessThan(usual);
+    expect(game.war.rocResolve).toBeLessThan(50);
+    expect(game.canChangePosture()).toBe(true);
+  });
+
+  it('hardens Japan with each province it takes', () => {
+    const game = newGame();
+    game.get('jiangsu').army = 0;
+    game.get('hebei').army = 20;
+    game.get('hebei').owner = 'jap';
+    const before = game.war.japanResolve;
+
+    game.execAction('hebei', 'beiping', 20);
+
+    expect(game.war.japanResolve).toBeGreaterThanOrEqual(before);
   });
 });

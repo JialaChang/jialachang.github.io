@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { badgeWidth } from './badgeLayout';
 import type { NationId } from '../model/types';
 
 const props = defineProps<{
@@ -11,18 +12,20 @@ const props = defineProps<{
   align: 'start' | 'middle' | 'end';
   // Cut off from supplies, shown by a broken border.
   cut?: boolean;
+  // Has moved this turn.
+  spent?: boolean;
 }>();
 
 const HEIGHT = 17;
 
 const SHIFT = { start: 0, middle: 0.5, end: 1 };
 
-const width = computed(() => 8 + String(props.army).length * 8);
+const width = computed(() => badgeWidth(props.army));
 const left = computed(() => props.x - width.value * SHIFT[props.align]);
 </script>
 
 <template>
-  <g v-show="army > 0" class="army-badge" :class="[`faction-${owner}`, { cut }]">
+  <g v-show="army > 0" class="army-badge" :class="[`faction-${owner}`, { cut, spent }]">
     <rect :x="left" :y="y" :width="width" :height="HEIGHT" />
     <text :x="left + width / 2" :y="y + HEIGHT / 2 + 0.5">{{ army }}</text>
   </g>
@@ -37,6 +40,10 @@ const left = computed(() => props.x - width.value * SHIFT[props.align]);
   fill: var(--faction-bright);
   stroke: var(--ink);
   stroke-width: 1.2;
+}
+
+.army-badge.spent rect {
+  fill: color-mix(in srgb, var(--faction-bright) 40%, var(--spent));
 }
 
 .army-badge.cut rect {

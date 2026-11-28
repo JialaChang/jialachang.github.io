@@ -14,8 +14,13 @@ const emit = defineEmits<{ factions: []; province: [id: ProvinceId] }>();
 const info = computed(() => {
   if (!props.provinceId) return null;
   const province = props.game.get(props.provinceId);
-  const ready = props.game.isResting(province.id) ? '（休整中，只能移動）' : '（可行動）';
-  const status = province.acted ? '（本回合已行動）' : ready;
+  // What the government's own troops here can still do.
+  const ready = props.game.isResting(province.id, 'roc') ? '休整中' : '可行動';
+  const status = province.forces.roc?.acted ? '已行動' : ready;
+  const garrisons = province.garrisons().map(([id, { army }]) => ({
+    id,
+    text: `${FACTIONS[id].name} ${army} 萬${id === 'roc' ? `（${status}）` : ''}`,
+  }));
   const supply = supplyStatus(props.game, province.id, props.game.supplied());
   return {
     id: province.id,
@@ -28,7 +33,7 @@ const info = computed(() => {
     terrain: TERRAIN_NAME[terrainOf(province.id)],
     // MANPOWER is in millions; Chinese counts in units of ten thousand.
     population: MANPOWER[province.id] * 100,
-    garrison: province.army > 0 ? `${province.army} 萬人 ${status}` : '無',
+    garrisons,
     // Only worth warning of while the province can still be attacked.
     threats: props.game.holds(province.id)
       ? threatsTo(props.game.war.fronts, province.id)
@@ -50,7 +55,12 @@ const info = computed(() => {
       </div>
       <div>地形：{{ info.terrain }}</div>
       <div v-if="info.population">人口：約 {{ info.population }} 萬</div>
-      <div>駐軍：{{ info.garrison }}</div>
+      <div>駐軍：{{ info.garrisons.length ? '' : '無' }}</div>
+      <ul v-if="info.garrisons.length" class="garrisons">
+        <li v-for="garrison in info.garrisons" :key="garrison.id" :class="`faction-${garrison.id}`">
+          {{ garrison.text }}
+        </li>
+      </ul>
       <div v-if="info.threats" class="threat faction-jap">邊境敵軍：{{ info.threats }}</div>
       <div v-if="info.supply" :class="{ 'threat faction-jap': info.cut }">
         補給：{{ info.supply }}
@@ -80,6 +90,15 @@ const info = computed(() => {
 }
 
 .info-owner {
+  color: var(--faction-bright);
+}
+
+.garrisons {
+  list-style: none;
+  padding-left: 1em;
+}
+
+.garrisons li {
   color: var(--faction-bright);
 }
 

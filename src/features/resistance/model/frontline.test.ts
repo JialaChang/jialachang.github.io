@@ -66,8 +66,8 @@ describe('the united front', () => {
   it('keeps an army’s land closed until it joins', () => {
     const game = new Game({ seed: SEED });
 
-    expect(game.targetsOf('henan')).not.toContain('shanxi');
-    expect(game.isSelectable(game.get('shanxi'))).toBe(false);
+    expect(game.targetsOf('henan', 'roc')).not.toContain('shanxi');
+    expect(game.targetsOf('shanxi', 'jinsui')).not.toContain('henan');
   });
 
   it('brings an army in once it is willing enough, with news of it', () => {
@@ -79,21 +79,52 @@ describe('the united front', () => {
     expect(game.chronicle.map(({ id }) => id)).toContain('guiJoins');
   });
 
-  it('lets troops pass both ways once joined, but never attack on the government’s word', () => {
+  it('opens both sides’ land once joined, and leaves each army its own troops', () => {
     const game = new Game({ seed: SEED });
     game.war.front.joined.add('jinsui');
 
-    expect(game.targetsOf('henan')).toContain('shanxi');
-    expect(game.targetsOf('shanxi')).toContain('henan');
-    expect(game.targetsOf('shanxi')).not.toContain('chahar');
-    expect(game.isAttack('henan', 'shanxi')).toBe(false);
+    expect(game.targetsOf('henan', 'roc')).toContain('shanxi');
+    expect(game.targetsOf('shanxi', 'jinsui')).toContain('henan');
+    expect(game.isAttack('roc', 'shanxi')).toBe(false);
 
-    game.execAction('henan', 'shanxi', 3);
-    expect(game.get('shanxi')).toMatchObject({ owner: 'jinsui', army: 13 });
+    game.execAction('henan', 'shanxi', 3, 'roc');
 
-    game.get('shanxi').acted = false;
-    game.execAction('shanxi', 'henan', 2);
-    expect(game.get('henan')).toMatchObject({ owner: 'roc', army: 7 });
+    expect(game.get('shanxi').owner).toBe('jinsui');
+    expect(game.get('shanxi').strengthOf('jinsui')).toBe(10);
+    expect(game.get('shanxi').strengthOf('roc')).toBe(3);
+    expect(game.isSelectable(game.get('shanxi'))).toBe(false);
+    game.get('shanxi').force('roc').acted = false;
+    expect(game.isSelectable(game.get('shanxi'))).toBe(true);
+  });
+
+  it('defends a province with every friend in it, sharing the losses', () => {
+    const game = new Game({ seed: SEED });
+    game.war.front.joined.add('jinsui');
+    game.get('shanxi').army = 10;
+    game.get('shanxi').force('roc').army = 10;
+    game.get('suiyuan').owner = 'jap';
+    game.get('suiyuan').army = 10;
+    game.endPhase();
+    game.endPhase();
+
+    game.execAction('suiyuan', 'shanxi', 10);
+
+    const shanxi = game.get('shanxi');
+    expect(shanxi.owner).toBe('jinsui');
+    expect(shanxi.strengthOf('jinsui')).toBeLessThan(10);
+    expect(shanxi.strengthOf('roc')).toBeLessThan(10);
+  });
+
+  it('gives an army back its homeland when a friend retakes it', () => {
+    const game = new Game({ seed: SEED });
+    game.war.front.joined.add('jinsui');
+    game.get('shanxi').owner = 'jap';
+    game.get('shanxi').army = 0;
+
+    game.execAction('henan', 'shanxi', 3, 'roc');
+
+    expect(game.get('shanxi').owner).toBe('jinsui');
+    expect(game.get('shanxi').strengthOf('roc')).toBe(3);
   });
 
   it('answers an attack on an army’s land at once', () => {
@@ -103,7 +134,7 @@ describe('the united front', () => {
 
     game.execAction('chahar', 'shanxi', 1);
 
-    expect(game.war.front.willingness.jinsui).toBe(90);
+    expect(game.war.front.joined.has('jinsui')).toBe(true);
   });
 });
 
@@ -139,7 +170,7 @@ describe('guerrillas', () => {
     occupy(game, 'hebei');
     game.get('hebei').army = 1;
     game.war.bands.hebei = 3;
-    expect(game.bandHelping('henan', 'hebei')).toBe(3);
+    expect(game.bandHelping('roc', 'hebei')).toBe(3);
 
     game.execAction('henan', 'hebei', 8);
 
@@ -157,5 +188,47 @@ describe('guerrillas', () => {
     harass(game, always);
 
     expect(game.get('hebei')).toMatchObject({ owner: 'jap', army: 1 });
+  });
+});
+
+describe('client states', () => {
+  it('hold their own land with their own troops beside Japan’s', () => {
+    const game = new Game({ seed: SEED });
+
+    expect(game.get('liaoning').owner).toBe('manchukuo');
+    expect(game.get('liaoning').strengthOf('jap')).toBeGreaterThan(0);
+    expect(game.targetsOf('liaoning', 'jap')).toContain('rehe');
+  });
+
+  it('fight more feebly than Japan', () => {
+    const game = new Game({ seed: SEED });
+
+    expect(game.strengths('rehe', 'hebei', 'manchukuo').attack).toBeLessThan(
+      game.strengths('rehe', 'hebei', 'jap').attack,
+    );
+  });
+
+  it('get their land back when Japan retakes it', () => {
+    const game = new Game({ seed: SEED });
+    game.get('rehe').forces = {};
+    game.get('rehe').cede('roc');
+    game.endPhase();
+    game.endPhase();
+
+    game.execAction('liaoning', 'rehe', 3, 'jap');
+
+    expect(game.get('rehe').owner).toBe('manchukuo');
+    expect(game.get('rehe').strengthOf('jap')).toBe(3);
+  });
+
+  it('gain 汪’s government in 南京 and 江蘇 once Japan holds them', () => {
+    const game = new Game({ seed: SEED });
+    occupy(game, 'nanjing', 'jiangsu');
+
+    game.raiseWangRegime(8);
+
+    expect(game.get('nanjing').owner).toBe('wang');
+    expect(game.get('jiangsu').owner).toBe('wang');
+    expect(game.get('nanjing').strengthOf('wang')).toBe(8);
   });
 });

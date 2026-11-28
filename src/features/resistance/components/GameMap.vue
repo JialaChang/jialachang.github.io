@@ -4,16 +4,16 @@ import { ADJACENCY, MAP_DATA, MUNICIPALITY_LABEL_OFFSET } from '../data/mapData'
 import reliefMap from '../assets/relief-etopo1.webp';
 import { manpowerClass, supplyClass, type MapView } from '../data/mapViews';
 import { TERRAIN_NAME, terrainOf } from '../data/provinces';
+import { sideOf } from '../data/factions';
 import { DORMANT_MUNICIPALITY } from '../data/scenario';
 import type { Move } from '../model/ai';
 import type { Game } from '../model/Game';
-import type { Province } from '../model/Province';
 import { supplyStatus } from '../model/supply';
-import type { ProvinceId, ProvinceShape } from '../model/types';
-import { inFront } from '../model/unitedFront';
+import type { NationId, ProvinceId, ProvinceShape } from '../model/types';
 import { provinceBorderPath } from './provinceBorders';
 import { starPath } from './starPath';
 import ArmyBadge from './ArmyBadge.vue';
+import { badgeRow } from './badgeLayout';
 import CityNode from './CityNode.vue';
 import MoveHints from './MoveHints.vue';
 
@@ -29,7 +29,7 @@ const shapes = new Map(MAP_DATA.shapes.map((shape) => [shape.id, shape]));
 const shapeOf = (id: ProvinceId): ProvinceShape => shapes.get(id)!;
 
 const targetIds = computed(() =>
-  props.game.selectedId ? props.game.targetsOf(props.game.selectedId) : [],
+  props.game.selectedId ? props.game.targetsOf(props.game.selectedId, 'roc') : [],
 );
 const targets = computed(() => new Set(targetIds.value));
 
@@ -65,12 +65,9 @@ function labelOf(id: ProvinceId, name: string): string {
 const supplied = computed(() => props.game.supplied());
 const isCut = (id: ProvinceId) => supplyStatus(props.game, id, supplied.value) === 'cut';
 
-// Troops that have moved, among those whose orders are being given now.
-const spent = ({ owner, acted, army }: Province) =>
-  acted &&
-  army > 0 &&
-  (props.game.isActing(owner) ||
-    (props.game.phase === 'roc' && inFront(props.game.war.front, owner)));
+// A counter greys once its troops have moved, while their orders are being given.
+const spentIn = (id: ProvinceId) => (faction: NationId) =>
+  !!props.game.get(id).forces[faction]?.acted && props.game.isActing(faction);
 
 // In map order. A dormant municipality takes the colour of its host and ignores clicks.
 const areas = computed(() =>
@@ -93,10 +90,9 @@ const areas = computed(() =>
           {
             municipality: province.isMunicipality,
             selected: id === props.game.selectedId,
-            acted: spent(province),
           },
         ];
-    const occupied = props.view === 'control' && province.owner === 'jap';
+    const occupied = props.view === 'control' && sideOf(province.owner) === 'japan';
     return { id, d, classes, clickable: !hostId, occupied };
   }),
 );
@@ -126,10 +122,12 @@ const cities = computed(() => provinces.value.filter((province) => province.isMu
 const regions = computed(() =>
   provinces.value
     .filter((province) => !province.isMunicipality)
-    .map(({ id, name, army, owner, cx, cy }) => {
+    .map((province) => {
+      const { id, name, cx, cy } = province;
       const [dx, dy] = NUDGE[id] ?? [0, 0];
       const band = props.game.war.bands[id] ?? 0;
-      return { id, name, army, owner, band, x: cx + dx, y: cy + dy };
+      const badges = badgeRow(province, cx + dx, 'middle');
+      return { id, name, band, badges, x: cx + dx, y: cy + dy };
     }),
 );
 
@@ -210,16 +208,19 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
     <MoveHints v-if="hint" :game="game" :origin-id="hint.originId" :target-ids="hint.targetIds" />
 
     <g>
-      <ArmyBadge
-        v-for="province in regions"
-        :key="province.id"
-        :x="province.x"
-        :y="province.y - 7"
-        align="middle"
-        :army="province.army"
-        :owner="province.owner"
-        :cut="isCut(province.id)"
-      />
+      <template v-for="province in regions" :key="province.id">
+        <ArmyBadge
+          v-for="badge in province.badges"
+          :key="badge.faction"
+          :x="badge.x"
+          :y="province.y - 7"
+          align="start"
+          :army="badge.army"
+          :owner="badge.faction"
+          :cut="isCut(province.id)"
+          :spent="spentIn(province.id)(badge.faction)"
+        />
+      </template>
       <template v-for="province in regions" :key="province.id">
         <g v-if="province.band" class="band faction-ccp">
           <rect :x="province.x - 17" :y="province.y + 13" width="34" height="15" />
@@ -234,6 +235,7 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
         :targetable="targets.has(city.id)"
         :is-capital="capitalIds.has(city.id)"
         :cut="isCut(city.id)"
+        :spent="spentIn(city.id)"
       />
       <path v-for="seat in seats" :key="seat.nation" class="capital-star" :d="seat.path" />
     </g>
@@ -288,14 +290,6 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
 .province:hover,
 .province.selected {
   fill: color-mix(in srgb, var(--shade) 84%, white);
-}
-
-/* Troops here have already moved this turn. */
-.province.acted {
-  fill: color-mix(in srgb, var(--shade) 50%, var(--spent));
-}
-.province.acted:hover {
-  fill: color-mix(in srgb, var(--shade) 62%, var(--spent));
 }
 
 /* Doubled so it outweighs the fills above, whatever order they come in. */

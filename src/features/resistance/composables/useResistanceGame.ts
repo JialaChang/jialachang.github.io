@@ -3,6 +3,7 @@ import { useTimers } from '@/composables/useTimers';
 import { OPENING_MESSAGE } from '../data/scenario';
 import { MAX_MOVES_PER_PHASE, nextAiMove, type Move } from '../model/ai';
 import { Game } from '../model/Game';
+import type { Posture } from '../data/diplomacy';
 import type { ChoiceId, GameEvent, ProvinceId } from '../model/types';
 
 export interface LogEntry extends GameEvent {
@@ -39,11 +40,14 @@ export function useResistanceGame() {
   );
 
   function addLog(event: GameEvent): void {
+    // News has its own window, so the battle log leaves it out.
+    if (event.kind === 'bulletin') return;
     log.value.unshift({ ...event, id: nextLogId++, turn: game.turnNumber });
   }
 
   function performAction(fromId: ProvinceId, toId: ProvinceId, troops: number): void {
-    game.execAction(fromId, toId, troops).forEach(addLog);
+    // Only the government is played by hand.
+    game.execAction(fromId, toId, troops, 'roc').forEach(addLog);
     game.selectedId = null;
     inspectedId.value = toId;
   }
@@ -52,11 +56,11 @@ export function useResistanceGame() {
     if (game.ended) return;
     const { selectedId } = game;
 
-    if (selectedId && selectedId !== id && game.targetsOf(selectedId).includes(id)) {
-      // A single unit moving home leaves nothing to decide; an attack still shows its odds.
-      const from = game.get(selectedId);
-      if (all || (from.army === 1 && !game.isAttack(selectedId, id)))
-        performAction(selectedId, id, from.army);
+    if (selectedId && selectedId !== id && game.targetsOf(selectedId, 'roc').includes(id)) {
+      // A single unit moving to friendly land leaves nothing to decide; an attack still shows
+      // its odds.
+      const army = game.get(selectedId).strengthOf('roc');
+      if (all || (army === 1 && !game.isAttack('roc', id))) performAction(selectedId, id, army);
       else pendingMove.value = { fromId: selectedId, toId: id };
       return;
     }
@@ -81,7 +85,7 @@ export function useResistanceGame() {
     const move = movesThisPhase < MAX_MOVES_PER_PHASE ? nextAiMove(game) : null;
     if (move) {
       movesThisPhase++;
-      const events = game.execAction(move.fromId, move.toId, move.troops);
+      const events = game.execAction(move.fromId, move.toId, move.troops, move.faction);
       events.forEach(addLog);
       lastMove.value = move;
       const fought = events.some(({ kind }) => kind !== 'move');
@@ -131,7 +135,7 @@ export function useResistanceGame() {
 
   function chance(troops: number): number {
     const move = pendingMove.value;
-    return move ? game.odds(move.fromId, move.toId, troops) : 0;
+    return move ? game.odds(move.fromId, move.toId, troops, 'roc') : 0;
   }
 
   addLog({ kind: 'move', text: OPENING_MESSAGE });
@@ -145,6 +149,10 @@ export function useResistanceGame() {
 
   function choose(choice: ChoiceId): void {
     game.choose(choice).forEach(addLog);
+  }
+
+  function setPosture(posture: Posture): void {
+    game.setPosture(posture).forEach(addLog);
   }
 
   return {
@@ -162,5 +170,6 @@ export function useResistanceGame() {
     bulletin,
     dismissBulletin,
     choose,
+    setPosture,
   };
 }

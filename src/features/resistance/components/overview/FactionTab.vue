@@ -6,25 +6,45 @@ import type { Game } from '../../model/Game';
 import type { NationId } from '../../model/types';
 
 // The government and its allies first, then the enemy and those outside the war.
-const ORDER: NationId[] = ['roc', 'jinsui', 'gui', 'chuan', 'dian', 'ma', 'ccp', 'jap', 'neutral'];
+const ORDER: NationId[] = [
+  'roc',
+  'jinsui',
+  'gui',
+  'chuan',
+  'dian',
+  'ma',
+  'ccp',
+  'jap',
+  'manchukuo',
+  'wang',
+  'neutral',
+];
 
 const props = defineProps<{ game: Game }>();
+
+const hasWang = computed(() =>
+  Array.from(props.game.provinces.values()).some(({ owner }) => owner === 'wang'),
+);
 
 const factions = computed(() => {
   const handedOver = props.game.nations.roc.capital?.locId === 'chongqing';
   const provinces = Array.from(props.game.provinces.values());
 
-  return ORDER.map((id) => {
-    const held = provinces.filter(({ owner }) => owner === id);
+  // 汪's government appears once it is set up.
+  const present = ORDER.filter(
+    (id) => id !== 'wang' || props.game.war.puppetRegime || hasWang.value,
+  );
+
+  return present.map((id) => {
     return {
       id,
       name: FACTIONS[id].name,
       ...(id === 'chuan' && handedOver ? CHUAN_AFTER_HANDOVER : FACTION_PROFILE[id]),
-      // The 中共 holds no land, so its strength is that of its bands.
+      // The 中共 holds no counters, so its strength is that of its bands.
       troops:
         id === 'ccp'
           ? Object.values(props.game.war.bands).reduce((sum, band) => sum + band, 0)
-          : held.reduce((sum, { army }) => sum + army, 0),
+          : provinces.reduce((sum, province) => sum + province.strengthOf(id), 0),
     };
   });
 });
@@ -82,7 +102,9 @@ const factions = computed(() => {
   background: var(--faction);
 }
 
-.swatch.faction-jap {
+.swatch.faction-jap,
+.swatch.faction-manchukuo,
+.swatch.faction-wang {
   background: var(--hatch-swatch), var(--faction);
 }
 

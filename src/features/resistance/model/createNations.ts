@@ -14,6 +14,18 @@ function alliedNarrative(name: string): NationNarrative {
   };
 }
 
+// The enemy's reports are written from the defenders' side.
+function japaneseNarrative(name: string): NationNarrative {
+  return {
+    move: ({ fromName, toName, attackers }) =>
+      `${name} ${attackers} 萬自${fromName}移動至${toName}。`,
+    battleWin: ({ toName, attackers, defenderLoss, attackerLoss }) =>
+      `${name} ${attackers} 萬攻陷${toName}！我守軍損失 ${defenderLoss} 萬，敵軍折損 ${attackerLoss} 萬。`,
+    battleLose: ({ toName, attackers, defenderLoss, attackerLoss }) =>
+      `${name} ${attackers} 萬進犯${toName}未克，我守軍力戰卻敵；敵軍折損 ${attackerLoss} 萬，我軍損失 ${defenderLoss} 萬。`,
+  };
+}
+
 const WARLORDS: WarlordId[] = ['jinsui', 'gui', 'chuan', 'dian', 'ma'];
 
 // A factory because a Nation mutates as capitals fall; each game needs fresh instances.
@@ -38,19 +50,9 @@ export function createNations(): Record<NationId, Nation> {
       ],
       alliedNarrative('我軍'),
     ),
-    jap: new Nation(
-      'jap',
-      [],
-      {
-        move: ({ fromName, toName, attackers }) =>
-          `日軍 ${attackers} 萬自${fromName}移動至${toName}。`,
-        battleWin: ({ toName, attackers, defenderLoss, attackerLoss }) =>
-          `日軍 ${attackers} 萬攻陷${toName}！我守軍損失 ${defenderLoss} 萬，敵軍折損 ${attackerLoss} 萬。`,
-        battleLose: ({ toName, attackers, defenderLoss, attackerLoss }) =>
-          `日軍 ${attackers} 萬進犯${toName}未克，我守軍力戰卻敵；敵軍折損 ${attackerLoss} 萬，我軍損失 ${defenderLoss} 萬。`,
-      },
-      '東京',
-    ),
+    jap: new Nation('jap', [], japaneseNarrative('日軍'), '東京'),
+    manchukuo: new Nation('manchukuo', [], japaneseNarrative('偽滿軍')),
+    wang: new Nation('wang', [], japaneseNarrative('汪偽軍')),
     ccp: new Nation('ccp', [], alliedNarrative(FACTIONS.ccp.name)),
     neutral: new Nation('neutral', [], alliedNarrative('')),
   };

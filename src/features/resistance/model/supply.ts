@@ -28,6 +28,7 @@ export function isBlocked(game: Game, id: ProvinceId): boolean {
 
 // Factions that share their supply lines: the united front is one, each outsider its own.
 function groupOf(game: Game, owner: NationId): NationId {
+  if (sideOf(owner) === 'japan') return 'jap';
   return inFront(game.war.front, owner) ? 'roc' : owner;
 }
 
