@@ -18,9 +18,6 @@ export const BORDER_FRONTS: BorderFront[] = [
   { id: 'burma', name: '緬甸', targets: ['yunnan'], initial: 20, monthly: 2 },
 ];
 
-export const isBorderTarget = (id: ProvinceId): boolean =>
-  BORDER_FRONTS.some(({ targets }) => targets.includes(id));
-
 // A front gathers strength until its chances are at least this good.
 export const BORDER_ODDS = 0.55;
 

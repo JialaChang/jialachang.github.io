@@ -4,6 +4,8 @@ export const MASTHEAD = '戰時號外';
 // A decision reaches the player as a confidential telegram rather than as news.
 export const TELEGRAM_MASTHEAD = '密電';
 
+const JOINED_EFFECT = '此後中央軍可進駐其轄區，其部隊亦可調入中央各省。';
+
 export const BULLETINS: Record<BulletinId, Bulletin> = {
   lugou: {
     date: '民國二十六年七月八日',
@@ -94,6 +96,32 @@ export const BULLETINS: Record<BulletinId, Bulletin> = {
     date: '民國三十四年八月十五日',
     headline: '日本投降',
     body: '日本接受波茨坦宣言。八年抗戰，終告勝利，舉國歡騰。',
+  },
+  // Every army's joining carries the same consequence.
+  guiJoins: {
+    headline: '桂系共赴國難',
+    body: '李宗仁、白崇禧捐棄前嫌，聽命中央，桂軍開赴前線。',
+    effect: JOINED_EFFECT,
+  },
+  chuanJoins: {
+    headline: '川軍出川抗戰',
+    body: '劉湘通電請纓，川軍分路出川，開赴前線。',
+    effect: JOINED_EFFECT,
+  },
+  jinsuiJoins: {
+    headline: '晉綏軍併力抗敵',
+    body: '敵軍壓境，閻錫山就任第二戰區司令長官，晉綏軍與中央協同作戰。',
+    effect: JOINED_EFFECT,
+  },
+  dianJoins: {
+    headline: '滇軍出滇抗敵',
+    body: '龍雲動員滇省子弟，滇軍開赴前線，與中央協同作戰。',
+    effect: JOINED_EFFECT,
+  },
+  maJoins: {
+    headline: '西北諸馬響應抗戰',
+    body: '馬氏諸將遣騎兵東出，與中央協同作戰。',
+    effect: JOINED_EFFECT,
   },
   wuhan: { headline: '武漢會戰' },
   changsha: { headline: '長沙會戰' },

@@ -51,6 +51,7 @@ export function createNations(): Record<NationId, Nation> {
       },
       '東京',
     ),
+    ccp: new Nation('ccp', [], alliedNarrative(FACTIONS.ccp.name)),
     neutral: new Nation('neutral', [], alliedNarrative('')),
   };
 }

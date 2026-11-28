@@ -34,9 +34,14 @@ export class Nation {
     return this.capitalChain.length > 0 && !this.capital;
   }
 
+  // The seat of government and those it may yet move to.
+  get seats(): CapitalSeat[] {
+    return this.capitalChain.slice(this.capitalIndex);
+  }
+
   // Whether the government sits, or may yet sit, in this province.
   seatedAt(hostId: ProvinceId): boolean {
-    return this.capitalChain.slice(this.capitalIndex).some((seat) => seat.hostId === hostId);
+    return this.seats.some((seat) => seat.hostId === hostId);
   }
 
   // Moves down the relocation chain to the next seat still held, if the fallen province hosted it.

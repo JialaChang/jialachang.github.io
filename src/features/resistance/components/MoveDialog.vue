@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { sideOf } from '../data/factions';
 import { crossesRiver, TERRAIN_DEFENCE, TERRAIN_NAME, terrainOf } from '../data/provinces';
 import { RIVER_BONUS } from '../model/combat';
 import type { Province } from '../model/Province';
@@ -13,7 +14,7 @@ const props = defineProps<{
 const emit = defineEmits<{ confirm: [troops: number]; cancel: [] }>();
 
 const troops = ref(props.from.army);
-const isAttack = computed(() => props.to.owner !== props.from.owner);
+const isAttack = computed(() => sideOf(props.to.owner) !== sideOf(props.from.owner));
 const percent = computed(() => Math.round(props.chance(troops.value) * 100));
 // What weighs on the battle, one line each.
 const factors = computed(() => {

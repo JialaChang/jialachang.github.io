@@ -6,7 +6,7 @@ import type { Game } from '../../model/Game';
 import type { NationId } from '../../model/types';
 
 // The government and its allies first, then the enemy and those outside the war.
-const ORDER: NationId[] = ['roc', 'jinsui', 'gui', 'chuan', 'dian', 'ma', 'jap', 'neutral'];
+const ORDER: NationId[] = ['roc', 'jinsui', 'gui', 'chuan', 'dian', 'ma', 'ccp', 'jap', 'neutral'];
 
 const props = defineProps<{ game: Game }>();
 
@@ -20,7 +20,11 @@ const factions = computed(() => {
       id,
       name: FACTIONS[id].name,
       ...(id === 'chuan' && handedOver ? CHUAN_AFTER_HANDOVER : FACTION_PROFILE[id]),
-      troops: held.reduce((sum, { army }) => sum + army, 0),
+      // The 中共 holds no land, so its strength is that of its bands.
+      troops:
+        id === 'ccp'
+          ? Object.values(props.game.war.bands).reduce((sum, band) => sum + band, 0)
+          : held.reduce((sum, { army }) => sum + army, 0),
     };
   });
 });

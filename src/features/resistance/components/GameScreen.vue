@@ -13,6 +13,7 @@ import TopBar from './TopBar.vue';
 import { useResistanceGame } from '../composables/useResistanceGame';
 import { useScene } from '../composables/useScene';
 import type { MapView } from '../data/mapViews';
+import type { ProvinceId } from '../model/types';
 
 const {
   game,
@@ -40,8 +41,12 @@ const overviewOpen = ref(false);
 // Remembered, so the panel reopens where it was left.
 const overviewTab = ref<OverviewTab>('factions');
 
-function openOverview(tab?: OverviewTab): void {
+// The province being read about; the one last inspected, unless another is picked.
+const readingId = ref<ProvinceId>('nanjing');
+
+function openOverview(tab?: OverviewTab, province = inspectedId.value): void {
   if (tab) overviewTab.value = tab;
+  if (province) readingId.value = province;
   overviewOpen.value = true;
 }
 
@@ -83,6 +88,7 @@ watch(scene, (playing) => {
         <OverviewPanel
           v-if="overviewOpen"
           v-model:tab="overviewTab"
+          v-model:province="readingId"
           :game="game"
           :map-view="mapView"
           @view="showView"
@@ -95,6 +101,7 @@ watch(scene, (playing) => {
       :province-id="inspectedId"
       :log="log"
       @factions="openOverview('factions')"
+      @province="openOverview('provinces', $event)"
     />
   </main>
 

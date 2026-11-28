@@ -1,6 +1,7 @@
 // The regional armies that joined the war under the government but kept their own command.
 export type WarlordId = 'jinsui' | 'gui' | 'chuan' | 'dian' | 'ma';
-export type NationId = 'roc' | 'jap' | WarlordId | 'neutral';
+// 中共 holds no land of its own: it fights as bands behind the enemy's lines.
+export type NationId = 'roc' | 'jap' | WarlordId | 'ccp' | 'neutral';
 // Each month the government moves, then the regional armies, then Japan.
 export type Phase = 'roc' | 'allies' | 'jap';
 export type Side = 'resistance' | 'japan' | 'neutral';
@@ -92,6 +93,11 @@ export type BulletinId =
   | 'pacific'
   | 'burma'
   | 'indochina'
+  | 'guiJoins'
+  | 'chuanJoins'
+  | 'jinsuiJoins'
+  | 'dianJoins'
+  | 'maJoins'
   | 'ichigo'
   | 'surrender'
   | 'wuhan'

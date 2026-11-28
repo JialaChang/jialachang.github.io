@@ -2,12 +2,15 @@
 import { computed, ref } from 'vue';
 import { ADJACENCY, MAP_DATA, MUNICIPALITY_LABEL_OFFSET } from '../data/mapData';
 import reliefMap from '../assets/relief-etopo1.webp';
-import { manpowerClass, type MapView } from '../data/mapViews';
+import { manpowerClass, supplyClass, type MapView } from '../data/mapViews';
 import { TERRAIN_NAME, terrainOf } from '../data/provinces';
 import { DORMANT_MUNICIPALITY } from '../data/scenario';
 import type { Move } from '../model/ai';
 import type { Game } from '../model/Game';
+import type { Province } from '../model/Province';
+import { supplyStatus } from '../model/supply';
 import type { ProvinceId, ProvinceShape } from '../model/types';
+import { inFront } from '../model/unitedFront';
 import { provinceBorderPath } from './provinceBorders';
 import { starPath } from './starPath';
 import ArmyBadge from './ArmyBadge.vue';
@@ -59,6 +62,16 @@ function labelOf(id: ProvinceId, name: string): string {
   return isNamed(id) ? `${name}・${ground}` : ground;
 }
 
+const supplied = computed(() => props.game.supplied());
+const isCut = (id: ProvinceId) => supplyStatus(props.game, id, supplied.value) === 'cut';
+
+// Troops that have moved, among those whose orders are being given now.
+const spent = ({ owner, acted, army }: Province) =>
+  acted &&
+  army > 0 &&
+  (props.game.isActing(owner) ||
+    (props.game.phase === 'roc' && inFront(props.game.war.front, owner)));
+
 // In map order. A dormant municipality takes the colour of its host and ignores clicks.
 const areas = computed(() =>
   MAP_DATA.shapes.map(({ id, d }) => {
@@ -70,6 +83,7 @@ const areas = computed(() =>
       control: null,
       terrain: 'clear',
       manpower: [manpowerClass(province.id), 'shaded'],
+      supply: [supplyClass(supplyStatus(props.game, province.id, supplied.value)), 'shaded'],
     }[props.view];
     const classes = hostId
       ? ['dormant', faction, shade]
@@ -79,7 +93,7 @@ const areas = computed(() =>
           {
             municipality: province.isMunicipality,
             selected: id === props.game.selectedId,
-            acted: province.acted && props.game.isActing(province.owner) && province.army > 0,
+            acted: spent(province),
           },
         ];
     const occupied = props.view === 'control' && province.owner === 'jap';
@@ -114,7 +128,8 @@ const regions = computed(() =>
     .filter((province) => !province.isMunicipality)
     .map(({ id, name, army, owner, cx, cy }) => {
       const [dx, dy] = NUDGE[id] ?? [0, 0];
-      return { id, name, army, owner, x: cx + dx, y: cy + dy };
+      const band = props.game.war.bands[id] ?? 0;
+      return { id, name, army, owner, band, x: cx + dx, y: cy + dy };
     }),
 );
 
@@ -175,10 +190,7 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
         </template>
       </g>
       <path class="province-border" :d="borderPath" />
-      <template v-if="game.selectedId">
-        <path class="selection-backing" :d="shapeOf(game.selectedId).d" />
-        <path class="selection-outline" :d="shapeOf(game.selectedId).d" />
-      </template>
+      <path v-if="game.selectedId" class="selection-outline" :d="shapeOf(game.selectedId).d" />
     </g>
 
     <g>
@@ -206,7 +218,14 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
         align="middle"
         :army="province.army"
         :owner="province.owner"
+        :cut="isCut(province.id)"
       />
+      <template v-for="province in regions" :key="province.id">
+        <g v-if="province.band" class="band faction-ccp">
+          <rect :x="province.x - 17" :y="province.y + 13" width="34" height="15" />
+          <text :x="province.x" :y="province.y + 21">游 {{ province.band }}</text>
+        </g>
+      </template>
       <CityNode
         v-for="city in cities"
         :key="city.id"
@@ -214,6 +233,7 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
         :selected="city.id === game.selectedId"
         :targetable="targets.has(city.id)"
         :is-capital="capitalIds.has(city.id)"
+        :cut="isCut(city.id)"
       />
       <path v-for="seat in seats" :key="seat.nation" class="capital-star" :d="seat.path" />
     </g>
@@ -284,19 +304,12 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
 }
 
 /* A separate overlay keeps the outline above neighbouring fills, so its width stays even. */
-.selection-outline,
-.selection-backing {
+.selection-outline {
   fill: none;
+  stroke: var(--highlight);
+  stroke-width: 4;
   stroke-linejoin: round;
   pointer-events: none;
-}
-.selection-backing {
-  stroke: var(--ink);
-  stroke-width: 7.5;
-}
-.selection-outline {
-  stroke: var(--highlight);
-  stroke-width: 3.5;
 }
 
 .province.municipality {
@@ -321,6 +334,24 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
   stroke-linejoin: round;
   pointer-events: none;
   text-anchor: middle;
+}
+
+.band {
+  pointer-events: none;
+}
+.band rect {
+  fill: var(--faction-bright);
+  stroke: var(--ink);
+  stroke-width: 1;
+  rx: 7;
+}
+.band text {
+  fill: var(--ink);
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 11.5px;
+  text-anchor: middle;
+  dominant-baseline: central;
 }
 
 .capital-star {

@@ -28,8 +28,7 @@ export const SCENES: Partial<Record<BulletinId, Scene>> = {
     alt: '第二十九軍士兵在盧溝橋上據守沙包工事',
     title: '盧溝橋事變',
     date: '民國二十六年七月七日',
-    quote:
-      '如果戰端一開，那就是地無分南北，年無分老幼，無論何人，皆有守土抗戰之責任，皆應抱定犧牲一切之決心。',
+    quote: '我們希望和平，而不求苟安；準備應戰，而決不求戰。',
     source: '蔣中正・廬山談話，七月十七日',
     reply: '守土到底',
   },

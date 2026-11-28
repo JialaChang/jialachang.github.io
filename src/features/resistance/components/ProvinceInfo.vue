@@ -1,20 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { FACTIONS } from '../data/factions';
+import { SUPPLY_NAME } from '../data/mapViews';
 import { MANPOWER, TERRAIN_NAME, terrainOf } from '../data/provinces';
 import { threatsTo } from '../model/borderFronts';
 import type { Game } from '../model/Game';
+import { supplyStatus } from '../model/supply';
 import type { ProvinceId } from '../model/types';
 
 const props = defineProps<{ game: Game; provinceId: ProvinceId | null }>();
-const emit = defineEmits<{ factions: [] }>();
+const emit = defineEmits<{ factions: []; province: [id: ProvinceId] }>();
 
 const info = computed(() => {
   if (!props.provinceId) return null;
   const province = props.game.get(props.provinceId);
   const ready = props.game.isResting(province.id) ? '（休整中，只能移動）' : '（可行動）';
   const status = province.acted ? '（本回合已行動）' : ready;
+  const supply = supplyStatus(props.game, province.id, props.game.supplied());
   return {
+    id: province.id,
+    supply: supply === 'neutral' ? '' : SUPPLY_NAME[supply],
+    cut: supply === 'cut',
+    band: props.game.war.bands[province.id] ?? 0,
     name: province.name,
     owner: province.owner,
     ownerName: FACTIONS[province.owner].name,
@@ -49,8 +56,17 @@ const info = computed(() => {
       <div v-if="info.population">人口：約 {{ info.population }} 萬</div>
       <div>駐軍：{{ info.garrison }}</div>
       <div v-if="info.threats" class="threat faction-jap">邊境敵軍：{{ info.threats }}</div>
+      <div v-if="info.supply" :class="{ 'threat faction-jap': info.cut }">
+        補給：{{ info.supply }}
+      </div>
+      <div v-if="info.band">游擊隊：{{ info.band }} 萬</div>
       <div class="muted">相鄰省份：{{ info.neighbors }}</div>
-      <button type="button" class="more ui-button" @click="emit('factions')">勢力介紹</button>
+      <div class="actions">
+        <button type="button" class="more ui-button" @click="emit('province', info.id)">
+          省份介紹
+        </button>
+        <button type="button" class="more ui-button" @click="emit('factions')">勢力介紹</button>
+      </div>
     </template>
     <p v-else class="muted">點選地圖上的省份以查看情報。</p>
   </div>
@@ -76,8 +92,14 @@ const info = computed(() => {
   color: var(--faction-bright);
 }
 
-.more {
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 10px;
+}
+
+.more {
   padding: 3px 12px 3px 15px;
   font-size: 0.78rem;
   letter-spacing: 0.2em;

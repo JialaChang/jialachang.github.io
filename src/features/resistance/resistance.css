@@ -55,6 +55,11 @@
   --faction-bright: var(--ma-bright);
 }
 
+[data-page='resistance'] .faction-ccp {
+  --faction: var(--ccp);
+  --faction-bright: var(--ccp-bright);
+}
+
 [data-page='resistance'] .faction-neutral {
   --faction: var(--neutral);
   --faction-bright: var(--neutral);
@@ -120,4 +125,16 @@
     transition: none !important;
     animation: none !important;
   }
+}
+
+[data-page='resistance'] .fill-supply-ok {
+  --fill: var(--supply-ok);
+}
+
+[data-page='resistance'] .fill-supply-blocked {
+  --fill: var(--supply-blocked);
+}
+
+[data-page='resistance'] .fill-supply-cut {
+  --fill: var(--supply-cut);
 }

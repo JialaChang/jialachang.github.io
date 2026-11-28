@@ -49,8 +49,6 @@ export function usePanZoom(
   { minZoom = 0.8, maxZoom = 2.5, maxFitPadding = 64 }: PanZoomOptions = {},
 ) {
   const isDragging = ref(false);
-  // The scale relative to showing the whole sheet, in tenths so it seldom changes.
-  const zoom = ref(1);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // Not reactive: it changes every frame and is written straight to the sheet.
@@ -91,7 +89,6 @@ export function usePanZoom(
     window.clearTimeout(settling);
     settling = window.setTimeout(settle, SETTLE_MS);
     sheet.value.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`;
-    zoom.value = Math.round((camera.scale / wholeSheet().scale) * 10) / 10;
   }
 
   const scheduleRender = useFrameThrottle(render);
@@ -258,7 +255,6 @@ export function usePanZoom(
 
   return {
     isDragging,
-    zoom,
     onPointerDown,
     onPointerMove,
     onPointerEnd,

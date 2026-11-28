@@ -127,7 +127,13 @@ describe('Game', () => {
     emptyOut(game, 'nanjing');
 
     const first = game.execAction('jiangsu', 'nanjing', 1);
-    expect(first.map(({ kind }) => kind)).toEqual(['battleWin', 'bulletin', 'capitalFell']);
+    // The fall of 南京 also brings an army into the united front.
+    expect(first.map(({ kind }) => kind)).toEqual([
+      'battleWin',
+      'bulletin',
+      'bulletin',
+      'capitalFell',
+    ]);
     expect(game.nations.roc.capital?.locId).toBe('hankou');
 
     game.get('hubei').owner = 'jap';
@@ -212,7 +218,7 @@ describe('Game', () => {
 
     expect(game.history.map(({ turn }) => turn)).toEqual([1, 2]);
     expect(game.history.at(-1)!.held).toBe(game.holdings.held);
-    expect(game.chronicle.at(-1)).toEqual({ turn: 2, id: 'shanghai' });
+    expect(game.chronicle).toContainEqual({ turn: 2, id: 'shanghai' });
   });
 
   it('ends in victory after the final month, rated by the land still held', () => {

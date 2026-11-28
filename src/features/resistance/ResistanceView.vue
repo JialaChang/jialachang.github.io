@@ -12,12 +12,16 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import GameScreen from './components/GameScreen.vue';
+import OpeningCard from './components/OpeningCard.vue';
 import './resistance.css';
 
 // Counts the games played this visit; each one gets a screen of its own.
 const round = ref(0);
+// Shown on each visit, but not before another game of the same one.
+const opening = ref(true);
 </script>
 
 <template>
-  <GameScreen :key="round" @restart="round++" />
+  <OpeningCard v-if="opening" @close="opening = false" />
+  <GameScreen v-else :key="round" @restart="round++" />
 </template>

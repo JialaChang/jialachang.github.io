@@ -1,8 +1,10 @@
 import { sideOf } from '../data/factions';
 import { openFront, type FrontStrengths } from './borderFronts';
 import type { Game } from './Game';
+import type { Bands } from './guerrillas';
 import type { Province } from './Province';
 import type { BulletinId, NationId, ProvinceId } from './types';
+import { createFrontState, type FrontState } from './unitedFront';
 
 // What the war's events have changed so far.
 export interface WarState {
@@ -15,8 +17,10 @@ export interface WarState {
   breached: boolean;
   floodedUntil: number;
   fronts: FrontStrengths;
-  // Land Japan has taken from across the border, which its army then fights over.
+  // Land Japan has taken from off the map, which supplies it and which it then fights over.
   footholds: Set<ProvinceId>;
+  front: FrontState;
+  bands: Bands;
 }
 
 export const createWarState = (): WarState => ({
@@ -29,6 +33,8 @@ export const createWarState = (): WarState => ({
   floodedUntil: 0,
   fronts: {},
   footholds: new Set(),
+  front: createFrontState(),
+  bands: {},
 });
 
 const NORTH_CHINA: ProvinceId[] = [

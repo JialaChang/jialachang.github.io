@@ -9,6 +9,8 @@ const props = defineProps<{
   army: number;
   owner: NationId;
   align: 'start' | 'middle' | 'end';
+  // Cut off from supplies, shown by a broken border.
+  cut?: boolean;
 }>();
 
 const HEIGHT = 17;
@@ -20,7 +22,7 @@ const left = computed(() => props.x - width.value * SHIFT[props.align]);
 </script>
 
 <template>
-  <g v-show="army > 0" class="army-badge" :class="`faction-${owner}`">
+  <g v-show="army > 0" class="army-badge" :class="[`faction-${owner}`, { cut }]">
     <rect :x="left" :y="y" :width="width" :height="HEIGHT" />
     <text :x="left + width / 2" :y="y + HEIGHT / 2 + 0.5">{{ army }}</text>
   </g>
@@ -35,6 +37,12 @@ const left = computed(() => props.x - width.value * SHIFT[props.align]);
   fill: var(--faction-bright);
   stroke: var(--ink);
   stroke-width: 1.2;
+}
+
+.army-badge.cut rect {
+  stroke: var(--seal);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
 }
 
 .army-badge text {

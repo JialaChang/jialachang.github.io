@@ -10,6 +10,7 @@ const props = defineProps<{
   selected: boolean;
   targetable: boolean;
   isCapital: boolean;
+  cut: boolean;
 }>();
 
 const offset = computed(() => {
@@ -69,7 +70,7 @@ const counter = computed(() => {
     >
       {{ province.name }}
     </text>
-    <ArmyBadge v-bind="counter" :army="province.army" :owner="province.owner" />
+    <ArmyBadge v-bind="counter" :army="province.army" :owner="province.owner" :cut="cut" />
   </g>
 </template>
 

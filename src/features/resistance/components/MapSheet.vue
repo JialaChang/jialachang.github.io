@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue';
+import { ref, useTemplateRef } from 'vue';
 import { usePanZoom } from '@/composables/usePanZoom';
 import gatePhoto from '../assets/nanjing-gate-of-china.jpg';
 import rallyPhoto from '../assets/resist-japan-rally.jpg';
@@ -26,7 +26,6 @@ const sheetSize = { width: MAP_DATA.W, height: MAP_DATA.H };
 
 const {
   isDragging,
-  zoom,
   onPointerDown,
   onPointerMove,
   onPointerEnd,
@@ -46,10 +45,7 @@ const {
   { minZoom: 1, maxZoom: 5, maxFitPadding: 0 },
 );
 
-// How far in the view must be before every province is named.
-const NAMES_ZOOM = 1.8;
 const showNames = ref(false);
-const nameAll = computed(() => showNames.value || zoom.value >= NAMES_ZOOM);
 </script>
 
 <template>
@@ -79,7 +75,7 @@ const nameAll = computed(() => showNames.value || zoom.value >= NAMES_ZOOM);
         class="sheet"
         :style="{ width: `${sheetSize.width}px`, height: `${sheetSize.height}px` }"
       >
-        <slot :name-all="nameAll" />
+        <slot :name-all="showNames" />
       </div>
     </div>
     <div class="cartouche" aria-hidden="true">

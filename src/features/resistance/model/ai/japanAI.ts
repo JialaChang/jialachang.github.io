@@ -1,5 +1,7 @@
 import { campaignTargets, japaneseReach } from '../../data/campaigns';
 import type { Game } from '../Game';
+import { isMunicipalityId } from '../Province';
+import { isBlocked } from '../supply';
 import {
   distancesTo,
   enemyNeighbours,
@@ -34,7 +36,10 @@ export function nextJapanMove(game: Game): Move | null {
   const distance = distancesTo(game, goals);
 
   let best: { move: Move; score: number } | null = null;
+  const supplied = game.supplied();
   for (const province of own) {
+    // From here the army can push on without leaving its supplies behind.
+    const carries = supplied.has(province.id) && !isBlocked(game, province.id);
     const open = game.targetsOf(province.id);
     for (const enemy of enemyNeighbours(game, province)) {
       if (!open.includes(enemy.id)) continue;
@@ -42,11 +47,15 @@ export function nextJapanMove(game: Game): Move | null {
       if (troops < 1) continue;
       const odds = game.odds(province.id, enemy.id, troops);
       const onRoute = targets.includes(enemy.id);
-      const needed = onRoute
-        ? CAMPAIGN_ODDS
-        : reach.has(enemy.id)
-          ? WITHIN_REACH_ODDS
-          : BEYOND_REACH_ODDS;
+      // A city inside the province is fed from it either way.
+      const unfed = !carries && !isMunicipalityId(enemy.id);
+      const needed = unfed
+        ? BEYOND_REACH_ODDS
+        : onRoute
+          ? CAMPAIGN_ODDS
+          : reach.has(enemy.id)
+            ? WITHIN_REACH_ODDS
+            : BEYOND_REACH_ODDS;
       if (odds < needed) continue;
       // Campaign targets first, then whatever brings the army closer to them.
       const closer = (distance.get(province.id) ?? 0) - (distance.get(enemy.id) ?? 0);

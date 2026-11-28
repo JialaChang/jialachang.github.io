@@ -42,5 +42,21 @@ export function nextAlliedMove(game: Game): Move | null {
     .map(({ id }) => id);
   // A seat the government may move to is never left empty.
   const reserve = ({ id }: Province) => (game.nations.roc.seatedAt(id) ? 1 : 0);
-  return marchTowards(game, own, distancesTo(game, front), reserve);
+  return marchTowards(game, own, distancesTo(game, front), reserve) ?? lendTroops(game, own);
+}
+
+// An army in the united front sends what it can spare to a threatened government province.
+function lendTroops(game: Game, own: Province[]): Move | null {
+  for (const province of own) {
+    const keep = Math.max(garrisonNeed(game, province), Math.ceil(province.army / 2));
+    const spare = province.army - keep;
+    if (spare < 1) continue;
+    for (const id of game.targetsOf(province.id)) {
+      const to = game.get(id);
+      if (to.owner === 'roc' && to.army < garrisonNeed(game, to)) {
+        return { fromId: province.id, toId: id, troops: spare };
+      }
+    }
+  }
+  return null;
 }

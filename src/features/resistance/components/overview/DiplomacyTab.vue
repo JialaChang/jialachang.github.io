@@ -1,0 +1,126 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { FACTIONS } from '../../data/factions';
+import { PROVINCE_NAME } from '../../data/scenario';
+import { JOIN_AT } from '../../data/unitedFront';
+import { BORDER_FRONTS } from '../../model/borderFronts';
+import type { Game } from '../../model/Game';
+import type { ProvinceId } from '../../model/types';
+import { WARLORD_IDS } from '../../model/unitedFront';
+
+const props = defineProps<{ game: Game }>();
+
+const armies = computed(() =>
+  WARLORD_IDS.map((id) => ({
+    id,
+    name: FACTIONS[id].name,
+    willingness: props.game.war.front.willingness[id],
+    joined: props.game.war.front.joined.has(id),
+  })),
+);
+
+const bands = computed(() =>
+  (Object.entries(props.game.war.bands) as [ProvinceId, number][])
+    .map(([id, band]) => `${PROVINCE_NAME[id]} ${band} 萬`)
+    .join('、'),
+);
+
+const aid = computed(() => {
+  const { war } = props.game;
+  if (!war.aid) return '尚無外援。';
+  if (!war.aidNeedsYunnan) return '美援經滇緬公路到來，我軍戰力提高。';
+  return props.game.holds('yunnan') ? '駝峰空運維持中，須守住雲南。' : '雲南失守，美援中斷。';
+});
+
+const fronts = computed(() =>
+  BORDER_FRONTS.map(({ id, name }) => {
+    const strength = props.game.war.fronts[id];
+    return {
+      name,
+      text: strength === undefined ? '尚無敵蹤' : `集結 ${Math.floor(strength)} 萬`,
+    };
+  }),
+);
+</script>
+
+<template>
+  <div class="diplomacy">
+    <section>
+      <h3 class="heading">抗日民族統一戰線</h3>
+      <p class="note">
+        意願滿百即加入。日軍壓境、轄地遭攻擊、首都失守與重大戰事，都會促使各軍表態。
+      </p>
+      <div v-for="army in armies" :key="army.id" class="army">
+        <span class="army-name"
+          ><i class="swatch" :class="`faction-${army.id}`"></i>{{ army.name }}</span
+        >
+        <meter class="meter" min="0" :max="JOIN_AT" :value="army.willingness"></meter>
+        <span class="state">{{ army.joined ? '已加入' : `意願 ${army.willingness}` }}</span>
+      </div>
+    </section>
+    <section>
+      <h3 class="heading">中共敵後游擊</h3>
+      <p class="note">{{ bands || '敵後尚無游擊隊。' }}</p>
+      <h3 class="heading">外援</h3>
+      <p class="note">{{ aid }}</p>
+      <h3 class="heading">西南邊境</h3>
+      <p v-for="front in fronts" :key="front.name" class="note">
+        {{ front.name }}：{{ front.text }}
+      </p>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.diplomacy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+
+.heading {
+  font-size: 0.9rem;
+  letter-spacing: 0.3em;
+  border-bottom: 1px solid var(--ui-border);
+  padding-bottom: 4px;
+  margin-bottom: 8px;
+}
+
+.note {
+  font-size: 0.82rem;
+  line-height: 1.8;
+  margin-bottom: 10px;
+}
+
+.army {
+  display: grid;
+  grid-template-columns: 6.5em 1fr 5.5em;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  line-height: 2.1;
+}
+
+.army-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.swatch {
+  width: 16px;
+  height: 12px;
+  border: 1px solid var(--ink);
+  background: var(--faction);
+}
+
+.meter {
+  width: 100%;
+}
+
+.state {
+  text-align: right;
+}
+</style>

@@ -110,6 +110,7 @@ describe('the war news', () => {
     game.get('jiangxi').army = 30;
     game.get('jiangxi').restUntil = 0;
     game.execAction('jiangxi', 'hunan', 5);
+    game.get('jiangxi').restUntil = 0;
     game.execAction('jiangxi', 'hubei', 5);
 
     const news = game.chronicle.map(({ id }) => id);

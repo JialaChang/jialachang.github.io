@@ -8,7 +8,7 @@ import ProvinceInfo from './ProvinceInfo.vue';
 
 const props = defineProps<{ game: Game; provinceId: ProvinceId | null; log: LogEntry[] }>();
 
-const emit = defineEmits<{ factions: [] }>();
+const emit = defineEmits<{ factions: []; province: [id: ProvinceId] }>();
 
 // Only used on narrow screens, where the panel is a drawer.
 const open = ref(false);
@@ -17,6 +17,11 @@ const open = ref(false);
 function showFactions(): void {
   open.value = false;
   emit('factions');
+}
+
+function showProvince(id: ProvinceId): void {
+  open.value = false;
+  emit('province', id);
 }
 const provinceName = computed(() =>
   props.provinceId ? props.game.get(props.provinceId).name : '省份情報',
@@ -33,7 +38,12 @@ const provinceName = computed(() =>
 
     <section class="panel-block panel-info ui-scroll">
       <h2 class="panel-heading">省份情報</h2>
-      <ProvinceInfo :game="game" :province-id="provinceId" @factions="showFactions" />
+      <ProvinceInfo
+        :game="game"
+        :province-id="provinceId"
+        @factions="showFactions"
+        @province="showProvince"
+      />
     </section>
 
     <section class="panel-block panel-log">

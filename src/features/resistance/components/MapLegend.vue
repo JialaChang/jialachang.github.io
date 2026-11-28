@@ -17,6 +17,8 @@ const REGIONAL = (Object.keys(FACTIONS) as NationId[]).filter((id) => FACTIONS[i
   </div>
   <div class="legend-row"><span class="swatch faction-neutral"></span>中立地區</div>
   <div class="legend-row"><span class="badge-demo">12</span>駐軍數（單位：萬人）</div>
+  <div class="legend-row"><span class="badge-demo cut-demo">12</span>紅虛框：補給斷絕</div>
+  <div class="legend-row"><span class="swatch faction-ccp"></span>中共游擊隊（「游」）</div>
   <div class="legend-row"><span class="dot-demo"></span>院轄市</div>
   <div class="legend-row"><span class="star-demo">★</span>首都</div>
   <p class="credit">
@@ -67,6 +69,11 @@ const REGIONAL = (Object.keys(FACTIONS) as NationId[]).filter((id) => FACTIONS[i
   font-weight: 900;
   font-size: 0.62rem;
   line-height: 14px;
+}
+
+.cut-demo {
+  border: 2px dashed var(--seal);
+  line-height: 12px;
 }
 
 .dot-demo {

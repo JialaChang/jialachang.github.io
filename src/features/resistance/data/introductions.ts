@@ -54,6 +54,14 @@ export const FACTION_PROFILE: Record<NationId, FactionProfile> = {
     story:
       '荒漠與高原之間，馬氏諸將各守一方，以宗族、信仰與騎兵維繫權柄。中原烽火看似遙遠，河西走廊卻是援華物資東來的咽喉。西北安危，繫於這幾支馬隊。',
   },
+  ccp: {
+    leaders: [
+      { role: '政治領袖', name: '毛澤東' },
+      { role: '軍事主官', name: '朱德' },
+    ],
+    story:
+      '長征之後，紅軍立足陝北。國難當頭，改編為國民革命軍第八路軍與新四軍，深入敵後，以游擊襲擾交通與據點。不爭一城一地，卻要佔領者寢食難安。',
+  },
   jap: {
     leaders: [
       { role: '政治領袖', name: '近衛文麿' },

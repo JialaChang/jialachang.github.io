@@ -1,7 +1,8 @@
+import type { SupplyStatus } from '../model/supply';
 import type { ProvinceId } from '../model/types';
 import { MANPOWER } from './provinces';
 
-export type MapView = 'control' | 'terrain' | 'manpower';
+export type MapView = 'control' | 'terrain' | 'manpower' | 'supply';
 
 interface MapViewInfo {
   id: MapView;
@@ -30,6 +31,16 @@ const MANPOWER_BANDS = [
   { from: 0, label: '不足 300 萬' },
 ];
 
+export const SUPPLY_NAME: Record<SupplyStatus, string> = {
+  ok: '補給暢通',
+  blocked: '樞紐受制',
+  cut: '補給斷絕',
+  neutral: '中立地區',
+};
+
+export const supplyClass = (status: SupplyStatus): string =>
+  status === 'neutral' ? 'fill-unlisted' : `fill-supply-${status}`;
+
 export const MAP_VIEWS: MapViewInfo[] = [
   { id: 'control', name: '控制圖', description: '各方現在控制的地區。', keys: [] },
   {
@@ -39,6 +50,15 @@ export const MAP_VIEWS: MapViewInfo[] = [
     keys: ELEVATION_BANDS.map((label, index) => ({
       className: `fill-elevation-${index + 1}`,
       label,
+    })),
+  },
+  {
+    id: 'supply',
+    name: '補給圖',
+    description: '斷絕補給的部隊逐月減員，戰力下降。',
+    keys: (['ok', 'blocked', 'cut'] as const).map((status) => ({
+      className: supplyClass(status),
+      label: SUPPLY_NAME[status],
     })),
   },
   {

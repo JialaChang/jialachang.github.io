@@ -3,14 +3,19 @@ import { onMounted, useTemplateRef } from 'vue';
 import { useWindowEvent } from '@/composables/useWindowEvent';
 import type { MapView } from '../../data/mapViews';
 import type { Game } from '../../model/Game';
+import type { ProvinceId } from '../../model/types';
+import DiplomacyTab from './DiplomacyTab.vue';
 import FactionTab from './FactionTab.vue';
 import GuideTab from './GuideTab.vue';
 import MapViewTab from './MapViewTab.vue';
+import ProvinceTab from './ProvinceTab.vue';
+import SupplyTab from './SupplyTab.vue';
 import { OVERVIEW_TABS, type OverviewTab } from './tabs';
 import WarTab from './WarTab.vue';
 
 defineProps<{ game: Game; mapView: MapView }>();
 const tab = defineModel<OverviewTab>('tab', { required: true });
+const province = defineModel<ProvinceId>('province', { required: true });
 const emit = defineEmits<{ close: []; view: [view: MapView] }>();
 
 const panel = useTemplateRef<HTMLElement>('panel');
@@ -44,6 +49,9 @@ useWindowEvent('keydown', (event) => {
 
     <div :key="tab" class="body ui-scroll" role="tabpanel">
       <FactionTab v-if="tab === 'factions'" :game="game" />
+      <ProvinceTab v-else-if="tab === 'provinces'" v-model:province="province" :game="game" />
+      <DiplomacyTab v-else-if="tab === 'diplomacy'" :game="game" />
+      <SupplyTab v-else-if="tab === 'supply'" :game="game" @show="emit('view', 'supply')" />
       <MapViewTab v-else-if="tab === 'map'" :current="mapView" @pick="emit('view', $event)" />
       <WarTab v-else-if="tab === 'war'" :game="game" />
       <GuideTab v-else />
