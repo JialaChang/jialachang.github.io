@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import EndCard from './cards/EndCard.vue';
 import EventCard from './cards/EventCard.vue';
 import GameMap from './map/GameMap.vue';
+import { dateLabel } from '../data/war/calendar';
 import MapSheet from './map/MapSheet.vue';
+import { cityPoint } from './map/cityPoint';
 import MoveDialog from './cards/MoveDialog.vue';
 import OverviewPanel from './overview/OverviewPanel.vue';
 import type { OverviewTab } from './overview/tabs';
@@ -24,9 +26,14 @@ const {
   selectProvince,
   confirmMove,
   cancelMove,
+  cancelOrder,
   endTurn,
   chance,
   replaying,
+  turn,
+  stage,
+  deployments,
+  focus,
   lastMove,
   bulletin,
   dismissBulletin,
@@ -39,6 +46,7 @@ const emit = defineEmits<{ restart: [] }>();
 const resultHidden = ref(false);
 
 const mapView = ref<MapView>('control');
+const focusPoints = computed(() => focus.value?.map((id) => cityPoint(game, id)) ?? null);
 const overviewOpen = ref(false);
 // Remembered, so the panel reopens where it was left.
 const overviewTab = ref<OverviewTab>('factions');
@@ -74,11 +82,11 @@ watch(scene, (playing) => {
 
 <template>
   <TopBar
-    :phase="game.phase"
     :replaying="replaying"
-    :date="game.date"
-    :turn="game.turnNumber"
-    :ended="game.ended"
+    :deploying="stage === 'deploy'"
+    :date="dateLabel(turn)"
+    :turn="turn"
+    :ended="game.ended && !replaying"
     :waiting="bulletin !== null"
     @end-turn="endTurn"
     @restart="emit('restart')"
@@ -87,12 +95,19 @@ watch(scene, (playing) => {
   <main class="layout">
     <MapSheet
       :view="mapView"
+      :focus="focusPoints"
       @select="selectProvince"
       @overview="openOverview()"
       @view="mapView = $event"
     >
       <template #default="{ nameAll }">
-        <GameMap :game="game" :last-move="lastMove" :view="mapView" :name-all="nameAll" />
+        <GameMap
+          :game="game"
+          :last-move="lastMove"
+          :deployments="deployments"
+          :view="mapView"
+          :name-all="nameAll"
+        />
       </template>
       <template #overlay>
         <OverviewPanel
@@ -113,6 +128,7 @@ watch(scene, (playing) => {
       :log="log"
       @factions="openOverview('factions')"
       @province="openOverview('provinces', $event)"
+      @cancel-order="cancelOrder"
     />
   </main>
 
@@ -134,7 +150,7 @@ watch(scene, (playing) => {
   />
 
   <EndCard
-    v-if="game.ended && !bulletin && !resultHidden"
+    v-if="game.ended && !replaying && !bulletin && !resultHidden"
     :game="game"
     @restart="emit('restart')"
     @close="resultHidden = true"
@@ -144,7 +160,7 @@ watch(scene, (playing) => {
     v-if="pendingProvinces"
     :from="pendingProvinces.from"
     :to="pendingProvinces.to"
-    :available="pendingProvinces.from.strengthOf('roc')"
+    :available="game.available(pendingProvinces.from.id, 'roc')"
     :chance="chance"
     :strengths="game.strengths(pendingProvinces.from.id, pendingProvinces.to.id, 'roc')"
     @confirm="confirmMove"

@@ -1,41 +1,91 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { CAPITALS } from '../../data/map/mapData';
+import { computed, useId } from 'vue';
 import type { Game } from '../../model/Game';
-import type { MunicipalityId, ProvinceId } from '../../model/types';
+import type { ProvinceId } from '../../model/types';
+import { cityPoint } from './cityPoint';
 
-const props = defineProps<{ game: Game; originId: ProvinceId; targetIds: ProvinceId[] }>();
-
-// Municipalities have no separate provincial capital, so lines point at the city itself.
-function hintPoint(id: ProvinceId): { x: number; y: number; name?: string } {
-  const capital = CAPITALS[id as Exclude<ProvinceId, MunicipalityId>];
-  if (capital) return capital;
-  const { cx, cy } = props.game.get(id);
-  return { x: cx, y: cy };
+export interface HintLine {
+  fromId: ProvinceId;
+  toId: ProvinceId;
 }
 
-const origin = computed(() => hintPoint(props.originId));
-const targets = computed(() => props.targetIds.map((id) => ({ id, ...hintPoint(id) })));
+const props = defineProps<{ game: Game; lines: HintLine[]; planned?: boolean; enemy?: boolean }>();
+
+const hintPoint = (id: ProvinceId) => cityPoint(props.game, id);
+const arrowId = `arrow-${useId()}`;
+// Lines stop short of the target's marker, so that the arrowhead is not hidden under it.
+const STOP_SHORT = 7;
+
+const drawn = computed(() =>
+  props.lines.map((line) => {
+    const from = hintPoint(line.fromId);
+    const target = hintPoint(line.toId);
+    const length = Math.hypot(target.x - from.x, target.y - from.y) || 1;
+    const keep = Math.max(length - STOP_SHORT, 0) / length;
+    const to = { x: from.x + (target.x - from.x) * keep, y: from.y + (target.y - from.y) * keep };
+    return { ...line, from, to };
+  }),
+);
+const origins = computed(() => [...new Set(props.lines.map(({ fromId }) => fromId))]);
+const targets = computed(() => [...new Set(props.lines.map(({ toId }) => toId))]);
 </script>
 
 <template>
   <g>
-    <circle class="capital-target capital-origin" :cx="origin.x" :cy="origin.y" r="4.5" />
-    <text
-      v-if="origin.name"
-      class="capital-name capital-origin-name"
-      :x="origin.x"
-      :y="origin.y - 9"
-    >
-      {{ origin.name }}
-    </text>
+    <template v-for="id in origins" :key="`from-${id}`">
+      <circle
+        class="capital-target capital-origin"
+        :cx="hintPoint(id).x"
+        :cy="hintPoint(id).y"
+        r="4.5"
+      />
+      <text
+        v-if="hintPoint(id).name"
+        class="capital-name capital-origin-name"
+        :x="hintPoint(id).x"
+        :y="hintPoint(id).y - 9"
+      >
+        {{ hintPoint(id).name }}
+      </text>
+    </template>
 
-    <template v-for="target in targets" :key="target.id">
-      <line class="move-halo" :x1="origin.x" :y1="origin.y" :x2="target.x" :y2="target.y" />
-      <line class="move-hint" :x1="origin.x" :y1="origin.y" :x2="target.x" :y2="target.y" />
-      <circle class="capital-target" :cx="target.x" :cy="target.y" r="4.5" />
-      <text v-if="target.name" class="capital-name" :x="target.x" :y="target.y - 9">
-        {{ target.name }}
+    <defs v-if="planned">
+      <marker
+        :id="arrowId"
+        class="arrowhead"
+        :class="{ enemy }"
+        viewBox="0 0 10 10"
+        refX="8"
+        refY="5"
+        markerWidth="5"
+        markerHeight="5"
+        orient="auto-start-reverse"
+      >
+        <path d="M0 0 L10 5 L0 10 z" />
+      </marker>
+    </defs>
+    <template v-for="(line, index) in drawn" :key="`line-${index}`">
+      <line class="move-halo" :x1="line.from.x" :y1="line.from.y" :x2="line.to.x" :y2="line.to.y" />
+      <line
+        class="move-hint"
+        :class="{ planned, enemy }"
+        :x1="line.from.x"
+        :y1="line.from.y"
+        :x2="line.to.x"
+        :y2="line.to.y"
+        :marker-end="planned ? `url(#${arrowId})` : undefined"
+      />
+    </template>
+
+    <template v-for="id in targets" :key="`to-${id}`">
+      <circle class="capital-target" :cx="hintPoint(id).x" :cy="hintPoint(id).y" r="4.5" />
+      <text
+        v-if="hintPoint(id).name"
+        class="capital-name"
+        :x="hintPoint(id).x"
+        :y="hintPoint(id).y - 9"
+      >
+        {{ hintPoint(id).name }}
       </text>
     </template>
   </g>
@@ -56,6 +106,30 @@ const targets = computed(() => props.targetIds.map((id) => ({ id, ...hintPoint(i
   opacity: 0.95;
   pointer-events: none;
   animation: march 1.1s linear infinite;
+}
+
+.move-hint.planned {
+  stroke: var(--plan-line);
+  stroke-width: 2.4;
+  /* One dash and gap to every 12 units, which the march animation moves through twice. */
+  stroke-dasharray: 8 4;
+  animation-duration: 0.9s;
+}
+.move-hint.planned.enemy {
+  stroke: var(--plan-line-enemy);
+}
+
+.arrowhead path {
+  fill: var(--plan-line);
+}
+.arrowhead.enemy path {
+  fill: var(--plan-line-enemy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .move-hint {
+    animation: none;
+  }
 }
 
 @keyframes march {

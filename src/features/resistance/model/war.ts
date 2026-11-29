@@ -23,7 +23,8 @@ export interface WarState {
   // How set each government is on the war, and the attitude the player has taken.
   japanResolve: number;
   rocResolve: number;
-  posture: Posture;
+  // None until the player first takes one; until then neither side's resolve drifts.
+  posture: Posture | null;
   postureSince: number;
   // Set once the landing at 上海 has been beaten off, which turns Japan's campaign north.
   shanghaiRepelled: boolean;
@@ -47,6 +48,8 @@ export interface WarState {
   // Whether a battle has yet cost Japan dearly, and the places won back from it.
   greatVictory: boolean;
   retaken: Set<ProvinceId>;
+  // Capitals the government chose to hold to the last rather than leave in good time.
+  stoodAt: ProvinceId[];
 }
 
 export interface Levy {
@@ -63,7 +66,7 @@ export const createWarState = (): WarState => ({
   puppetRegime: false,
   japanResolve: RESOLVE_START,
   rocResolve: RESOLVE_START,
-  posture: 'resist',
+  posture: null,
   postureSince: -POSTURE_HOLD,
   shanghaiRepelled: false,
   aid: false,
@@ -81,6 +84,7 @@ export const createWarState = (): WarState => ({
   aidSuspendedUntil: 0,
   greatVictory: false,
   retaken: new Set(),
+  stoodAt: [],
 });
 
 function levyApplies({ who }: Levy, owner: NationId): boolean {

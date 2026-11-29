@@ -11,7 +11,7 @@ const newGame = () => new Game({ seed: 11 });
 // Moves to the next month without letting either computer side act.
 function passMonth(game: Game): void {
   readNews(game);
-  for (let phase = 0; phase < 3; phase++) game.endPhase();
+  game.resolveMonth();
 }
 
 // Starts the month `turn`, leaving its news unread.
@@ -38,6 +38,34 @@ function overrun(game: Game): void {
 }
 
 describe('events', () => {
+  it('asks whether to leave 南京 once Japan stands at 江蘇, and moves the seat if told to', () => {
+    const game = newGame();
+    game.get('jiangsu').owner = 'jap';
+    passMonth(game);
+    answer(game, 'leaveNanjing', 'relocate');
+
+    expect(game.nations.roc.capital?.locId).toBe('hankou');
+    expect(game.holds('nanjing')).toBe(true);
+  });
+
+  it('makes a government that stood to the last flee in disorder', () => {
+    const game = newGame();
+    game.get('jiangsu').owner = 'jap';
+    passMonth(game);
+    answer(game, 'leaveNanjing', 'stand');
+    const before = recruitFactor(game, game.get('hubei'));
+    game.get('jiangsu').army = 40;
+    game.get('nanjing').army = 1;
+
+    const events = game.resolveMonth([
+      { fromId: 'jiangsu', toId: 'nanjing', troops: 40, faction: 'jap' },
+    ]);
+
+    expect(game.nations.roc.capital?.locId).toBe('hankou');
+    expect(events.some(({ text }) => text.includes('倉促撤離'))).toBe(true);
+    expect(recruitFactor(game, game.get('hubei'))).toBeLessThan(before);
+  });
+
   it('has an outcome for every answer offered, and a rule or cause for each decision', () => {
     for (const [id, { choices }] of Object.entries(BULLETINS)) {
       for (const choice of choices ?? []) {
@@ -84,7 +112,7 @@ describe('events', () => {
         if (game.awaitingChoice) game.choose(game.bulletins[0]!.choices![0]!.id);
         else game.dismiss();
       }
-      for (let phase = 0; phase < 3; phase++) game.endPhase();
+      game.resolveMonth();
       notice = game.bulletins.find(({ id }) => id === 'landing');
     }
 
@@ -177,6 +205,7 @@ describe('attitudes towards the war', () => {
     const game = newGame();
     const usual = game.japanIntensity;
 
+    expect(game.war.posture).toBeNull();
     expect(game.setPosture('talks')).toHaveLength(1);
     expect(game.canChangePosture()).toBe(false);
     expect(game.setPosture('resist')).toEqual([]);

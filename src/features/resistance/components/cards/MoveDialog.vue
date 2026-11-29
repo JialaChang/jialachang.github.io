@@ -46,7 +46,7 @@ function setHalf(): void {
       </div>
       <div v-if="isAttack" class="move-odds">
         <span
-          >勝算約 <strong>{{ percent }}%</strong></span
+          >預估勝算約 <strong>{{ percent }}%</strong></span
         >
       </div>
       <ul v-if="isAttack" class="move-factors muted">
@@ -68,7 +68,7 @@ function setHalf(): void {
       <div class="move-actions">
         <button type="button" class="ui-button" @click="emit('cancel')">取消</button>
         <button type="button" class="ui-button ui-button--solid" @click="emit('confirm', troops)">
-          {{ isAttack ? '進攻' : '出發' }}
+          {{ isAttack ? '下令進攻' : '下令調動' }}
         </button>
       </div>
     </div>

@@ -1,23 +1,17 @@
 <script setup lang="ts">
 import HomeLink from '@/components/HomeLink.vue';
 import { FINAL_TURN } from '../../data/war/calendar';
-import type { Phase } from '../../model/types';
 
 defineProps<{
-  phase: Phase;
   date: string;
   turn: number;
   ended: boolean;
   replaying: boolean;
+  deploying?: boolean;
   // Unread news holds the war back.
   waiting: boolean;
 }>();
 
-const PHASE_NAME: Record<Phase, string> = {
-  roc: '我方行動',
-  allies: '友軍行動',
-  jap: '日軍行動',
-};
 const emit = defineEmits<{ endTurn: []; restart: [] }>();
 </script>
 
@@ -26,8 +20,8 @@ const emit = defineEmits<{ endTurn: []; restart: [] }>();
     <h1 class="title">抗戰到底<span class="title-year">・一九三七</span></h1>
     <div class="turn-box">
       <span class="turn-date">{{ date }}</span>
-      <span class="turn-faction" :class="phase">
-        {{ ended ? '戰事結束' : PHASE_NAME[phase] }}
+      <span class="turn-faction">
+        {{ ended ? '戰事結束' : deploying ? '各軍部署' : replaying ? '月底結算' : '部署中' }}
       </span>
       <span class="turn-label turn-prompt">第 {{ turn }}／{{ FINAL_TURN }} 回合</span>
       <button
@@ -95,14 +89,8 @@ const emit = defineEmits<{ endTurn: []; restart: [] }>();
   border: 1.5px solid currentColor;
 }
 
-.turn-faction.roc {
+.turn-faction {
   color: var(--roc-bright);
-}
-.turn-faction.allies {
-  color: var(--allied-bright);
-}
-.turn-faction.jap {
-  color: var(--japan-bright);
 }
 
 .end-turn-btn,

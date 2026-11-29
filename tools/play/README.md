@@ -15,13 +15,18 @@ The first argument is a directory that keeps `log.txt` (the commands so far) and
 
 | Command                  | Does                                                                            |
 | ------------------------ | ------------------------------------------------------------------------------- |
-| `A <from> <to> <troops>` | Moves or attacks with that many of the government's troops                      |
+| `A <from> <to> <troops>` | Orders that many of the government's troops to move or attack when the month ends |
+| `X <from> <to>`          | Takes back the orders from one province to another                              |
 | `Q <from> <to> <troops>` | Only asks the chance of such an attack (the answer of the last line is shown)   |
 | `P resist` or `P talks`  | Changes the posture towards Japan                                               |
 | `C <choice>`             | Answers a decision that is waiting                                              |
-| `E`                      | Ends the month: the allied armies and then Japan move, and the next month opens |
+| `E`                      | Ends the month: the allied armies and Japan give their orders, everything is carried out together, and the next month opens |
 
-`C` first reads any news that stands ahead of the decision. A rejected command is reported as a `NOTE` line. A force that has attacked may only move until the
-next month is out, and troops that move into it join it, so check `acted` and the list of units.
+`C` first reads any news that stands ahead of the decision. A rejected command is reported as a `NOTE` line.
+Orders only count when the month ends: several provinces may attack one together, a province may split its
+troops over several orders, and troops that set out no longer defend the province they left. Check the list of
+orders and of units with troops still to order.
 
-Without `PLAY_DIR` the file `play.test.ts` is skipped, so `npm test` does not touch it.
+`play.sh` bundles `play.ts` with rolldown and runs it with node, so no test runner is needed (a sandboxed agent cannot always start one).
+
+The report shows only what a player sees on the map and in the panels. `PLAY_INSIDER=1` adds the chance of every Japanese attack that could come, for judging the game rather than playing it.

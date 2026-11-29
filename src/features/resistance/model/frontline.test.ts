@@ -13,7 +13,7 @@ function occupy(game: Game, ...ids: ProvinceId[]): void {
 // Ends the government's month, the allies' and Japan's.
 function passMonth(game: Game): void {
   readNews(game);
-  for (let phase = 0; phase < 3; phase++) game.endPhase();
+  game.resolveMonth();
 }
 
 describe('supply', () => {
@@ -106,8 +106,6 @@ describe('the united front', () => {
     expect(game.get('shanxi').owner).toBe('jinsui');
     expect(game.get('shanxi').strengthOf('jinsui')).toBe(10);
     expect(game.get('shanxi').strengthOf('roc')).toBe(3);
-    expect(game.isSelectable(game.get('shanxi'))).toBe(false);
-    game.get('shanxi').force('roc').acted = false;
     expect(game.isSelectable(game.get('shanxi'))).toBe(true);
   });
 
@@ -118,8 +116,6 @@ describe('the united front', () => {
     game.get('shanxi').force('roc').army = 10;
     game.get('suiyuan').owner = 'jap';
     game.get('suiyuan').army = 10;
-    game.endPhase();
-    game.endPhase();
 
     game.execAction('suiyuan', 'shanxi', 10);
 
@@ -143,8 +139,6 @@ describe('the united front', () => {
 
   it('answers an attack on an army’s land at once', () => {
     const game = new Game({ seed: SEED });
-    game.endPhase();
-    game.endPhase();
 
     game.execAction('chahar', 'shanxi', 1);
 
@@ -226,8 +220,6 @@ describe('client states', () => {
     const game = new Game({ seed: SEED });
     game.get('rehe').forces = {};
     game.get('rehe').cede('roc');
-    game.endPhase();
-    game.endPhase();
 
     game.execAction('liaoning', 'rehe', 3, 'jap');
 

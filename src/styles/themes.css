@@ -135,6 +135,9 @@
   /* Mixed into the counters of troops that have moved. */
   --spent: #6e6a60;
   --seal: #8e2a17;
+  /* Lines of the month's orders: grey, and a red-tinged dark grey for Japan's. */
+  --plan-line: #5e5a52;
+  --plan-line-enemy: #6e3d33;
   --label-halo: rgb(240 232 208 / 0.82);
   --blackout: #0a0806;
   --chart-ours: #1f66a8;

@@ -2,7 +2,7 @@ import { MANPOWER } from '../data/map/provinces';
 import { sideOf } from '../data/war/factions';
 import type { Game } from './Game';
 import { japanAdvancing, japanHolds, menaced } from './situation';
-import type { BulletinId, ChoiceId } from './types';
+import type { BulletinId, ChoiceId, ProvinceId } from './types';
 import type { Rule } from './war';
 
 // A province this populous (in millions) sends refugees on the road when it falls.
@@ -26,6 +26,19 @@ const ONE_YEAR_ON = YEAR + 1;
 const TWO_YEARS_ON = 2 * YEAR + 1;
 // A levy begins with the next month's, so it ends one month later than it lasts.
 const HALF_YEAR = 6;
+
+// The province around the seat has fallen, or more Japanese troops stand at its border than
+// defend it.
+function threatenedSeat(game: Game, seat: ProvinceId, around: ProvinceId): boolean {
+  if (game.nations.roc.capital?.locId !== seat || !game.holds(seat)) return false;
+  if (japanHolds(game, around)) return true;
+  const enemy = game
+    .neighborsOf(around)
+    .flatMap((id) => game.get(id).garrisons())
+    .filter(([faction]) => sideOf(faction) === 'japan')
+    .reduce((sum, [, { army }]) => sum + army, 0);
+  return enemy > game.get(around).total;
+}
 
 const between = (game: Game, from: number, to: number) =>
   game.turnNumber >= from && game.turnNumber <= to;
@@ -103,6 +116,10 @@ export const EVENT_RULES: Rule[] = [
     turn: 88,
     when: (game) => game.war.aid && game.war.fronts.burma !== undefined,
   },
+  // The government is asked whether to leave its seat once the enemy stands at the province
+  // around it, as it left 南京 and 武漢 before they fell.
+  { id: 'leaveNanjing', when: (game) => threatenedSeat(game, 'nanjing', 'jiangsu') },
+  { id: 'leaveHankou', when: (game) => threatenedSeat(game, 'hankou', 'hubei') },
   // The rest wait for what the war brings, whenever that is.
   {
     id: 'refugees',
@@ -206,6 +223,14 @@ export const DECISIONS: Partial<Record<BulletinId, Partial<Record<ChoiceId, Outc
       // The month's levy comes before its news, so the next one is the one forgone.
       apply: (game) => game.levy({ who: 'resistance', factor: 0, until: game.turnNumber + 2 }),
     },
+  },
+  leaveNanjing: {
+    relocate: { report: '國民政府移駐武漢。', apply: (game) => game.leaveCapital() },
+    stand: { report: '政府決定留駐南京。', apply: (game) => game.war.stoodAt.push('nanjing') },
+  },
+  leaveHankou: {
+    relocate: { report: '國民政府西遷重慶，四川改隸中央。', apply: (game) => game.leaveCapital() },
+    stand: { report: '政府決定坐鎮武漢。', apply: (game) => game.war.stoodAt.push('hankou') },
   },
   stilwell: {
     yield: {

@@ -8,7 +8,11 @@ import ProvinceInfo from './ProvinceInfo.vue';
 
 const props = defineProps<{ game: Game; provinceId: ProvinceId | null; log: LogEntry[] }>();
 
-const emit = defineEmits<{ factions: []; province: [id: ProvinceId] }>();
+const emit = defineEmits<{
+  factions: [];
+  province: [id: ProvinceId];
+  cancelOrder: [fromId: ProvinceId, toId: ProvinceId];
+}>();
 
 // Only used on narrow screens, where the panel is a drawer.
 const open = ref(false);
@@ -43,6 +47,7 @@ const provinceName = computed(() =>
         :province-id="provinceId"
         @factions="showFactions"
         @province="showProvince"
+        @cancel-order="(from, to) => emit('cancelOrder', from, to)"
       />
     </section>
 

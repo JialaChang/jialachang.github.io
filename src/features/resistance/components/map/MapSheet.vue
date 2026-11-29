@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue';
+import { ref, useTemplateRef, watch } from 'vue';
 import { usePanZoom } from '@/composables/usePanZoom';
 import gatePhoto from '../../assets/nanjing-gate-of-china.jpg';
 import rallyPhoto from '../../assets/resist-japan-rally.jpg';
@@ -17,7 +17,11 @@ const PHOTOS = [
   { src: gatePhoto, corner: 'bottom-right' },
 ];
 
-defineProps<{ view: MapView }>();
+const props = defineProps<{
+  view: MapView;
+  // Sheet points the camera should take in, as the month is told; null for the whole map.
+  focus?: { x: number; y: number }[] | null;
+}>();
 const emit = defineEmits<{
   select: [id: ProvinceId, all: boolean];
   overview: [];
@@ -37,6 +41,7 @@ const {
   zoomIn,
   zoomOut,
   showAll,
+  focusRect,
 } = usePanZoom(
   viewport,
   sheet,
@@ -48,6 +53,31 @@ const {
   },
   // The map already has its own margins, and phones need to get close to the small cities.
   { minZoom: 1, maxZoom: 5, maxFitPadding: 0 },
+);
+
+// Close enough to read the badges, not so close that the neighbours drop out of sight.
+const FOCUS_SPAN = { width: 380, height: 300 };
+
+watch(
+  () => props.focus,
+  (points, before) => {
+    if (!points || points.length === 0) {
+      if (before) showAll();
+      return;
+    }
+    const xs = points.map(({ x }) => x);
+    const ys = points.map(({ y }) => y);
+    const left = Math.min(...xs);
+    const top = Math.min(...ys);
+    const right = Math.max(...xs);
+    const bottom = Math.max(...ys);
+    // A margin round the points, so that the badges beside them stay in view.
+    const width = Math.max(right - left, FOCUS_SPAN.width) * 1.3;
+    const height = Math.max(bottom - top, FOCUS_SPAN.height) * 1.3;
+    const x = (left + right) / 2 - width / 2;
+    const y = (top + bottom) / 2 - height / 2;
+    focusRect({ x, y, width, height });
+  },
 );
 
 const showNames = ref(false);

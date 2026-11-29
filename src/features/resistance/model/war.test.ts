@@ -4,15 +4,11 @@ import { readNews } from './simulate';
 
 const newGame = () => new Game({ seed: 11 });
 
-function readAll(game: Game): void {
-  while (game.bulletins.length > 0 && !game.awaitingChoice) game.dismiss();
-}
-
 // Moves to the start of a month without letting either computer side act.
 function skipTo(game: Game, turn: number): void {
   while (game.turnNumber < turn) {
     readNews(game);
-    game.endPhase();
+    game.resolveMonth();
   }
 }
 
@@ -28,10 +24,8 @@ describe('the war news', () => {
     skipTo(game, 3);
 
     expect(game.war.guerrilla).toBe(0);
-    readAll(game);
-    game.endPhase();
-    game.endPhase();
-    game.endPhase();
+    readNews(game);
+    game.resolveMonth();
     expect(game.bulletins.map(({ id }) => id)).toContain('pingxing');
     expect(game.war.guerrilla).toBe(1);
   });
@@ -42,8 +36,7 @@ describe('the war news', () => {
     const garrison = game.get('shanghai').army;
 
     expect(game.get('shanghai').owner).toBe('roc');
-    game.endPhase();
-    const events = game.endPhase();
+    const events = game.resolveMonth();
 
     expect(events.length).toBeGreaterThan(1);
     expect(game.get('shanghai').army).not.toBe(garrison);
@@ -55,7 +48,7 @@ describe('the war news', () => {
     skipTo(game, 10);
 
     expect(game.awaitingChoice).toBe(true);
-    expect(game.endPhase()).toEqual([]);
+    expect(game.resolveMonth()).toEqual([]);
     while (!game.bulletins[0]?.choices) game.dismiss();
     game.dismiss();
     expect(game.awaitingChoice).toBe(true);
@@ -103,14 +96,10 @@ describe('the war news', () => {
     const game = newGame();
     game.get('jiangxi').owner = 'jap';
     game.get('jiangxi').army = 30;
-    game.endPhase();
-    game.endPhase();
 
     game.execAction('jiangxi', 'hunan', 5);
     game.get('jiangxi').army = 30;
-    game.get('jiangxi').restUntil = 0;
     game.execAction('jiangxi', 'hunan', 5);
-    game.get('jiangxi').restUntil = 0;
     game.execAction('jiangxi', 'hubei', 5);
 
     const news = game.chronicle.map(({ id }) => id);
@@ -139,7 +128,7 @@ describe('the war news', () => {
         if (choices) game.choose(choices.at(-1)!.id);
         else game.dismiss();
       }
-      game.endPhase();
+      game.resolveMonth();
     }
 
     expect(new Set(seen).size).toBe(seen.length);

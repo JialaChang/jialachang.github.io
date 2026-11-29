@@ -8,7 +8,6 @@ export const badgeWidth = (army: number): number => 8 + String(army).length * 8;
 export interface PlacedBadge {
   faction: NationId;
   army: number;
-  acted: boolean;
   // The badge's left edge.
   x: number;
 }
@@ -25,8 +24,8 @@ export function badgeRow(
   let left = x - width * { start: 0, middle: 0.5, end: 1 }[align];
   // Read from the name outwards, so a row ending at `x` puts the holder's counter last.
   const ordered = align === 'end' ? [...garrisons].reverse() : garrisons;
-  return ordered.map(([faction, { army, acted }]) => {
-    const badge = { faction, army, acted, x: left };
+  return ordered.map(([faction, { army }]) => {
+    const badge = { faction, army, x: left };
     left += badgeWidth(army) + GAP;
     return badge;
   });

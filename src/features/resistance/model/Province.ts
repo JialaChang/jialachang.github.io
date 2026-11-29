@@ -8,13 +8,10 @@ export const isMunicipalityId = (id: ProvinceId): id is MunicipalityId =>
 // One faction's troops in one province.
 export interface Force {
   army: number;
-  acted: boolean;
-  // After an attack, the force may only move until this month is out.
-  restUntil: number;
 }
 
 // The land has one holder, but friendly factions may keep their own troops there too. The
-// `army`, `acted` and `restUntil` shorthands speak of the holder's force.
+// `army` shorthand speaks of the holder's force.
 export class Province {
   // Fractions of a unit raised so far; a whole unit joins the garrison once it adds up.
   recruitProgress = 0;
@@ -58,7 +55,7 @@ export class Province {
   }
 
   force(faction: NationId): Force {
-    this.forces[faction] ??= { army: 0, acted: false, restUntil: 0 };
+    this.forces[faction] ??= { army: 0 };
     return this.forces[faction]!;
   }
 
@@ -83,22 +80,6 @@ export class Province {
 
   set army(value: number) {
     this.force(this.holder).army = value;
-  }
-
-  get acted(): boolean {
-    return this.forces[this.holder]?.acted ?? false;
-  }
-
-  set acted(value: boolean) {
-    this.force(this.holder).acted = value;
-  }
-
-  get restUntil(): number {
-    return this.forces[this.holder]?.restUntil ?? 0;
-  }
-
-  set restUntil(value: number) {
-    this.force(this.holder).restUntil = value;
   }
 
   get name(): string {

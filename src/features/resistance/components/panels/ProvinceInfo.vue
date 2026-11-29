@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { FACTIONS, sideOf } from '../../data/war/factions';
+import { FACTIONS } from '../../data/war/factions';
 import { SUPPLY_NAME } from '../../data/map/mapViews';
 import { MANPOWER, TERRAIN_NAME, terrainOf } from '../../data/map/provinces';
 import { threatsTo } from '../../model/borderFronts';
@@ -9,18 +9,26 @@ import { supplyStatus } from '../../model/supply';
 import type { ProvinceId } from '../../model/types';
 
 const props = defineProps<{ game: Game; provinceId: ProvinceId | null }>();
-const emit = defineEmits<{ factions: []; province: [id: ProvinceId] }>();
+const emit = defineEmits<{
+  factions: [];
+  province: [id: ProvinceId];
+  cancelOrder: [fromId: ProvinceId, toId: ProvinceId];
+}>();
 
 const info = computed(() => {
   if (!props.provinceId) return null;
   const province = props.game.get(props.provinceId);
-  // What the government's own troops here can still do.
-  const ready = props.game.isResting(province.id, 'roc') ? '休整中' : '可行動';
-  const status = province.forces.roc?.acted ? '已行動' : ready;
   const garrisons = province.garrisons().map(([id, { army }]) => ({
     id,
-    text: `${FACTIONS[id].name} ${army} 萬${id === 'roc' ? `（${status}）` : ''}`,
+    text: `${FACTIONS[id].name} ${army} 萬`,
   }));
+  // What the government has ordered out of here this month.
+  const orders = props.game.orders
+    .filter(({ fromId }) => fromId === province.id)
+    .map(({ toId, troops }) => ({
+      toId,
+      text: `${props.game.isAttack('roc', toId) ? '進攻' : '調往'}${props.game.get(toId).name} ${troops} 萬`,
+    }));
   const supply = supplyStatus(props.game, province.id, props.game.supplied());
   return {
     id: province.id,
@@ -34,16 +42,7 @@ const info = computed(() => {
     // MANPOWER is in millions; Chinese counts in units of ten thousand.
     population: MANPOWER[province.id] * 100,
     garrisons,
-    // Japanese troops in the provinces next door, which can strike next month.
-    neighbours: props.game.holds(province.id)
-      ? props.game
-          .neighborsOf(province.id)
-          .filter((id) => sideOf(props.game.get(id).owner) === 'japan')
-          .map((id) => ({ name: props.game.get(id).name, troops: props.game.get(id).total }))
-          .filter(({ troops }) => troops > 0)
-          .map(({ name, troops }) => `${name} ${troops} 萬`)
-          .join('、')
-      : '',
+    orders,
     // Only worth warning of while the province can still be attacked.
     threats: props.game.holds(province.id)
       ? threatsTo(props.game.war.fronts, province.id)
@@ -71,7 +70,19 @@ const info = computed(() => {
           {{ garrison.text }}
         </li>
       </ul>
-      <div v-if="info.neighbours" class="threat faction-jap">鄰境敵軍：{{ info.neighbours }}</div>
+      <div v-if="info.orders.length">本月命令：</div>
+      <ul v-if="info.orders.length" class="garrisons">
+        <li v-for="order in info.orders" :key="order.toId" class="order">
+          {{ order.text }}
+          <button
+            type="button"
+            class="cancel ui-button"
+            @click="emit('cancelOrder', info.id, order.toId)"
+          >
+            取消
+          </button>
+        </li>
+      </ul>
       <div v-if="info.threats" class="threat faction-jap">邊境敵軍：{{ info.threats }}</div>
       <div v-if="info.supply" :class="{ 'threat faction-jap': info.cut }">
         補給：{{ info.supply }}
@@ -115,6 +126,16 @@ const info = computed(() => {
 
 .threat {
   color: var(--faction-bright);
+}
+
+.order {
+  color: var(--ink);
+}
+
+.cancel {
+  margin-left: 8px;
+  padding: 0 8px;
+  font-size: 0.8rem;
 }
 
 .actions {

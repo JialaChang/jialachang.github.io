@@ -8,20 +8,21 @@ import { sideOf } from '../../data/war/factions';
 import { DORMANT_MUNICIPALITY } from '../../data/war/scenario';
 import { RIVER_PATHS } from '../../data/map/riverPaths';
 import { PORTS, RAILWAYS } from '../../data/map/routes';
-import type { Move } from '../../model/ai/index';
 import type { Game } from '../../model/Game';
 import { supplyStatus } from '../../model/supply';
-import type { NationId, ProvinceId, ProvinceShape } from '../../model/types';
+import type { NationId, Order, ProvinceId, ProvinceShape } from '../../model/types';
 import { provinceBorderPath } from './provinceBorders';
 import { starPath } from './starPath';
 import ArmyBadge from './ArmyBadge.vue';
 import { badgeRow } from './badgeLayout';
 import CityNode from './CityNode.vue';
-import MoveHints from './MoveHints.vue';
+import MoveHints, { type HintLine } from './MoveHints.vue';
 
 const props = defineProps<{
   game: Game;
-  lastMove: Move | null;
+  lastMove: { fromIds: ProvinceId[]; toId: ProvinceId } | null;
+  // The other sides' orders for the month, shown before they are carried out.
+  deployments: Order[];
   view: MapView;
   // Whether to name every province, as asked for or when the view is near enough.
   nameAll: boolean;
@@ -35,12 +36,29 @@ const targetIds = computed(() =>
 );
 const targets = computed(() => new Set(targetIds.value));
 
-// The player's own selection, or else the move the computer just made.
-const hint = computed(() => {
-  if (props.game.selectedId) return { originId: props.game.selectedId, targetIds: targetIds.value };
-  if (props.lastMove) return { originId: props.lastMove.fromId, targetIds: [props.lastMove.toId] };
-  return null;
+// The player's own selection, or else the move being told of.
+const hint = computed<HintLine[]>(() => {
+  const selected = props.game.selectedId;
+  if (selected) return targetIds.value.map((toId) => ({ fromId: selected, toId }));
+  const last = props.lastMove;
+  return last ? last.fromIds.map((fromId) => ({ fromId, toId: last.toId })) : [];
 });
+
+// What the government has ordered this month.
+const ordered = computed<HintLine[]>(() =>
+  props.game.orders.map(({ fromId, toId }) => ({ fromId, toId })),
+);
+
+const hostile = computed<HintLine[]>(() =>
+  props.deployments
+    .filter(({ faction }) => sideOf(faction) === 'japan')
+    .map(({ fromId, toId }) => ({ fromId, toId })),
+);
+const friendly = computed<HintLine[]>(() =>
+  props.deployments
+    .filter(({ faction }) => sideOf(faction) !== 'japan')
+    .map(({ fromId, toId }) => ({ fromId, toId })),
+);
 
 const hoveredId = ref<ProvinceId | null>(null);
 
@@ -51,7 +69,12 @@ function onPointer(event: PointerEvent): void {
 
 // Hint markers replace the names of the provinces they point between.
 const hinted = computed(
-  () => new Set(hint.value ? [hint.value.originId, ...hint.value.targetIds] : []),
+  () =>
+    new Set(
+      [...hint.value, ...ordered.value, ...hostile.value, ...friendly.value].flatMap(
+        ({ fromId, toId }) => [fromId, toId],
+      ),
+    ),
 );
 // Names would crowd the map, so they show only where the pointer is, unless all are wanted.
 const isNamed = (id: ProvinceId) =>
@@ -69,7 +92,7 @@ const isCut = (id: ProvinceId) => supplyStatus(props.game, id, supplied.value) =
 
 // A counter greys once its troops have moved, while their orders are being given.
 const spentIn = (id: ProvinceId) => (faction: NationId) =>
-  !!props.game.get(id).forces[faction]?.acted && props.game.isActing(faction);
+  props.game.committed(id, faction) > 0 && props.game.available(id, faction) === 0;
 
 // In map order. A dormant municipality takes the colour of its host and ignores clicks.
 const areas = computed(() =>
@@ -243,7 +266,10 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
       </text>
     </g>
 
-    <MoveHints v-if="hint" :game="game" :origin-id="hint.originId" :target-ids="hint.targetIds" />
+    <MoveHints v-if="friendly.length > 0" :game="game" :lines="friendly" planned />
+    <MoveHints v-if="hostile.length > 0" :game="game" :lines="hostile" planned enemy />
+    <MoveHints v-if="ordered.length > 0" :game="game" :lines="ordered" planned />
+    <MoveHints v-if="hint.length > 0" :game="game" :lines="hint" />
 
     <g>
       <template v-for="province in regions" :key="province.id">

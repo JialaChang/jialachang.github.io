@@ -132,4 +132,4 @@ export const DORMANT_MUNICIPALITY: Partial<Record<ProvinceId, ProvinceId>> = {
   guangzhou: 'guangdong',
 };
 
-export const OPENING_MESSAGE = '民國二十六年七月，盧溝橋事變爆發，全面抗戰開始。我方先行動。';
+export const OPENING_MESSAGE = '民國二十六年七月，盧溝橋事變爆發，全面抗戰開始。';

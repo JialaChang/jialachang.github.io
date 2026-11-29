@@ -8,8 +8,14 @@ shift
 mkdir -p "$dir"
 for command in "$@"; do echo "$command" >> "$dir/log.txt"; done
 cd "$(dirname "$0")/../.."
-PLAY_DIR="$dir" PLAY_SEED="${PLAY_SEED:-1}" npx vitest run tools/play/play.test.ts > /dev/null 2>&1 || {
-  echo "the game could not be replayed; run vitest on tools/play/play.test.ts to see why" >&2
+# The bundle goes next to the log, so the repository stays clean.
+node node_modules/rolldown/bin/cli.mjs tools/play/play.ts --platform node --format esm \
+  --file "$dir/play.mjs" > "$dir/build.log" 2>&1 || {
+  echo "the game could not be built; see $dir/build.log" >&2
+  exit 1
+}
+PLAY_DIR="$dir" PLAY_SEED="${PLAY_SEED:-1}" node "$dir/play.mjs" || {
+  echo "the game could not be replayed" >&2
   exit 1
 }
 cat "$dir/report.txt"

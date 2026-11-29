@@ -13,8 +13,10 @@ import {
   type Posture,
 } from '../data/war/diplomacy';
 import {
+  ASSAULT_STRENGTH,
   FACTIONS,
   JAPAN_REINFORCEMENT,
+  JAPAN_SURGE,
   LANDING_SITES,
   levyEase,
   qualityOf,
@@ -31,7 +33,7 @@ import {
 } from '../data/war/scenario';
 import { BORDER_FRONTS, BORDER_ODDS, threatsTo } from './borderFronts';
 import { harass, raiseBands } from './guerrillas';
-import { CUT_OFF_ATTRITION, CUT_OFF_QUALITY, suppliedProvinces } from './supply';
+import { CUT_OFF_ATTRITION, CUT_OFF_QUALITY, hostOf, suppliedProvinces } from './supply';
 import {
   FRONT_IDS,
   inFront,
@@ -62,14 +64,15 @@ import {
 import { DECISIONS, GREAT_VICTORY } from './events';
 import { createNations } from './createNations';
 import type { Nation } from './Nation';
-import { Province, type Force } from './Province';
+import { Province } from './Province';
 import type {
   Bulletin,
   BulletinId,
+  BoardState,
   ChoiceId,
   GameEvent,
   NationId,
-  Phase,
+  Order,
   ProvinceId,
   WarlordId,
 } from './types';
@@ -142,6 +145,11 @@ const BATTLES: Partial<Record<ProvinceId, BulletinId>> = {
   hunan: 'changsha',
 };
 
+// Recruitment after a government that stood to the last has fled its capital, and for how long
+// (counting the month it begins).
+const FLIGHT_LEVY = 0.7;
+const FLIGHT_TURNS = 7;
+
 const RATING_THRESHOLDS: [number, Rating][] = [
   [0.9, '光復'],
   [0.6, '堅守'],
@@ -151,9 +159,10 @@ const RATING_THRESHOLDS: [number, Rating][] = [
 export class Game {
   readonly provinces = new Map<ProvinceId, Province>();
   readonly nations: Record<NationId, Nation> = createNations();
-  phase: Phase = 'roc';
   turnNumber = 1;
   selectedId: ProvinceId | null = null;
+  // The government's orders for this month, carried out when the month ends.
+  orders: Order[] = [];
   // Whole units are shipped as they add up; the rest waits for the next month.
   private shipment = 0;
   result: GameResult | null = null;
@@ -355,31 +364,50 @@ export class Game {
 
   // Where a faction's force in `id` may go: to friendly land it may enter, or to attack.
   targetsOf(id: ProvinceId, faction: NationId = this.get(id).owner): ProvinceId[] {
-    const resting = this.isResting(id, faction);
     return this.neighborsOf(id).filter((neighborId) => {
       const target = this.get(neighborId).owner;
       if (isFlooded(this, faction, neighborId)) return false;
       if (target === 'neutral') return false;
-      if (sideOf(target) !== sideOf(faction)) return !resting;
+      if (sideOf(target) !== sideOf(faction)) return true;
       return this.canEnter(faction, neighborId);
     });
   }
 
-  isResting(id: ProvinceId, faction: NationId = this.get(id).owner): boolean {
-    return (this.get(id).forces[faction]?.restUntil ?? 0) >= this.turnNumber;
+  // Troops a faction has already sent out of a province, in the orders given.
+  committed(id: ProvinceId, faction: NationId, orders: Order[] = this.orders): number {
+    return orders
+      .filter((order) => order.fromId === id && order.faction === faction)
+      .reduce((sum, { troops }) => sum + troops, 0);
   }
 
-  // Whether a faction is the one moving now.
-  isActing(faction: NationId): boolean {
-    if (this.phase === 'allies') return FACTIONS[faction].regional === true;
-    if (this.phase === 'jap') return sideOf(faction) === 'japan';
-    return faction === this.phase;
+  // What is left to give orders with.
+  available(id: ProvinceId, faction: NationId, orders: Order[] = this.orders): number {
+    return Math.max(0, this.get(id).strengthOf(faction) - this.committed(id, faction, orders));
   }
 
-  // Only the government's own troops are played by hand.
+  // Sends troops where the government wants them at the month's end; a second order to the same
+  // place adds to the first. Returns whether the order stands.
+  order(fromId: ProvinceId, toId: ProvinceId, troops: number, faction: NationId = 'roc'): boolean {
+    if (this.ended || !this.targetsOf(fromId, faction).includes(toId)) return false;
+    const sent = Math.min(Math.max(1, Math.floor(troops)), this.available(fromId, faction));
+    if (sent <= 0 || this.get(fromId).strengthOf(faction) <= 0) return false;
+    const same = this.orders.find(
+      (order) => order.fromId === fromId && order.toId === toId && order.faction === faction,
+    );
+    if (same) same.troops += sent;
+    else this.orders.push({ fromId, toId, troops: sent, faction });
+    return true;
+  }
+
+  cancelOrder(fromId: ProvinceId, toId: ProvinceId, faction: NationId = 'roc'): void {
+    this.orders = this.orders.filter(
+      (order) => !(order.fromId === fromId && order.toId === toId && order.faction === faction),
+    );
+  }
+
+  // Only the government's own troops are given orders by hand.
   isSelectable(province: Province): boolean {
-    const force = province.forces.roc;
-    return this.phase === 'roc' && !!force && force.army > 0 && !force.acted;
+    return this.available(province.id, 'roc') > 0;
   }
 
   // Whether a faction sending troops into a province means a battle.
@@ -398,20 +426,29 @@ export class Game {
     return helps ? (this.war.bands[toId] ?? 0) : 0;
   }
 
-  private battleInput(
-    fromId: ProvinceId,
-    toId: ProvinceId,
-    troops: number,
-    faction: NationId,
-  ): BattleInput {
-    const { attack, defense } = this.strengths(fromId, toId, faction);
+  // The battle when every one of these orders, all sent against the same province, goes in
+  // together: the quality is their average, and a river counts only if all cross it.
+  private assaultInput(orders: Order[]): BattleInput {
+    const toId = orders[0]!.toId;
+    const supplied = this.supplied();
+    const troops = orders.reduce((sum, order) => sum + order.troops, 0);
+    const quality = orders.reduce(
+      (sum, { fromId, faction, troops: sent }) =>
+        sum +
+        (this.qualityIn(faction, toId, supplied.has(fromId)) *
+          ASSAULT_STRENGTH[sideOf(faction)] *
+          sent) /
+          troops,
+      0,
+    );
+    const helped = orders.some(({ faction }) => this.bandHelping(faction, toId) > 0);
+    const crossing = orders.every(({ fromId }) => crossesRiver(fromId, toId));
     return {
-      attackers: troops + this.bandHelping(faction, toId),
+      attackers: troops + (helped ? (this.war.bands[toId] ?? 0) : 0),
       defenders: this.get(toId).total,
-      attackQuality: attack,
-      defenseQuality: defense,
-      defenseBonus:
-        TERRAIN_DEFENCE[terrainOf(toId)] * (crossesRiver(fromId, toId) ? RIVER_BONUS : 1),
+      attackQuality: quality,
+      defenseQuality: this.defenceQuality(toId, supplied.has(toId)),
+      defenseBonus: TERRAIN_DEFENCE[terrainOf(toId)] * (crossing ? RIVER_BONUS : 1),
     };
   }
 
@@ -453,67 +490,283 @@ export class Game {
     return { held, total: contested.length };
   }
 
-  // Chance that sending `troops` from one province takes the other.
+  // Chance that sending `troops` from one province takes the other, together with the orders
+  // already given against it.
   odds(
     fromId: ProvinceId,
     toId: ProvinceId,
     troops: number,
     faction: NationId = this.get(fromId).owner,
+    given: Order[] = this.orders,
   ): number {
-    return winChance(this.battleInput(fromId, toId, troops, faction));
+    const together = given.filter(
+      (order) =>
+        order.toId === toId &&
+        sideOf(order.faction) === sideOf(faction) &&
+        !(order.fromId === fromId && order.faction === faction),
+    );
+    const own = given.find(
+      (order) => order.fromId === fromId && order.toId === toId && order.faction === faction,
+    );
+    const sent = troops + (own?.troops ?? 0);
+    return winChance(this.assaultInput([...together, { fromId, toId, troops: sent, faction }]));
   }
 
-  // Moves or attacks with one faction's force; the holder's unless another is named.
+  // Carries out one order on its own, as if it were the month's only one.
   execAction(
     fromId: ProvinceId,
     toId: ProvinceId,
     troops: number,
     faction: NationId = this.get(fromId).owner,
   ): GameEvent[] {
-    if (this.ended || !this.targetsOf(fromId, faction).includes(toId)) return [];
+    return this.carryOut([{ fromId, toId, troops, faction }]);
+  }
+
+  // Carries out a set of orders together, as the month ends. Troops leave first, so those who
+  // set out take no part in defending the province they left; armies that march on each other
+  // meet in the field; troops sent to friendly land arrive, so that reinforcements stand with the
+  // defenders; then every province attacked falls to all that come against it at once.
+  private carryOut(orders: Order[]): GameEvent[] {
+    if (this.ended) return [];
+    const sent: Order[] = [];
+    for (const order of orders) {
+      if (!this.targetsOf(order.fromId, order.faction).includes(order.toId)) continue;
+      const source = this.get(order.fromId).force(order.faction);
+      const troops = Math.min(Math.max(1, Math.floor(order.troops)), source.army);
+      if (troops <= 0) continue;
+      source.army -= troops;
+      sent.push({ ...order, troops });
+    }
+    const attacks = sent.filter(({ faction, toId }) => this.isAttack(faction, toId));
+    const marches = sent.filter((order) => !attacks.includes(order));
+    const events = this.meet(attacks);
+
+    const byTarget = new Map<ProvinceId, Order[]>();
+    for (const order of attacks.filter(({ troops }) => troops > 0)) {
+      byTarget.set(order.toId, [...(byTarget.get(order.toId) ?? []), order]);
+    }
+    // Which falls first can matter when one army borders several; the luck of the draw decides.
+    const targets = Array.from(byTarget.entries())
+      .map((entry) => ({ entry, key: this.random() }))
+      .sort((a, b) => a.key - b.key)
+      .map(({ entry }) => entry);
+    this.stamp(events);
+    for (const order of marches) events.push(...this.stamp(this.arrive(order)));
+    for (const [toId, against] of targets) {
+      events.push(...this.stamp(this.assault(toId, against)));
+      // The war is over once the capital falls, so the rest of the month's orders do not matter.
+      if (this.ended) return events;
+    }
+    events.push(...this.stamp(this.takeEmptyCities()));
+    return events;
+  }
+
+  // Who holds what, for the map to show part-way through the month.
+  boardState(): BoardState {
+    const board: BoardState = {};
+    for (const province of this.provinces.values()) {
+      const forces: Partial<Record<NationId, number>> = {};
+      for (const [faction, { army }] of province.garrisons()) forces[faction] = army;
+      board[province.id] = { owner: province.owner, forces };
+    }
+    return board;
+  }
+
+  // Puts the map back as it stood at some step of the month, while the month is told.
+  showBoard(board: BoardState): void {
+    for (const [id, state] of Object.entries(board) as [ProvinceId, BoardState[ProvinceId]][]) {
+      const province = this.get(id);
+      province.cede(state!.owner);
+      province.forces = {};
+      for (const [faction, army] of Object.entries(state!.forces) as [NationId, number][]) {
+        province.force(faction).army = army;
+      }
+    }
+  }
+
+  // Marks a step's events with the board after it. The map changes with the step's first event,
+  // which tells of the battle or the march; what follows it, such as a retreat, is its outcome.
+  // The month's last event carries the board it ends with.
+  private stamp(events: GameEvent[], at: 'first' | 'last' = 'first'): GameEvent[] {
+    const event = at === 'first' ? events[0] : events.at(-1);
+    if (event) event.board = this.boardState();
+    return events;
+  }
+
+  // Armies sent at each other along the same road fight where they meet, on open ground; the
+  // loser goes home and the winner, with what is left, goes on to the province it was after.
+  private meet(attacks: Order[]): GameEvent[] {
+    const events: GameEvent[] = [];
+    const done = new Set<Order>();
+    for (const first of attacks) {
+      if (done.has(first)) continue;
+      const these = attacks.filter((o) => o.fromId === first.fromId && o.toId === first.toId);
+      const those = attacks.filter((o) => o.fromId === first.toId && o.toId === first.fromId);
+      these.forEach((o) => done.add(o));
+      if (those.length === 0) continue;
+      those.forEach((o) => done.add(o));
+
+      const total = (list: Order[]) => list.reduce((sum, { troops }) => sum + troops, 0);
+      const supplied = this.supplied();
+      const quality = (list: Order[]) =>
+        list.reduce(
+          (sum, { fromId, faction, troops }) =>
+            sum + (this.qualityIn(faction, fromId, supplied.has(fromId)) * troops) / total(list),
+          0,
+        );
+      const battle = resolveBattle(
+        {
+          attackers: total(these),
+          defenders: total(those),
+          attackQuality: quality(these),
+          defenseQuality: quality(those),
+          defenseBonus: 1,
+        },
+        this.random,
+      );
+      const [winners, losers] = battle.attackerWon ? [these, those] : [those, these];
+      const [winnerLoss, loserLoss] = battle.attackerWon
+        ? [battle.attackerLoss, battle.defenderLoss]
+        : [battle.defenderLoss, battle.attackerLoss];
+      this.shrink(winners, total(winners) - winnerLoss);
+      this.shrink(losers, total(losers) - loserLoss);
+      for (const order of losers) {
+        events.push(...this.sendHome(order));
+        order.troops = 0;
+      }
+      const [a, b] = [this.get(first.fromId).name, this.get(first.toId).name];
+      const side = sideOf(winners[0]!.faction);
+      events.push({
+        kind: side === 'resistance' ? 'battleWin' : 'battleLose',
+        text: `${a}與${b}之間兩軍相遇，${side === 'resistance' ? '我軍' : '日軍'}得勝：${winnerLoss > 0 ? `勝者折損 ${winnerLoss} 萬，` : ''}敗者折損 ${loserLoss} 萬，餘部退回。`,
+        fromIds: [first.fromId, first.toId],
+        toId: first.toId,
+      });
+    }
+    return events;
+  }
+
+  // Cuts a group of orders down to the troops that are left, evenly and the largest first.
+  private shrink(orders: Order[], left: number): void {
+    const total = orders.reduce((sum, { troops }) => sum + troops, 0);
+    if (total <= 0) return;
+    let kept = 0;
+    for (const order of orders) {
+      order.troops = Math.floor((order.troops * Math.max(0, left)) / total);
+      kept += order.troops;
+    }
+    const largest = [...orders].sort((a, b) => b.troops - a.troops);
+    for (let i = 0; kept < left && i < largest.length * 2; i++) {
+      largest[i % largest.length]!.troops++;
+      kept++;
+    }
+  }
+
+  // Beaten or recalled troops go back to where they set out, or to a neighbour if that has fallen.
+  private sendHome({ fromId, faction, troops }: Order): GameEvent[] {
+    if (troops <= 0) return [];
+    const origin = this.get(fromId);
+    if (this.canEnter(faction, fromId)) {
+      origin.force(faction).army += troops;
+      return [];
+    }
+    const retreat = this.retreat(origin, faction, troops);
+    return retreat ? [retreat] : [];
+  }
+
+  // Marching troops reach friendly land, or go back if it has fallen since.
+  private arrive(order: Order): GameEvent[] {
+    const { fromId, toId, faction, troops } = order;
+    if (troops <= 0) return [];
     const from = this.get(fromId);
     const to = this.get(toId);
-    const attackers = Math.min(Math.max(1, Math.floor(troops)), from.strengthOf(faction));
-    if (attackers <= 0) return [];
-
-    const source = from.force(faction);
-    source.army -= attackers;
-    const attacker = this.nations[faction];
-    const names = { fromName: from.name, toName: to.name, attackers };
-
-    const outbreak = [...this.outbreak(faction, toId), ...this.provoke(faction, to.owner)];
-
-    if (!this.isAttack(faction, toId)) {
-      const arrived = to.force(faction);
-      arrived.army += attackers;
-      arrived.acted = true;
-      const context = { ...names, defenders: 0, attackerLoss: 0, defenderLoss: 0 };
-      return [attacker.narrate('move', context)];
+    if (!this.canEnter(faction, toId)) {
+      const back = this.sendHome(order);
+      const note = `${FACTIONS[faction].name} ${troops} 萬自${from.name}開往${to.name}，該地已失，折返${from.name}。`;
+      return [{ kind: 'move', text: note, fromIds: [toId], toId: fromId }, ...back];
     }
+    to.force(faction).army += troops;
+    const context = {
+      fromName: from.name,
+      toName: to.name,
+      attackers: troops,
+      defenders: 0,
+      attackerLoss: 0,
+      defenderLoss: 0,
+    };
+    return [{ ...this.nations[faction].narrate('move', context), fromIds: [fromId], toId }];
+  }
 
+  // One province attacked by every army sent at it, all in the same battle.
+  private assault(toId: ProvinceId, against: Order[]): GameEvent[] {
+    const to = this.get(toId);
+    const mainOrder = [...against].sort((a, b) => b.troops - a.troops)[0]!;
+    const faction = mainOrder.faction;
+    const attackers = against.reduce((sum, { troops }) => sum + troops, 0);
     const defenders = to.total;
-    const band = defenders > 0 ? this.bandHelping(faction, toId) : 0;
-    const battle = resolveBattle(this.battleInput(fromId, toId, attackers, faction), this.random);
+    const outbreak = [...new Set(against.map((order) => order.faction))].flatMap((each) => [
+      ...this.outbreak(each, toId),
+      ...this.provoke(each, to.owner),
+    ]);
+
+    const band =
+      defenders > 0 && against.some((order) => this.bandHelping(order.faction, toId) > 0)
+        ? (this.war.bands[toId] ?? 0)
+        : 0;
+    const battle = resolveBattle(this.assaultInput(against), this.random);
     if (band > 0) {
       delete this.war.bands[toId];
       outbreak.push({ kind: 'move', text: `游擊隊 ${band} 萬配合進攻${to.name}。` });
     }
-    if (defenders > 0) this.rest(source);
     this.tally(faction, to.owner, battle);
     // The band bears the first losses and never adds to a garrison.
     const survivors = Math.min(attackers, attackers + band - battle.attackerLoss);
-    const context = { ...names, defenders, ...battle };
+    const fromNames = [...new Set(against.map(({ fromId }) => this.get(fromId).name))].join('、');
+    const context = { fromName: fromNames, toName: to.name, attackers, defenders, ...battle };
+    const where = { fromIds: against.map(({ fromId }) => fromId), toId };
+    const narrate = (kind: 'battleWin' | 'battleLose'): GameEvent => ({
+      ...this.nations[faction].narrate(kind, context),
+      ...where,
+    });
 
+    this.shrink(against, survivors);
     if (!battle.attackerWon) {
       this.bleed(to, battle.defenderLoss);
-      // The survivors fall back and are spent for this turn.
-      source.army += survivors;
-      source.acted = true;
-      return [...outbreak, attacker.narrate('battleLose', context)];
+      return [
+        ...outbreak,
+        narrate('battleLose'),
+        ...against.flatMap((order) => this.sendHome(order)),
+      ];
     }
 
-    const events = [...outbreak, attacker.narrate('battleWin', context)];
-    events.push(...this.capture(to, faction, survivors, battle.defenderLoss));
+    const events = [...outbreak, narrate('battleWin')];
+    const main = against
+      .filter((order) => order.faction === faction)
+      .reduce((sum, { troops }) => sum + troops, 0);
+    events.push(...this.capture(to, faction, main, battle.defenderLoss));
+    // The rest of the allied armies that came along stand beside the winner.
+    for (const order of against) {
+      if (order.faction !== faction && order.troops > 0)
+        to.force(order.faction).army += order.troops;
+    }
+    return events;
+  }
+
+  // A city with no troops in it, inside land the other side holds, goes with the land.
+  private takeEmptyCities(): GameEvent[] {
+    const events: GameEvent[] = [];
+    for (const city of this.provinces.values()) {
+      if (!city.isMunicipality || city.total > 0) continue;
+      const host = this.get(hostOf(city.id));
+      if (host.owner === 'neutral' || sideOf(host.owner) === sideOf(city.owner)) continue;
+      const side = sideOf(host.owner);
+      events.push({
+        kind: side === 'japan' ? 'battleLose' : 'battleWin',
+        text: `${city.name}無兵可守，為${side === 'japan' ? '日軍' : '我軍'}所取。`,
+        toId: city.id,
+      });
+      events.push(...this.capture(city, host.owner, 0, 0));
+    }
     return events;
   }
 
@@ -544,10 +797,6 @@ export class Game {
     // The first such victory shakes Japan's resolve; the rest are expected.
     if (!this.war.greatVictory) this.shift('japan', -VICTORY_FALL);
     this.war.greatVictory = true;
-  }
-
-  private rest(force: Force): void {
-    force.restUntil = this.turnNumber + 1;
   }
 
   private outbreak(mover: NationId, targetId: ProvinceId): GameEvent[] {
@@ -585,10 +834,7 @@ export class Game {
     else if (side === 'japan') this.shift('japan', CONQUEST_RISE);
     to.forces = {};
     to.cede(this.holderAfter(to, winner));
-    const force = to.force(winner);
-    force.army = troops;
-    force.acted = true;
-    if (defenderLoss > 0) this.rest(force);
+    to.force(winner).army = troops;
 
     if (to.id === 'nanjing') {
       if (side === 'japan') events.push(...this.publishOnce('nanjing'));
@@ -615,8 +861,25 @@ export class Game {
     const relocation = roc.relocateCapital(fallenId, (id) => this.holds(id));
     if (!relocation) return [];
     const events: GameEvent[] = [{ kind: 'capitalFell', text: relocation }];
+    // A government that stayed to the last gets away in disorder.
+    if (this.war.stoodAt.includes(fallenId) && roc.capital) {
+      this.levy({ who: 'government', factor: FLIGHT_LEVY, until: this.turnNumber + FLIGHT_TURNS });
+      events.push({ kind: 'capitalFell', text: '政府倉促撤離，人員器材損失慘重。' });
+    }
+    return [...events, ...this.settleSeat()];
+  }
 
-    const seat = roc.capital;
+  // The government leaves its seat in good time, as it left 南京 and 武漢 before they fell.
+  leaveCapital(): void {
+    const seat = this.nations.roc.moveOn((id) => this.holds(id));
+    if (!seat) return;
+    this.settleSeat();
+  }
+
+  // Allies sign over the new seat and the land around it.
+  private settleSeat(): GameEvent[] {
+    const events: GameEvent[] = [];
+    const seat = this.nations.roc.capital;
     if (!seat) return events;
     const ceded = [seat.hostId, ...(seat.cedes ?? [])]
       .map((id) => this.get(id))
@@ -756,34 +1019,32 @@ export class Game {
     return { kind: 'retreat', text: `${from.name}${who}殘部 ${survivors} 萬退往${refuge.name}。` };
   }
 
-  endPhase(): GameEvent[] {
+  // Ends the month: the government's orders and those the computer sides gave are carried out
+  // together, and then the month turns.
+  resolveMonth(computerOrders: Order[] = []): GameEvent[] {
     if (this.ended || this.awaitingChoice) return [];
+    const orders = [...this.orders, ...computerOrders];
+    this.orders = [];
     this.selectedId = null;
-    for (const province of this.provinces.values()) {
-      for (const force of Object.values(province.forces)) force.acted = false;
-    }
+    const events: GameEvent[] = [
+      { kind: 'turnChange', text: '—— 月底結算 ——' },
+      ...this.stamp(harass(this, this.random)),
+      ...this.carryOut(orders),
+      // The fleets come in last, so that troops sent to the coast in warning are there to meet them.
+      ...this.stamp(this.resolveLandings()),
+      ...this.stamp(this.resolveBorderFronts()),
+    ];
+    if (this.ended) return this.stamp(events, 'last');
 
-    if (this.phase === 'roc') {
-      this.phase = 'allies';
-      return [];
-    }
-    if (this.phase === 'allies') {
-      this.phase = 'jap';
-      return [
-        { kind: 'turnChange', text: '—— 日軍行動 ——' },
-        ...harass(this, this.random),
-        ...this.resolveLandings(),
-        ...this.resolveBorderFronts(),
-      ];
-    }
-
-    this.phase = 'roc';
     const closing = this.breakNews('turnEnd');
     if (this.turnNumber >= FINAL_TURN) {
-      return [...closing, this.publish('surrender'), ...this.finish()];
+      return this.stamp(
+        [...events, ...closing, this.publish('surrender'), ...this.finish()],
+        'last',
+      );
     }
     this.turnNumber++;
-    const events: GameEvent[] = [
+    events.push(
       ...closing,
       { kind: 'turnChange', text: `—— ${this.date} ——` },
       ...this.starve(),
@@ -792,9 +1053,10 @@ export class Game {
       ...this.tuneAttitudes(),
       ...this.breakNews('turnStart'),
       ...this.watchCoast(),
-    ];
+    );
     raiseBands(this, this.random);
     this.record();
+    this.stamp(events, 'last');
     return events;
   }
 
@@ -846,7 +1108,10 @@ export class Game {
       (province) => province && sideOf(province.owner) === 'japan',
     );
     this.shipment += landing
-      ? this.japanReinforcement * this.japanIntensity * levyEase('japan', strength)
+      ? this.japanReinforcement *
+        this.japanIntensity *
+        levyEase('japan', strength) *
+        (this.turnNumber <= JAPAN_SURGE.until ? JAPAN_SURGE.factor : 1)
       : 0;
     const shipped = Math.floor(this.shipment);
     this.shipment -= shipped;
@@ -901,21 +1166,19 @@ export class Game {
 
   // The attitude the government takes towards Japan; once taken it holds for a while.
   canChangePosture(): boolean {
-    return (
-      this.phase === 'roc' && !this.ended && this.turnNumber - this.war.postureSince >= POSTURE_HOLD
-    );
+    return !this.ended && this.turnNumber - this.war.postureSince >= POSTURE_HOLD;
   }
 
   setPosture(posture: Posture): GameEvent[] {
     if (!this.canChangePosture() || posture === this.war.posture) return [];
     this.war.posture = posture;
     this.war.postureSince = this.turnNumber;
-    return [{ kind: 'decision', text: `政府轉取「${POSTURE_NAME[posture]}」之姿。` }];
+    return [{ kind: 'decision', text: `政府採取「${POSTURE_NAME[posture]}」之姿。` }];
   }
 
   // Each month the two governments' resolve moves with the posture taken and the war itself.
   private tuneAttitudes(): GameEvent[] {
-    const drift = POSTURE_DRIFT[this.war.posture];
+    const drift = this.war.posture ? POSTURE_DRIFT[this.war.posture] : { japan: 0, roc: 0 };
     this.shift('japan', drift.japan + (this.published.has('pacific') ? PACIFIC_DRIFT : 0));
     this.shift('roc', drift.roc);
     return [];

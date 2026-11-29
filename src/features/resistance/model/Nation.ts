@@ -49,15 +49,19 @@ export class Nation {
     const fallen = this.capital;
     if (!fallen || fallen.hostId !== hostId) return null;
 
-    do {
-      this.capitalIndex++;
-    } while (this.capital && !isHeld(this.capital.hostId));
-
-    const next = this.capital;
+    const next = this.moveOn(isHeld);
     const fallenName = PROVINCE_NAME[fallen.locId];
     return next
       ? `【遷都】${fallenName}淪陷！${next.text}`
       : `【河山破碎】${fallenName}淪陷，政府被迫流亡……`;
+  }
+
+  // Moves the government to the next seat still held, before or after its present one falls.
+  moveOn(isHeld: (id: ProvinceId) => boolean): CapitalSeat | null {
+    do {
+      this.capitalIndex++;
+    } while (this.capital && !isHeld(this.capital.hostId));
+    return this.capital;
   }
 
   narrate(kind: TemplatedKind, context: NarrativeContext): GameEvent {

@@ -17,6 +17,9 @@
   /* One screen: the map takes what is left, and long lists scroll inside their own box. */
   height: 100dvh;
   overflow: hidden;
+  /* A game board: dragging and clicking should not select its words. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Components read --faction and --faction-bright, so only this list pairs them with a faction. */

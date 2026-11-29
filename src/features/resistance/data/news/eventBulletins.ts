@@ -144,6 +144,38 @@ export const EVENT_BULLETINS = {
       { id: 'relief', label: '停徵賑濟', effect: '本月我方全面停止徵兵。' },
     ],
   },
+  leaveNanjing: {
+    headline: '遷都之議',
+    body: '敵軍逼近京畿，南京危在旦夕。中樞應否及早西遷，以圖長期抗戰？',
+    choices: [
+      {
+        id: 'relocate',
+        label: '移駐武漢',
+        effect: '政府即遷武漢；新兵改在武漢集結，南京不再是補給中心。',
+      },
+      {
+        id: 'stand',
+        label: '留京固守',
+        effect: '政府留駐南京；城破則倉促撤離，半年內中央軍徵兵減少三成。',
+      },
+    ],
+  },
+  leaveHankou: {
+    headline: '遷都之議',
+    body: '敵軍分路進逼武漢，大武漢勢難久守。政府應否西遷重慶？',
+    choices: [
+      {
+        id: 'relocate',
+        label: '西遷重慶',
+        effect: '政府即遷重慶，四川改隸中央；新兵改在重慶集結，漢口不再是補給中心。',
+      },
+      {
+        id: 'stand',
+        label: '坐鎮武漢',
+        effect: '政府留駐漢口；城破則倉促撤離，半年內中央軍徵兵減少三成。',
+      },
+    ],
+  },
   stilwell: {
     headline: '統帥權之爭',
     body: '美方要求由史迪威統率全部中國軍隊。允之則軍權旁落，拒之恐影響外援。',

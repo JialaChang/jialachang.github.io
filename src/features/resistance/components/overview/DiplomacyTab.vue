@@ -5,7 +5,8 @@ import { PROVINCE_NAME } from '../../data/war/scenario';
 import { JOIN_AT } from '../../data/war/unitedFront';
 import { BORDER_FRONTS } from '../../model/borderFronts';
 import type { Game } from '../../model/Game';
-import { POSTURE_NAME, type Posture } from '../../data/war/diplomacy';
+import { dateLabel } from '../../data/war/calendar';
+import { POSTURE_HOLD, POSTURE_NAME, type Posture } from '../../data/war/diplomacy';
 import type { ProvinceId } from '../../model/types';
 import { WARLORD_IDS } from '../../model/unitedFront';
 
@@ -23,6 +24,12 @@ const armies = computed(() =>
 );
 
 const postures: Posture[] = ['resist', 'talks'];
+// No posture is taken at first; once one is, the other waits until the six months are up.
+const lockedUntil = computed(() =>
+  props.game.ended || props.game.canChangePosture()
+    ? null
+    : dateLabel(props.game.war.postureSince + POSTURE_HOLD),
+);
 
 const ccp = computed(() => ({
   joined: props.game.war.front.joined.has('ccp'),
@@ -98,12 +105,13 @@ const fronts = computed(() =>
           type="button"
           class="posture ui-button"
           :aria-pressed="game.war.posture === posture"
-          :disabled="game.war.posture !== posture && !game.canChangePosture()"
+          :disabled="game.war.posture === posture || !game.canChangePosture()"
           @click="emit('posture', posture)"
         >
           {{ POSTURE_NAME[posture] }}
         </button>
       </div>
+      <p v-if="lockedUntil" class="note">須維持至{{ lockedUntil }}，屆時方可改變。</p>
       <h3 class="heading">中共敵後游擊</h3>
       <p class="note">{{ bands || '敵後尚無游擊隊。' }}</p>
       <h3 class="heading">外援</h3>
@@ -180,8 +188,11 @@ const fronts = computed(() =>
   font-size: 0.82rem;
 }
 
+/* The posture in force, marked like the open tab above. */
 .posture[aria-pressed='true'] {
-  border-color: var(--ink);
+  --ui-surface: var(--ink);
+  --ui-surface-hover: var(--ink);
+  --ui-text: var(--paper-card);
   font-weight: 700;
 }
 </style>

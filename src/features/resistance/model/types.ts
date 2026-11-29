@@ -4,8 +4,6 @@ export type WarlordId = 'jinsui' | 'gui' | 'chuan' | 'dian' | 'ma';
 // The governments Japan set up, whose own troops fight at its side.
 export type PuppetId = 'manchukuo' | 'wang';
 export type NationId = 'roc' | 'jap' | WarlordId | PuppetId | 'ccp' | 'neutral';
-// Each month the government moves, then the regional armies, then Japan.
-export type Phase = 'roc' | 'allies' | 'jap';
 export type Side = 'resistance' | 'japan' | 'neutral';
 
 // Cities under direct central government control (院轄市).
@@ -132,6 +130,8 @@ export type BulletinId =
   | 'landTax'
   | 'famine'
   | 'stilwell'
+  | 'leaveNanjing'
+  | 'leaveHankou'
   | 'guiJoins'
   | 'chuanJoins'
   | 'jinsuiJoins'
@@ -161,7 +161,9 @@ export type ChoiceId =
   | 'levy'
   | 'relief'
   | 'yield'
-  | 'recall';
+  | 'recall'
+  | 'relocate'
+  | 'stand';
 
 export interface Choice {
   id: ChoiceId;
@@ -184,6 +186,24 @@ export interface Bulletin {
 export interface GameEvent {
   kind: EventKind;
   text: string;
+  // Where the troops came from and went, so that the map can show it as the month is told.
+  fromIds?: ProvinceId[];
+  toId?: ProvinceId;
+  // The land and armies once this step is done, so that the map can change as the month is told.
+  board?: BoardState;
+}
+
+// Who holds each province and the troops of every faction in it.
+export type BoardState = Partial<
+  Record<ProvinceId, { owner: NationId; forces: Partial<Record<NationId, number>> }>
+>;
+
+// Troops sent from one province to another, for the month's end to carry out.
+export interface Order {
+  fromId: ProvinceId;
+  toId: ProvinceId;
+  troops: number;
+  faction: NationId;
 }
 
 export interface NarrativeContext {

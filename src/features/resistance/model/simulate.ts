@@ -1,17 +1,12 @@
-import { MAX_MOVES_PER_PHASE, nextAiMove, type Move } from './ai';
+import { computerOrders, type Move } from './ai';
 import type { Game } from './Game';
 import type { ChoiceId, GameEvent } from './types';
 
+// The government's orders for the month, given one at a time until it has none left.
 export type PlayerStrategy = (game: Game) => Move | null;
 
-// Plays the computer's phases to their end, for tests and for skipping the replay.
-export function playAiPhase(game: Game, onEvent: (event: GameEvent) => void = () => {}): void {
-  for (let i = 0; i < MAX_MOVES_PER_PHASE; i++) {
-    const move = nextAiMove(game);
-    if (!move) return;
-    game.execAction(move.fromId, move.toId, move.troops, move.faction).forEach(onEvent);
-  }
-}
+// A runaway guard: the government never needs anywhere near this many orders in a month.
+const MAX_ORDERS = 80;
 
 // Reads all the news waiting. A decision takes the asked-for answer where it is offered, or
 // else the last one.
@@ -39,15 +34,10 @@ export function playOut(
 ): void {
   while (!game.ended) {
     readNews(game, choice, onEvent);
-    for (let i = 0; i < MAX_MOVES_PER_PHASE; i++) {
+    for (let i = 0; i < MAX_ORDERS; i++) {
       const move = player(game);
-      if (!move) break;
-      game.execAction(move.fromId, move.toId, move.troops, move.faction).forEach(onEvent);
+      if (!move || !game.order(move.fromId, move.toId, move.troops, move.faction)) break;
     }
-    game.endPhase().forEach(onEvent);
-    playAiPhase(game, onEvent);
-    game.endPhase().forEach(onEvent);
-    playAiPhase(game, onEvent);
-    game.endPhase().forEach(onEvent);
+    game.resolveMonth(computerOrders(game)).forEach(onEvent);
   }
 }

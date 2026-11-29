@@ -2,28 +2,37 @@ import { sideOf } from '../../data/war/factions';
 import { threatsTo } from '../borderFronts';
 import type { Game } from '../Game';
 import type { Province } from '../Province';
-import type { NationId, ProvinceId } from '../types';
+import type { NationId, Order, ProvinceId } from '../types';
 
-export interface Move {
-  fromId: ProvinceId;
-  toId: ProvinceId;
-  troops: number;
-  faction: NationId;
-}
+export type Move = Order;
 
-// One faction's force that can still act this turn.
+// One faction's force that has troops left to give orders to this month.
 export interface Unit {
   province: Province;
   faction: NationId;
+  // Troops without orders yet.
   army: number;
+  // Troops already ordered away, who no longer defend the province.
+  leaving: number;
 }
 
-export function readyUnits(game: Game, commands: (faction: NationId) => boolean): Unit[] {
+// The units of the factions a player commands. `given` is that player's orders so far.
+export function readyUnits(
+  game: Game,
+  commands: (faction: NationId) => boolean,
+  given: Move[],
+): Unit[] {
   return Array.from(game.provinces.values()).flatMap((province) =>
     province
       .garrisons()
-      .filter(([faction, { acted }]) => commands(faction) && !acted)
-      .map(([faction, { army }]) => ({ province, faction, army })),
+      .filter(([faction]) => commands(faction))
+      .map(([faction]) => ({
+        province,
+        faction,
+        army: game.available(province.id, faction, given),
+        leaving: game.committed(province.id, faction, given),
+      }))
+      .filter(({ army }) => army > 0),
   );
 }
 
@@ -61,7 +70,7 @@ export function borderThreat(game: Game, province: Province): number {
 // the strongest enemy next to it, at worst.
 export function garrisonNeed(
   game: Game,
-  { province, faction, army }: Unit,
+  { province, faction, army, leaving }: Unit,
   ignoring?: ProvinceId,
 ): number {
   const threat = enemyNeighbours(game, province, faction)
@@ -69,7 +78,7 @@ export function garrisonNeed(
     .reduce((max, { total }) => Math.max(max, total), borderThreat(game, province));
   if (threat <= 0) return 0;
   const need = Math.max(1, Math.ceil(threat * 0.5));
-  return Math.max(0, need - (province.total - army));
+  return Math.max(0, need - (province.total - army - leaving));
 }
 
 // Sends spare troops one step closer to the goals, from wherever nothing better can be done.
@@ -98,4 +107,22 @@ export function marchTowards(
     }
   }
   return best?.move ?? null;
+}
+
+// The smallest set of orders, largest first, that together take the province at the odds wanted,
+// or null when all the troops offered are not enough.
+export function pool(
+  game: Game,
+  given: Move[],
+  offered: { unit: Unit; troops: number }[],
+  toId: ProvinceId,
+  needed: number,
+): { orders: Move[]; odds: number } | null {
+  const orders: Move[] = [];
+  for (const { unit, troops } of [...offered].sort((a, b) => b.troops - a.troops)) {
+    const odds = game.odds(unit.province.id, toId, troops, unit.faction, [...given, ...orders]);
+    orders.push({ fromId: unit.province.id, toId, troops, faction: unit.faction });
+    if (odds >= needed) return { orders, odds };
+  }
+  return null;
 }
