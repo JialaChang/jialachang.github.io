@@ -124,8 +124,10 @@
   /* A deep red, well apart from the pale brick of Japan's land. */
   --ccp: #b01e17;
   --ccp-bright: #f0594a;
+  --river: #5f87a3;
+  --rail: #2c251a;
+  --rail-tie: #e3d9bc;
   --supply-ok: #9db27e;
-  --supply-blocked: #d9bd6a;
   --supply-cut: #b4553f;
   --neutral: #d9cfb1;
   --gold: #c9a227;

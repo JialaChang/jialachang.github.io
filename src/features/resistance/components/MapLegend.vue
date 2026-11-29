@@ -24,11 +24,14 @@ const PUPPETS = ids.filter((id) => FACTIONS[id].side === 'japan' && id !== 'jap'
   <div class="legend-row"><span class="badge-demo">12</span>駐軍數（單位：萬人）</div>
   <div class="legend-row"><span class="badge-demo cut-demo">12</span>紅虛框：補給斷絕</div>
   <div class="legend-row"><span class="swatch faction-ccp"></span>中共游擊隊（「游」）</div>
+  <div class="legend-row"><span class="rail-demo"></span>鐵路（補給圖）</div>
+  <div class="legend-row"><span class="anchor-demo">⚓</span>日軍登陸港口（補給圖）</div>
+  <div class="legend-row"><span class="river-demo"></span>河流（地形圖）</div>
   <div class="legend-row"><span class="dot-demo"></span>院轄市</div>
   <div class="legend-row"><span class="star-demo">★</span>首都</div>
   <p class="credit">
     底圖改繪自 Wikimedia Commons<br />Lilauid《空白中華民國全圖》<br />（CC BY-SA 4.0）<br />地勢高程：NOAA
-    ETOPO1
+    ETOPO1<br />河流：Natural Earth
   </p>
 </template>
 
@@ -88,6 +91,30 @@ const PUPPETS = ids.filter((id) => FACTIONS[id].side === 'japan' && id !== 'jap'
   border-radius: 50%;
   background: var(--paper);
   border: 2px solid var(--ink);
+}
+
+.rail-demo,
+.river-demo {
+  flex: none;
+  width: 18px;
+}
+
+.rail-demo {
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--rail) 0 3px, var(--paper) 3px 5px);
+}
+
+.river-demo {
+  height: 2px;
+  background: var(--river);
+}
+
+.anchor-demo {
+  flex: none;
+  width: 18px;
+  text-align: center;
+  color: var(--seal);
+  font-size: 0.85rem;
 }
 
 .star-demo {

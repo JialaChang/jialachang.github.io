@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { Game } from './Game';
 import { harass, raiseBands } from './guerrillas';
 import { readNews } from './simulate';
-import { supplyStatus } from './supply';
 import type { ProvinceId } from './types';
 
 const SEED = 7;
@@ -18,29 +17,44 @@ function passMonth(game: Game): void {
 }
 
 describe('supply', () => {
-  it('stops at a province whose city is still held by the enemy', () => {
+  it('feeds Japan along a railway and one province beyond it', () => {
     const game = new Game({ seed: SEED });
-    // Landed at 上海, Japan holds 江蘇 and 安徽 beyond it, but not 南京.
-    occupy(game, 'shanghai', 'jiangsu', 'anhui');
+    // 滬杭甬 runs to 浙江; 福建 lies a step off the line and 廣東 two.
+    occupy(game, 'shanghai', 'jiangsu', 'zhejiang', 'fujian', 'guangdong');
     const supplied = game.supplied();
 
-    expect(supplyStatus(game, 'jiangsu', supplied)).toBe('blocked');
-    expect(supplied.has('anhui')).toBe(false);
-
-    occupy(game, 'nanjing');
-    expect(game.supplied().has('anhui')).toBe(true);
+    expect(supplied.has('zhejiang')).toBe(true);
+    expect(supplied.has('fujian')).toBe(true);
+    expect(supplied.has('guangdong')).toBe(false);
   });
 
-  it('raises no troops in a blocked province, and wastes those cut off', () => {
+  it('follows the Yangtze, and loses what lies beyond a broken link', () => {
+    const game = new Game({ seed: SEED });
+    occupy(game, 'shanghai', 'jiangsu', 'anhui', 'jiangxi', 'hubei');
+    expect(game.supplied().has('hubei')).toBe(true);
+
+    // With 安徽 back in Chinese hands the river is cut, and 湖北 is out of reach of 江蘇.
+    game.get('anhui').owner = 'roc';
+    expect(game.supplied().has('jiangxi')).toBe(false);
+    expect(game.supplied().has('hubei')).toBe(false);
+  });
+
+  it('no longer lets a city held by the enemy stop supply through its province', () => {
     const game = new Game({ seed: SEED });
     occupy(game, 'shanghai', 'jiangsu', 'anhui');
-    game.get('jiangsu').army = 0;
-    game.get('anhui').army = 50;
+
+    expect(game.supplied().has('anhui')).toBe(true);
+    expect(game.supplied().has('jiangsu')).toBe(true);
+  });
+
+  it('raises no troops where Japan is cut off, and wastes its men', () => {
+    const game = new Game({ seed: SEED });
+    occupy(game, 'shanghai', 'jiangsu', 'zhejiang', 'fujian', 'guangdong');
+    game.get('guangdong').army = 50;
 
     passMonth(game);
 
-    expect(game.get('jiangsu').army).toBe(0);
-    expect(game.get('anhui').army).toBe(45);
+    expect(game.get('guangdong').army).toBe(45);
   });
 
   it('keeps the rear fed from 漢口 when the capital is hemmed in', () => {

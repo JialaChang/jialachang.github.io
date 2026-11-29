@@ -59,7 +59,7 @@ const fronts = computed(() =>
       <h3 class="heading">抗日民族統一戰線</h3>
       <p class="note">
         信任達 50
-        即加入，加入後不再退出。日軍進逼、重大戰事會提高信任；未加入者若被日方拉攏過頭，會連人帶地投向偽政權。
+        即加入，加入後不再退出。日軍進逼、重大戰事會提高信任；未加入者若遭日方拉攏過深，將連人帶地投向偽政權。
       </p>
       <div v-for="army in armies" :key="army.id" class="army">
         <span class="army-name"
@@ -79,7 +79,7 @@ const fronts = computed(() =>
     <section>
       <h3 class="heading">對日態度</h3>
       <p class="note">
-        日方意志越高，增兵與進攻越猛；我方決心影響徵兵。議和能削弱日方攻勢，卻會磨損我方決心。選定後至少維持六個月。
+        日方意志越高，增兵與進攻越猛；我方決心影響徵兵。議和能削弱日方攻勢，卻會磨損我方決心。選定後須維持至少六個月。
       </p>
       <div class="army">
         <span class="army-name"><i class="swatch faction-jap"></i>日方意志</span>

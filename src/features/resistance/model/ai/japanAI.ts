@@ -2,7 +2,8 @@ import { campaignTargets, japaneseReach } from '../../data/campaigns';
 import { sideOf } from '../../data/factions';
 import type { Game } from '../Game';
 import { isMunicipalityId } from '../Province';
-import { hostOf, isBlocked } from '../supply';
+import { joinedByLine, lineEdgesAt } from '../../data/routes';
+import { hostOf, japaneseTrunk } from '../supply';
 import type { ProvinceId } from '../types';
 import {
   distancesTo,
@@ -29,6 +30,9 @@ const INTENSITY_ODDS = 0.25;
 const POCKET_ODDS = 0.5;
 const POCKET_BONUS = 1;
 
+// Japan prefers to advance along a railway or river, where it can keep its army fed.
+const LINE_BONUS = 0.3;
+
 const isPocket = (game: Game, id: ProvinceId): boolean =>
   isMunicipalityId(id) && sideOf(game.get(hostOf(id)).owner) === 'japan';
 
@@ -49,11 +53,12 @@ export function nextJapanMove(game: Game): Move | null {
   const distance = distancesTo(game, goals);
 
   let best: { move: Move; score: number } | null = null;
-  const supplied = game.supplied();
+  const trunk = japaneseTrunk(game);
+  const edges = lineEdgesAt(game.turnNumber);
   for (const unit of own) {
     const { province, faction } = unit;
-    // From here the army can push on without leaving its supplies behind.
-    const carries = supplied.has(province.id) && !isBlocked(game, province.id);
+    // Armies on a railway or river can push on without leaving their supplies behind.
+    const carries = trunk.has(province.id);
     const open = game.targetsOf(province.id, faction);
     for (const enemy of enemyNeighbours(game, province, faction)) {
       if (!open.includes(enemy.id)) continue;
@@ -79,7 +84,11 @@ export function nextJapanMove(game: Game): Move | null {
       // Campaign targets first, then whatever brings the army closer to them.
       const closer = (distance.get(province.id) ?? 0) - (distance.get(enemy.id) ?? 0);
       const score =
-        odds + (onRoute ? 2 : 0) + (isPocket(game, enemy.id) ? POCKET_BONUS : 0) + closer * 0.5;
+        odds +
+        (onRoute ? 2 : 0) +
+        (isPocket(game, enemy.id) ? POCKET_BONUS : 0) +
+        (joinedByLine(edges, province.id, enemy.id) ? LINE_BONUS : 0) +
+        closer * 0.5;
       if (!best || score > best.score) {
         best = { move: { fromId: province.id, toId: enemy.id, troops, faction }, score };
       }

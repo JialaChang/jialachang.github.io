@@ -12,14 +12,21 @@ import {
   VICTORY_FALL,
   type Posture,
 } from '../data/diplomacy';
-import { FACTIONS, JAPAN_REINFORCEMENT, LANDING_SITES, qualityOf, sideOf } from '../data/factions';
+import {
+  FACTIONS,
+  JAPAN_REINFORCEMENT,
+  LANDING_SITES,
+  levyEase,
+  qualityOf,
+  sideOf,
+} from '../data/factions';
 import { BULLETINS } from '../data/bulletins';
 import { ADJACENCY, MAP_DATA } from '../data/mapData';
 import { crossesRiver, MANPOWER, TERRAIN_DEFENCE, terrainOf } from '../data/provinces';
 import { DORMANT_MUNICIPALITY, INITIAL_ARMIES, INITIAL_GUESTS, startOwner } from '../data/scenario';
 import { BORDER_FRONTS, BORDER_ODDS, threatsTo } from './borderFronts';
 import { harass, raiseBands } from './guerrillas';
-import { CUT_OFF_ATTRITION, CUT_OFF_QUALITY, isBlocked, suppliedProvinces } from './supply';
+import { CUT_OFF_ATTRITION, CUT_OFF_QUALITY, suppliedProvinces } from './supply';
 import {
   FRONT_IDS,
   inFront,
@@ -769,25 +776,32 @@ export class Game {
 
   // Replaces this month's entry if it already has one, as when the war ends part-way through.
   private record(): void {
-    const strength = { resistance: 0, japan: 0, neutral: 0 };
-    for (const province of this.provinces.values()) {
-      for (const [faction, { army }] of province.garrisons()) strength[sideOf(faction)] += army;
-    }
-    const { resistance, japan } = strength;
+    const { resistance, japan } = this.strengthBySide();
     const entry = { turn: this.turnNumber, held: this.holdings.held, resistance, japan };
     if (this.history.at(-1)?.turn === this.turnNumber) this.history.pop();
     this.history.push(entry);
   }
 
+  private strengthBySide(): Record<'resistance' | 'japan' | 'neutral', number> {
+    const strength = { resistance: 0, japan: 0, neutral: 0 };
+    for (const province of this.provinces.values()) {
+      for (const [faction, { army }] of province.garrisons()) strength[sideOf(faction)] += army;
+    }
+    return strength;
+  }
+
   private recruit(): GameEvent[] {
     const raised: Partial<Record<NationId, number>> = {};
     const supplied = this.supplied();
+    // The more men a side already has under arms, the fewer are left to raise.
+    const strength = this.strengthBySide();
     for (const province of this.provinces.values()) {
-      if (!supplied.has(province.id) || isBlocked(this, province.id)) continue;
+      if (!supplied.has(province.id)) continue;
       const rate =
         FACTIONS[province.owner].recruitRate *
         MANPOWER[province.id] *
-        recruitFactor(this, province);
+        recruitFactor(this, province) *
+        levyEase(sideOf(province.owner), strength);
       province.recruitProgress += rate;
       const whole = Math.floor(province.recruitProgress);
       if (whole <= 0) continue;
@@ -807,7 +821,9 @@ export class Game {
     const landing = LANDING_SITES.map((id) => this.provinces.get(id)).find(
       (province) => province && sideOf(province.owner) === 'japan',
     );
-    this.shipment += landing ? this.japanReinforcement * this.japanIntensity : 0;
+    this.shipment += landing
+      ? this.japanReinforcement * this.japanIntensity * levyEase('japan', strength)
+      : 0;
     const shipped = Math.floor(this.shipment);
     this.shipment -= shipped;
     const recruited = (Object.keys(raised) as NationId[])

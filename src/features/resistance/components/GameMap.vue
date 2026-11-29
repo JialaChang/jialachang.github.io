@@ -6,6 +6,8 @@ import { manpowerClass, supplyClass, type MapView } from '../data/mapViews';
 import { TERRAIN_NAME, terrainOf } from '../data/provinces';
 import { sideOf } from '../data/factions';
 import { DORMANT_MUNICIPALITY } from '../data/scenario';
+import { RIVER_PATHS } from '../data/riverPaths';
+import { PORTS, RAILWAYS } from '../data/routes';
 import type { Move } from '../model/ai';
 import type { Game } from '../model/Game';
 import { supplyStatus } from '../model/supply';
@@ -110,6 +112,28 @@ const borderPath = provinceBorderPath(
 // The relief covers the land only.
 const landPath = MAP_DATA.shapes.map(({ d }) => d).join('');
 
+// An anchor about 14 units tall: ring, shaft, stock and flukes.
+const ANCHOR =
+  'M0,-6.5m-1.7,0a1.7,1.7 0 1,0 3.4,0a1.7,1.7 0 1,0 -3.4,0M0,-4.8V6M-3,-2.2H3M-5,2.2Q-4.5,6.2 0,6.2Q4.5,6.2 5,2.2';
+
+// Only the lines already running are drawn.
+const railPath = computed(() =>
+  RAILWAYS.filter(({ opens }) => opens <= props.game.turnNumber)
+    .map(({ points }) => 'M' + points.map(([x, y]) => `${x},${y}`).join('L'))
+    .join(''),
+);
+// Anchors mark the ports Japan lands from, while it holds them.
+const ports = computed(() =>
+  Object.entries(PORTS)
+    .filter(
+      ([id]) =>
+        props.game.provinces.has(id as ProvinceId) &&
+        sideOf(props.game.get(id as ProvinceId).owner) === 'japan',
+    )
+    .map(([id, [x, y]]) => ({ id, x, y })),
+);
+const riverPath = Object.values(RIVER_PATHS).join('');
+
 const provinces = computed(() => Array.from(props.game.provinces.values()));
 
 // 江蘇's counter would otherwise crowd 南京's, and 安徽's the name of its capital.
@@ -188,6 +212,20 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
         </template>
       </g>
       <path class="province-border" :d="borderPath" />
+      <path v-if="view === 'terrain'" class="river" :d="riverPath" />
+      <template v-if="view === 'supply'">
+        <path class="rail" :d="railPath" />
+        <path class="rail-ties" :d="railPath" />
+        <g
+          v-for="port in ports"
+          :key="port.id"
+          class="port"
+          :transform="`translate(${port.x} ${port.y})`"
+        >
+          <path class="port-halo" :d="ANCHOR" />
+          <path class="port-mark" :d="ANCHOR" />
+        </g>
+      </template>
       <path v-if="game.selectedId" class="selection-outline" :d="shapeOf(game.selectedId).d" />
     </g>
 
@@ -265,6 +303,52 @@ const capitalIds = computed(() => new Set(seats.value.map(({ locId }) => locId))
   stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: none;
+}
+
+.river {
+  fill: none;
+  stroke: var(--river);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.rail,
+.rail-ties {
+  fill: none;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* The usual map symbol: a dark line crossed by short ties. */
+.rail {
+  stroke: var(--rail);
+  stroke-width: 2;
+}
+
+.rail-ties {
+  stroke: var(--rail-tie);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 5;
+}
+
+.port-halo,
+.port-mark {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.port-halo {
+  stroke: var(--paper);
+  stroke-width: 4.2;
+}
+
+.port-mark {
+  stroke: var(--seal);
+  stroke-width: 1.6;
 }
 
 .province-label.ground {

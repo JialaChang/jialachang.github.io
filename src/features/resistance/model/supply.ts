@@ -1,5 +1,6 @@
 import { ADJACENCY } from '../data/mapData';
 import { LANDING_SITES, sideOf } from '../data/factions';
+import { joinedByLine, lineEdgesAt } from '../data/routes';
 import { ALLIES } from '../data/unitedFront';
 import type { Game } from './Game';
 import { isMunicipalityId } from './Province';
@@ -12,19 +13,6 @@ export const CUT_OFF_ATTRITION = 0.1;
 
 // The province a municipality lies in.
 export const hostOf = (city: ProvinceId): ProvinceId => ADJACENCY[city][0]!;
-
-export const citiesIn = (game: Game, id: ProvinceId): ProvinceId[] =>
-  game.neighborsOf(id).filter((other) => isMunicipalityId(other) && hostOf(other) === id);
-
-// An enemy holding a city inside a province stops it passing supply on or raising troops.
-export function isBlocked(game: Game, id: ProvinceId): boolean {
-  if (isMunicipalityId(id)) return false;
-  const side = sideOf(game.get(id).owner);
-  return citiesIn(game, id).some((city) => {
-    const holder = sideOf(game.get(city).owner);
-    return holder !== side && holder !== 'neutral';
-  });
-}
 
 // Factions that share their supply lines: the united front is one, each outsider its own.
 function groupOf(game: Game, owner: NationId): NationId {
@@ -50,29 +38,57 @@ function sourcesOf(game: Game, group: NationId): ProvinceId[] {
 const seatProvince = (hostId: ProvinceId): ProvinceId[] =>
   isMunicipalityId(hostId) ? [hostOf(hostId)] : [];
 
+// Provinces Japan holds along a railway or river that runs back to one of its sources. Its armies
+// are strung along these lines and cannot supply themselves far from them.
+export function japaneseTrunk(game: Game): Set<ProvinceId> {
+  const edges = lineEdgesAt(game.turnNumber);
+  const own = (id: ProvinceId) => game.provinces.has(id) && sideOf(game.get(id).owner) === 'japan';
+  const queue = [...new Set(sourcesOf(game, 'jap'))].filter(own);
+  const trunk = new Set(queue);
+  while (queue.length > 0) {
+    const id = queue.shift()!;
+    for (const next of game.neighborsOf(id)) {
+      if (trunk.has(next) || !own(next) || !joinedByLine(edges, id, next)) continue;
+      trunk.add(next);
+      queue.push(next);
+    }
+  }
+  return trunk;
+}
+
+// Land one step off the line is still fed from it, along with the cities inside.
+function japaneseSupply(game: Game): Set<ProvinceId> {
+  const own = (id: ProvinceId) => sideOf(game.get(id).owner) === 'japan';
+  const trunk = japaneseTrunk(game);
+  const supplied = new Set(trunk);
+  for (const id of trunk) {
+    for (const next of game.neighborsOf(id)) if (own(next)) supplied.add(next);
+  }
+  for (const id of [...supplied]) {
+    for (const next of game.neighborsOf(id)) {
+      if (isMunicipalityId(next) && hostOf(next) === id && own(next)) supplied.add(next);
+    }
+  }
+  return supplied;
+}
+
 // Every province whose owner can trace a line back to one of its sources.
 export function suppliedProvinces(game: Game): Set<ProvinceId> {
-  const supplied = new Set<ProvinceId>();
+  const supplied = japaneseSupply(game);
   const groups = new Set<NationId>();
   for (const { owner } of game.provinces.values()) {
-    if (owner !== 'neutral') groups.add(groupOf(game, owner));
+    if (sideOf(owner) !== 'japan' && owner !== 'neutral') groups.add(groupOf(game, owner));
   }
 
   for (const group of groups) {
     const own = (id: ProvinceId) =>
       game.provinces.has(id) && groupOf(game, game.get(id).owner) === group;
     const queue = [...new Set(sourcesOf(game, group))].filter(own);
-    // The government's own seat keeps its line open even with a city beside it lost.
-    const seat = group === 'roc' ? game.nations.roc.capital : null;
-    const alwaysOpen = new Set(seat ? seatProvince(seat.hostId) : []);
     for (const id of queue) supplied.add(id);
 
     while (queue.length > 0) {
       const id = queue.shift()!;
-      const blocked = !alwaysOpen.has(id) && isBlocked(game, id);
-      // A blocked province still feeds the cities inside it.
-      const onward = blocked ? citiesIn(game, id) : game.neighborsOf(id);
-      for (const next of onward) {
+      for (const next of game.neighborsOf(id)) {
         if (supplied.has(next) || !own(next)) continue;
         supplied.add(next);
         queue.push(next);
@@ -82,10 +98,9 @@ export function suppliedProvinces(game: Game): Set<ProvinceId> {
   return supplied;
 }
 
-export type SupplyStatus = 'ok' | 'blocked' | 'cut' | 'neutral';
+export type SupplyStatus = 'ok' | 'cut' | 'neutral';
 
 export function supplyStatus(game: Game, id: ProvinceId, supplied: Set<ProvinceId>): SupplyStatus {
   if (game.get(id).owner === 'neutral') return 'neutral';
-  if (!supplied.has(id)) return 'cut';
-  return isBlocked(game, id) ? 'blocked' : 'ok';
+  return supplied.has(id) ? 'ok' : 'cut';
 }

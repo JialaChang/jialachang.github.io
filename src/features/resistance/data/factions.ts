@@ -11,13 +11,15 @@ export interface Faction {
   recruitRate: number;
 }
 
+// Regional armies by what they fielded: 桂軍 came closest to the central army, 馬家軍 had good
+// cavalry but little else, and 晉綏, 川 and 滇 troops were poorly equipped.
 export const FACTIONS: Record<NationId, Faction> = {
-  roc: { name: '中華民國', side: 'resistance', quality: 1, recruitRate: 0.025 },
-  jap: { name: '大日本帝國', side: 'japan', quality: 1.73, recruitRate: 0.004 },
-  jinsui: { name: '晉綏軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
-  gui: { name: '桂軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
-  chuan: { name: '川軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
-  dian: { name: '滇軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
+  roc: { name: '中華民國', side: 'resistance', quality: 1.02, recruitRate: 0.025 },
+  jap: { name: '大日本帝國', side: 'japan', quality: 1.75, recruitRate: 0.004 },
+  jinsui: { name: '晉綏軍', side: 'resistance', regional: true, quality: 0.8, recruitRate: 0.02 },
+  gui: { name: '桂軍', side: 'resistance', regional: true, quality: 0.95, recruitRate: 0.02 },
+  chuan: { name: '川軍', side: 'resistance', regional: true, quality: 0.8, recruitRate: 0.02 },
+  dian: { name: '滇軍', side: 'resistance', regional: true, quality: 0.8, recruitRate: 0.02 },
   ma: { name: '馬家軍', side: 'resistance', regional: true, quality: 0.85, recruitRate: 0.02 },
   // Japan's client regimes: poorly armed, and unwilling.
   manchukuo: { name: '偽滿洲國', side: 'japan', quality: 0.9, recruitRate: 0.012 },
@@ -32,6 +34,19 @@ const JAPAN_PEAK_UNTIL = 40; // October 1940
 const JAPAN_FLOOR_FROM = 79; // January 1944
 const JAPAN_FLOOR = 1.2;
 
+// Recruitment falls off exponentially with the troops a side already has: at this many (in units of
+// ten thousand) it is down to a third.
+// It also thins Japan's monthly shipments, which gives each side the rise and levelling-off the real
+// armies had (the Japanese army in China held near a million, its client armies growing around it).
+export const LEVY_SCALE = { resistance: 1500, japan: 333 } as const;
+
+export function levyEase(
+  side: 'resistance' | 'japan' | 'neutral',
+  strength: Record<'resistance' | 'japan' | 'neutral', number>,
+): number {
+  return side === 'neutral' ? 1 : Math.exp(-strength[side] / LEVY_SCALE[side]);
+}
+
 export function qualityOf(nation: NationId, turn: number): number {
   const base = FACTIONS[nation].quality;
   if (nation !== 'jap' || turn <= JAPAN_PEAK_UNTIL) return base;
@@ -42,5 +57,5 @@ export function qualityOf(nation: NationId, turn: number): number {
 export const sideOf = (nation: NationId): Side => FACTIONS[nation].side;
 
 // Troops shipped in from Japan each month, landing at the first port it holds.
-export const JAPAN_REINFORCEMENT = 4.05;
+export const JAPAN_REINFORCEMENT = 5.35;
 export const LANDING_SITES = ['tianjin', 'shanghai', 'qingdao', 'liaoning', 'taiwan'] as const;

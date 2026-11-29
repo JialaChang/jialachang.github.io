@@ -141,10 +141,6 @@
   --fill: var(--supply-ok);
 }
 
-[data-page='resistance'] .fill-supply-blocked {
-  --fill: var(--supply-blocked);
-}
-
 [data-page='resistance'] .fill-supply-cut {
   --fill: var(--supply-cut);
 }

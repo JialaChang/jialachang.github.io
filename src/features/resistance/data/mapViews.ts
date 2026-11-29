@@ -35,7 +35,6 @@ const MANPOWER_BANDS = [
 
 export const SUPPLY_NAME: Record<SupplyStatus, string> = {
   ok: '補給暢通',
-  blocked: '樞紐受制',
   cut: '補給斷絕',
   neutral: '中立地區',
 };
@@ -60,7 +59,7 @@ export const MAP_VIEWS: MapViewInfo[] = [
     name: '補給圖',
     short: '補給',
     description: '斷補給者減員、戰力下降。',
-    keys: (['ok', 'blocked', 'cut'] as const).map((status) => ({
+    keys: (['ok', 'cut'] as const).map((status) => ({
       className: supplyClass(status),
       label: SUPPLY_NAME[status],
     })),
