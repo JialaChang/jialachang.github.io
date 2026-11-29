@@ -46,6 +46,7 @@ npm run dev
 ├── build/                  ← 為每個路由產生 HTML 的 Vite plugin
 ├── public/                 ← 原樣複製的靜態檔案
 ├── docs/                   ← README 截圖與改繪地圖
+├── tools/play/             ← 以指令逐月手動遊玩抗戰頁（供人或 AI 試玩、評估難度）
 └── src/
     ├── main.ts
     ├── App.vue

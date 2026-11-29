@@ -12,7 +12,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import GameScreen from './components/GameScreen.vue';
-import OpeningCard from './components/OpeningCard.vue';
+import OpeningCard from './components/cards/OpeningCard.vue';
 import './resistance.css';
 
 // Counts the games played this visit; each one gets a screen of its own.

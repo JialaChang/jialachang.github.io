@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import MapLegend from '../MapLegend.vue';
-import MoveGuide from '../MoveGuide.vue';
+import MapLegend from '../map/MapLegend.vue';
+import MoveGuide from '../map/MoveGuide.vue';
 </script>
 
 <template>

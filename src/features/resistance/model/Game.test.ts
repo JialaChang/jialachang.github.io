@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { FINAL_TURN } from '../data/calendar';
-import { ADJACENCY, MAP_DATA } from '../data/mapData';
-import { sideOf } from '../data/factions';
-import { DORMANT_MUNICIPALITY } from '../data/scenario';
+import { FINAL_TURN } from '../data/war/calendar';
+import { ADJACENCY, MAP_DATA } from '../data/map/mapData';
+import { sideOf } from '../data/war/factions';
+import { DORMANT_MUNICIPALITY } from '../data/war/scenario';
 import { Game } from './Game';
 import type { ProvinceId } from './types';
 

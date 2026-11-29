@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BULLETINS } from '../../data/bulletins';
-import { dateLabel } from '../../data/calendar';
+import { BULLETINS } from '../../data/news/bulletins';
+import { dateLabel } from '../../data/war/calendar';
 import type { Game } from '../../model/Game';
 import TrendChart from './TrendChart.vue';
 

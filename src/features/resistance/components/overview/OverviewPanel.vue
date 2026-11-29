@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onMounted, useTemplateRef } from 'vue';
 import { useWindowEvent } from '@/composables/useWindowEvent';
-import type { MapView } from '../../data/mapViews';
+import type { MapView } from '../../data/map/mapViews';
 import type { Game } from '../../model/Game';
-import type { Posture } from '../../data/diplomacy';
+import type { Posture } from '../../data/war/diplomacy';
 import type { ProvinceId } from '../../model/types';
 import DiplomacyTab from './DiplomacyTab.vue';
 import FactionTab from './FactionTab.vue';

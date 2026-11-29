@@ -1,5 +1,5 @@
 import type { Random } from '@/math/random';
-import { sideOf } from '../data/factions';
+import { sideOf } from '../data/war/factions';
 import type { Game } from './Game';
 import type { GameEvent, ProvinceId } from './types';
 

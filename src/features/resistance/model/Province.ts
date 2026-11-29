@@ -1,5 +1,5 @@
-import { MUNICIPALITY_LABEL_OFFSET } from '../data/mapData';
-import { PROVINCE_NAME } from '../data/scenario';
+import { MUNICIPALITY_LABEL_OFFSET } from '../data/map/mapData';
+import { PROVINCE_NAME } from '../data/war/scenario';
 import type { MunicipalityId, NationId, ProvinceId } from './types';
 
 export const isMunicipalityId = (id: ProvinceId): id is MunicipalityId =>

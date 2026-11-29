@@ -1,5 +1,5 @@
 import { createRandom, type Random } from '@/math/random';
-import { dateLabel, FINAL_TURN } from '../data/calendar';
+import { dateLabel, FINAL_TURN } from '../data/war/calendar';
 import {
   CONQUEST_RISE,
   INTENSITY_MAX,
@@ -11,7 +11,7 @@ import {
   RESOLVE_CEILING,
   VICTORY_FALL,
   type Posture,
-} from '../data/diplomacy';
+} from '../data/war/diplomacy';
 import {
   FACTIONS,
   JAPAN_REINFORCEMENT,
@@ -19,11 +19,16 @@ import {
   levyEase,
   qualityOf,
   sideOf,
-} from '../data/factions';
-import { BULLETINS } from '../data/bulletins';
-import { ADJACENCY, MAP_DATA } from '../data/mapData';
-import { crossesRiver, MANPOWER, TERRAIN_DEFENCE, terrainOf } from '../data/provinces';
-import { DORMANT_MUNICIPALITY, INITIAL_ARMIES, INITIAL_GUESTS, startOwner } from '../data/scenario';
+} from '../data/war/factions';
+import { BULLETINS } from '../data/news/bulletins';
+import { ADJACENCY, MAP_DATA } from '../data/map/mapData';
+import { crossesRiver, MANPOWER, TERRAIN_DEFENCE, terrainOf } from '../data/map/provinces';
+import {
+  DORMANT_MUNICIPALITY,
+  INITIAL_ARMIES,
+  INITIAL_GUESTS,
+  startOwner,
+} from '../data/war/scenario';
 import { BORDER_FRONTS, BORDER_ODDS, threatsTo } from './borderFronts';
 import { harass, raiseBands } from './guerrillas';
 import { CUT_OFF_ATTRITION, CUT_OFF_QUALITY, suppliedProvinces } from './supply';
@@ -46,7 +51,7 @@ import {
   LEAN_PUPPETS,
   MONTHLY_RISE,
   NEWS_RISE,
-} from '../data/unitedFront';
+} from '../data/war/unitedFront';
 import {
   RIVER_BONUS,
   resolveBattle,
@@ -264,7 +269,13 @@ export class Game {
     if (coast.length === 0) return [];
     const target = this.get(coast[Math.floor(this.random() * coast.length)]!);
     this.planLanding(target.id, RAID_TROOPS);
-    return [{ kind: 'warning', text: `情報：日軍艦隊集結外海，疑將於${target.name}登陸。` }];
+    return [
+      this.notify(
+        '敵艦集結外海',
+        `情報：日軍艦隊集結外海，疑將於${target.name}登陸。`,
+        `日軍${RAID_TROOPS}萬將於本月登陸${target.name}。`,
+      ),
+    ];
   }
 
   // Sends fresh troops to the Japanese province closest to a campaign's objective.
@@ -284,6 +295,13 @@ export class Game {
         }
       }
     }
+  }
+
+  // News made up on the day, such as a warning of a landing; it is told once and not kept in the
+  // record of the war's news.
+  private notify(headline: string, body: string, effect: string): GameEvent {
+    this.bulletins.push({ id: 'landing', headline, body, effect, date: this.date });
+    return { kind: 'bulletin', text: `【${headline}】${effect}` };
   }
 
   private publish(id: BulletinId): GameEvent {
@@ -665,7 +683,13 @@ export class Game {
       // The fleet regroups and tries again, with what it has left.
       if (tries < RETRIES && returned >= RETRY_MIN) {
         this.planLanding(toId, returned + RETRY_REINFORCEMENT, tries + 1);
-        events.push({ kind: 'warning', text: `情報：登陸受挫的日軍整補後，疑將再犯${to.name}。` });
+        events.push(
+          this.notify(
+            '敵艦捲土重來',
+            `情報：登陸受挫的日軍整補後，疑將再犯${to.name}。`,
+            `日軍${returned + RETRY_REINFORCEMENT}萬將於本月再犯${to.name}。`,
+          ),
+        );
       }
       return events;
     });
@@ -971,7 +995,7 @@ export class Game {
     if (this.nations.roc.inExile) {
       this.result = { outcome: 'defeat' };
       this.record();
-      return [{ kind: 'gameOver', text: '【全境淪陷】政府流亡，抗戰失敗……' }];
+      return [{ kind: 'gameOver', text: '【首都失守】國民政府流亡，抗戰失敗……' }];
     }
     const mainland = this.contested().filter(({ id }) => id !== BEYOND_THE_SEA);
     if (mainland.some(({ owner }) => sideOf(owner) !== 'resistance')) return [];

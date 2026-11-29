@@ -1,5 +1,5 @@
-import { FACTIONS } from '../../data/factions';
-import { JOIN_AT } from '../../data/unitedFront';
+import { FACTIONS } from '../../data/war/factions';
+import { JOIN_AT } from '../../data/war/unitedFront';
 import type { Game } from '../Game';
 import type { NationId, ProvinceId, WarlordId } from '../types';
 import {
@@ -30,11 +30,12 @@ export function nextAlliedMove(game: Game): Move | null {
   const keep = ({ province, faction, army }: Unit) =>
     province.owner === faction ? Math.ceil(army / 2) : 0;
 
-  // They strike only from their own land; what they have lent a friend stays to defend it.
+  // They strike from wherever they stand in the united front, so armies sent to a friend's
+  // border fight there too; what is needed to hold the province they stand in stays behind.
   const athome = own.filter(({ province, faction }) => province.owner === faction);
 
   let best: { move: Move; odds: number } | null = null;
-  for (const unit of athome) {
+  for (const unit of own) {
     const { province, faction } = unit;
     const open = game.targetsOf(province.id, faction);
     for (const enemy of enemyNeighbours(game, province, faction)) {

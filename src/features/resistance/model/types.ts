@@ -126,6 +126,7 @@ export type BulletinId =
   | 'starvation'
   | 'changshaFire'
   | 'changshaBurnt'
+  | 'landing'
   | 'yichang'
   | 'expedition'
   | 'landTax'
@@ -170,7 +171,7 @@ export interface Choice {
 
 export interface Bulletin {
   headline: string;
-  // Left out when the event is told only through its window (see data/scenes.ts).
+  // Left out when the event is told only through its window (see data/news/scenes.ts).
   body?: string;
   // Left out for news triggered by the war, which carries the date it happened.
   date?: string;

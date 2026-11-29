@@ -1,5 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue';
-import { SCENES } from '../data/scenes';
+import { SCENES } from '../data/news/scenes';
 import type { Bulletin, BulletinId } from '../model/types';
 
 // Holds back a piece of news until its scene, if it has one, has been seen.

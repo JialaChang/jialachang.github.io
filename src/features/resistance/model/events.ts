@@ -1,5 +1,5 @@
-import { MANPOWER } from '../data/provinces';
-import { sideOf } from '../data/factions';
+import { MANPOWER } from '../data/map/provinces';
+import { sideOf } from '../data/war/factions';
 import type { Game } from './Game';
 import { japanAdvancing, japanHolds, menaced } from './situation';
 import type { BulletinId, ChoiceId } from './types';
@@ -60,7 +60,8 @@ export const EVENT_RULES: Rule[] = [
   },
   {
     id: 'changshaFire',
-    when: (game) => between(game, 17, 40) && menaced(game, 'hunan'),
+    // The telegram speaks of the enemy at the north of 湖南, so 湖北 must have fallen.
+    when: (game) => between(game, 17, 40) && menaced(game, 'hunan') && japanHolds(game, 'hubei'),
   },
   { id: 'wangTelegram', turn: 18, when: (game) => japanHolds(game, 'nanjing') },
   {

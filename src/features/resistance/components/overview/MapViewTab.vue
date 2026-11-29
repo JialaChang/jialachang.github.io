@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MAP_VIEWS, type MapView } from '../../data/mapViews';
+import { MAP_VIEWS, type MapView } from '../../data/map/mapViews';
 
 defineProps<{ current: MapView }>();
 const emit = defineEmits<{ pick: [view: MapView] }>();

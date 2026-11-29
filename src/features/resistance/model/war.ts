@@ -4,8 +4,9 @@ import {
   POSTURE_HOLD,
   RESOLVE_START,
   type Posture,
-} from '../data/diplomacy';
-import { FACTIONS, sideOf } from '../data/factions';
+} from '../data/war/diplomacy';
+import { LANDING_TROOPS } from '../data/war/campaigns';
+import { FACTIONS, sideOf } from '../data/war/factions';
 import { openFront, type FrontStrengths } from './borderFronts';
 import { EVENT_RULES } from './events';
 import type { Game } from './Game';
@@ -106,7 +107,6 @@ const AID_BONUS = 0.1;
 const GUERRILLA_YIELD = [1, 0.5, 0.25] as const;
 export const FLOOD_TURNS = 12;
 const MORALE_TURNS = 3;
-const LANDING_TROOPS = 22;
 const ICHIGO_TROOPS = 30;
 const WANG_TROOPS = 8;
 

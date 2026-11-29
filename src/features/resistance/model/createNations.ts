@@ -1,4 +1,4 @@
-import { FACTIONS } from '../data/factions';
+import { FACTIONS } from '../data/war/factions';
 import { Nation } from './Nation';
 import type { NationId, NationNarrative, WarlordId } from './types';
 

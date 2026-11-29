@@ -1,5 +1,5 @@
-import { FACTIONS } from '../data/factions';
-import { PROVINCE_NAME } from '../data/scenario';
+import { FACTIONS } from '../data/war/factions';
+import { PROVINCE_NAME } from '../data/war/scenario';
 import type {
   CapitalSeat,
   GameEvent,

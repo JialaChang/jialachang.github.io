@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import EndCard from './EndCard.vue';
-import EventCard from './EventCard.vue';
-import GameMap from './GameMap.vue';
-import MapSheet from './MapSheet.vue';
-import MoveDialog from './MoveDialog.vue';
+import EndCard from './cards/EndCard.vue';
+import EventCard from './cards/EventCard.vue';
+import GameMap from './map/GameMap.vue';
+import MapSheet from './map/MapSheet.vue';
+import MoveDialog from './cards/MoveDialog.vue';
 import OverviewPanel from './overview/OverviewPanel.vue';
 import type { OverviewTab } from './overview/tabs';
-import SidePanel from './SidePanel.vue';
-import SuperEvent from './SuperEvent.vue';
-import TopBar from './TopBar.vue';
+import SidePanel from './panels/SidePanel.vue';
+import SuperEvent from './cards/SuperEvent.vue';
+import TopBar from './panels/TopBar.vue';
 import { useResistanceGame } from '../composables/useResistanceGame';
 import { useScene } from '../composables/useScene';
 import { useSkipKeys } from '../composables/useSkipKeys';
-import type { MapView } from '../data/mapViews';
+import type { MapView } from '../data/map/mapViews';
 import type { ProvinceId } from '../model/types';
 
 const {

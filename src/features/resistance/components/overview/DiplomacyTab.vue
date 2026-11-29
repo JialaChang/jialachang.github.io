@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { FACTIONS } from '../../data/factions';
-import { PROVINCE_NAME } from '../../data/scenario';
-import { JOIN_AT } from '../../data/unitedFront';
+import { FACTIONS } from '../../data/war/factions';
+import { PROVINCE_NAME } from '../../data/war/scenario';
+import { JOIN_AT } from '../../data/war/unitedFront';
 import { BORDER_FRONTS } from '../../model/borderFronts';
 import type { Game } from '../../model/Game';
-import { POSTURE_NAME, type Posture } from '../../data/diplomacy';
+import { POSTURE_NAME, type Posture } from '../../data/war/diplomacy';
 import type { ProvinceId } from '../../model/types';
 import { WARLORD_IDS } from '../../model/unitedFront';
 

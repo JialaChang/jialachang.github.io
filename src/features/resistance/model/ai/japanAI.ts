@@ -1,8 +1,8 @@
-import { campaignTargets, japaneseReach } from '../../data/campaigns';
-import { sideOf } from '../../data/factions';
+import { campaignTargets, japaneseReach } from '../../data/war/campaigns';
+import { sideOf } from '../../data/war/factions';
 import type { Game } from '../Game';
 import { isMunicipalityId } from '../Province';
-import { joinedByLine, lineEdgesAt } from '../../data/routes';
+import { joinedByLine, lineEdgesAt } from '../../data/map/routes';
 import { hostOf, japaneseTrunk } from '../supply';
 import type { ProvinceId } from '../types';
 import {
@@ -13,6 +13,7 @@ import {
   marchTowards,
   readyUnits,
   type Move,
+  type Unit,
 } from './planning';
 
 // Odds Japan wants before attacking: lowest on a campaign's route, higher for an easy gain within
@@ -20,6 +21,9 @@ import {
 const CAMPAIGN_ODDS = 0.6;
 const WITHIN_REACH_ODDS = 0.8;
 const BEYOND_REACH_ODDS = 0.95;
+
+// What each province keeps at home when the rest marches on.
+const REAR_GUARD = 2;
 
 // The share of a client state's troops that may go out to fight beside Japan's.
 const SORTIE = 0.4;
@@ -96,9 +100,13 @@ export function nextJapanMove(game: Game): Move | null {
   }
   if (best) return best.move;
 
+  // Troops marching to the front leave a few behind in every province, so that the rear does not
+  // fall to the first force that walks in.
+  const rearGuard = ({ province }: Unit) => (isMunicipalityId(province.id) ? 1 : REAR_GUARD);
   return marchTowards(
     game,
     own.filter(({ faction }) => faction === 'jap'),
     distance,
+    rearGuard,
   );
 }

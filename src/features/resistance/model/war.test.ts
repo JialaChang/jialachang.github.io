@@ -134,7 +134,8 @@ describe('the war news', () => {
     while (!game.ended) {
       while (game.bulletins.length > 0) {
         const { id, choices } = game.bulletins[0]!;
-        seen.push(id);
+        // A warning of a landing may come more than once.
+        if (id !== 'landing') seen.push(id);
         if (choices) game.choose(choices.at(-1)!.id);
         else game.dismiss();
       }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FINAL_TURN } from '../../data/calendar';
+import { FINAL_TURN } from '../../data/war/calendar';
 import { Game } from '../Game';
 import { playOut } from '../simulate';
 import { nextAiMove } from '.';
@@ -60,6 +60,19 @@ describe('computer players', () => {
 
     expect(move?.fromId).toBe('shanxi');
     expect(move!.troops).toBeLessThanOrEqual(20);
+  });
+
+  it('has a regional army strike from a friend’s province as well as from its own', () => {
+    const game = new Game({ seed: 3 });
+    game.endPhase();
+    // 桂軍 stands in 陝西, held by the government, with 山西 across the border taken by Japan.
+    game.get('shaanxi').force('gui').army = 40;
+    game.get('shanxi').owner = 'jap';
+    game.get('shanxi').army = 2;
+
+    const move = nextAiMove(game);
+
+    expect(move).toMatchObject({ fromId: 'shaanxi', toId: 'shanxi', faction: 'gui' });
   });
 
   it('leaves the government to the player', () => {

@@ -1,9 +1,9 @@
 import { computed, reactive, ref } from 'vue';
 import { useTimers } from '@/composables/useTimers';
-import { OPENING_MESSAGE } from '../data/scenario';
+import { OPENING_MESSAGE } from '../data/war/scenario';
 import { MAX_MOVES_PER_PHASE, nextAiMove, type Move } from '../model/ai';
 import { Game } from '../model/Game';
-import type { Posture } from '../data/diplomacy';
+import type { Posture } from '../data/war/diplomacy';
 import type { ChoiceId, GameEvent, ProvinceId } from '../model/types';
 
 export interface LogEntry extends GameEvent {

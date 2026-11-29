@@ -30,7 +30,7 @@ export function readNews(
   }
 }
 
-// Plays a whole game with a scripted government, for balance checks.
+// Plays a whole game with a scripted government, for tests.
 export function playOut(
   game: Game,
   player: PlayerStrategy,

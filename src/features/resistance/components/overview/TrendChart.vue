@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { chineseNumber, dateLabel, dateOf } from '../../data/calendar';
+import { chineseNumber, dateLabel, dateOf } from '../../data/war/calendar';
 import { niceTicks } from './chartScale';
 
 const props = defineProps<{

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { dateLabel } from '../../data/calendar';
-import { FACTIONS } from '../../data/factions';
-import { SUPPLY_NAME } from '../../data/mapViews';
-import { PROVINCE_INTRO, REGIONS } from '../../data/provinceIntros';
-import { MANPOWER, TERRAIN_NAME, terrainOf } from '../../data/provinces';
-import { PROVINCE_NAME } from '../../data/scenario';
+import { dateLabel } from '../../data/war/calendar';
+import { FACTIONS } from '../../data/war/factions';
+import { SUPPLY_NAME } from '../../data/map/mapViews';
+import { PROVINCE_INTRO, REGIONS } from '../../data/news/provinceIntros';
+import { MANPOWER, TERRAIN_NAME, terrainOf } from '../../data/map/provinces';
+import { PROVINCE_NAME } from '../../data/war/scenario';
 import type { Game } from '../../model/Game';
 import { supplyStatus } from '../../model/supply';
 import type { ProvinceId } from '../../model/types';

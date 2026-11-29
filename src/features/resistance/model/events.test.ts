@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BULLETINS } from '../data/bulletins';
+import { BULLETINS } from '../data/news/bulletins';
 import { DECISIONS, GREAT_VICTORY } from './events';
 import { Game } from './Game';
 import { readNews } from './simulate';
@@ -55,7 +55,7 @@ describe('events', () => {
 
   it('asks whether to burn 長沙, and keeps Japan from recruiting there for a year', () => {
     const game = newGame();
-    game.get('jiangxi').owner = 'jap';
+    game.get('hubei').owner = 'jap';
     arriveAt(game, 17);
 
     answer(game, 'changshaFire', 'burn');
@@ -65,6 +65,31 @@ describe('events', () => {
     expect(recruitFactor(game, game.get('hunan'))).toBe(0);
     game.turnNumber += 13;
     expect(recruitFactor(game, game.get('hunan'))).toBeGreaterThan(0);
+  });
+
+  it('does not ask about 長沙 when the enemy is not at its northern gate', () => {
+    const game = newGame();
+    game.get('jiangxi').owner = 'jap';
+    arriveAt(game, 17);
+
+    expect(game.chronicle.map(({ id }) => id)).not.toContain('changshaFire');
+  });
+
+  it('tells of a landing at sea as news, with the force and the place', () => {
+    const game = newGame();
+    game.turnNumber = 30;
+    let notice;
+    for (let month = 0; month < 60 && !notice && !game.ended; month++) {
+      while (game.bulletins.length > 0) {
+        if (game.awaitingChoice) game.choose(game.bulletins[0]!.choices![0]!.id);
+        else game.dismiss();
+      }
+      for (let phase = 0; phase < 3; phase++) game.endPhase();
+      notice = game.bulletins.find(({ id }) => id === 'landing');
+    }
+
+    expect(notice?.headline).toBeDefined();
+    expect(notice?.effect).toMatch(/^日軍\d+萬將於本月/);
   });
 
   it('leaves out news of a place no longer held', () => {

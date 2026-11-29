@@ -1,4 +1,4 @@
-import { sideOf } from '../../data/factions';
+import { sideOf } from '../../data/war/factions';
 import { threatsTo } from '../borderFronts';
 import type { Game } from '../Game';
 import type { Province } from '../Province';

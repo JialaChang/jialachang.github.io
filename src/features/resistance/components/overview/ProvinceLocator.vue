@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { MAP_DATA } from '../../data/mapData';
-import { DORMANT_MUNICIPALITY, PROVINCE_NAME } from '../../data/scenario';
+import { MAP_DATA } from '../../data/map/mapData';
+import { DORMANT_MUNICIPALITY, PROVINCE_NAME } from '../../data/war/scenario';
 import { isMunicipalityId } from '../../model/Province';
 import type { ProvinceId } from '../../model/types';
 

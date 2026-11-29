@@ -1,7 +1,7 @@
-import { ADJACENCY } from '../data/mapData';
-import { LANDING_SITES, sideOf } from '../data/factions';
-import { joinedByLine, lineEdgesAt } from '../data/routes';
-import { ALLIES } from '../data/unitedFront';
+import { ADJACENCY } from '../data/map/mapData';
+import { LANDING_SITES, sideOf } from '../data/war/factions';
+import { joinedByLine, lineEdgesAt } from '../data/map/routes';
+import { ALLIES } from '../data/war/unitedFront';
 import type { Game } from './Game';
 import { isMunicipalityId } from './Province';
 import type { NationId, ProvinceId } from './types';

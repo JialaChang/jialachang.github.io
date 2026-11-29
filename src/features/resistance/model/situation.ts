@@ -1,5 +1,5 @@
 // How the war stands, for news that only makes sense when it stands a certain way.
-import { sideOf } from '../data/factions';
+import { sideOf } from '../data/war/factions';
 import type { Game } from './Game';
 import type { ProvinceId } from './types';
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { FACTIONS } from '../../data/factions';
-import { CHUAN_AFTER_HANDOVER, FACTION_PROFILE } from '../../data/introductions';
+import { FACTIONS } from '../../data/war/factions';
+import { CHUAN_AFTER_HANDOVER, FACTION_PROFILE } from '../../data/news/introductions';
 import type { Game } from '../../model/Game';
 import type { NationId } from '../../model/types';
 
