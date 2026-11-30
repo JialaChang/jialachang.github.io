@@ -15,6 +15,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smoothstep } from '@/math/noise';
 import type { DeparturePath } from './departurePath';
 import { Trail, type TrailViewport } from './Trail';
+import VERTEX_SHADER from './shaders/fleet.vert.glsl?raw';
+import FRAGMENT_SHADER from './shaders/fleet.frag.glsl?raw';
 
 const SHIPS = 9;
 const LENGTH = 0.0075;
@@ -28,25 +30,6 @@ const GLOW_MIN_PIXELS = 5;
 const FADE = { from: 9.5, to: 11 };
 const TRAIL_POINTS = 36;
 const TRAIL_COLOR = 0x8fc8ff;
-
-const VERTEX_SHADER = /* glsl */ `
-  varying vec3 vNormal;
-  void main() {
-    vNormal = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-// Grey hulls, lit from one side by the nearest sun.
-const FRAGMENT_SHADER = /* glsl */ `
-  uniform vec3 sun;
-  varying vec3 vNormal;
-  void main() {
-    float lit = max(dot(normalize(vNormal), sun), 0.0);
-    vec3 hull = vec3(0.1, 0.12, 0.16) + vec3(0.78, 0.74, 0.68) * lit;
-    gl_FragColor = vec4(hull, 1.0);
-  }
-`;
 
 // A long slender hull with two swept wings and a fin, nose along +Z.
 function createHull(): BufferGeometry {

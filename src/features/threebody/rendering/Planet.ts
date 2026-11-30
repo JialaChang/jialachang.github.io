@@ -14,7 +14,8 @@ import {
 import { smoothstep } from '@/math/noise';
 import type { Outcome } from '../story/civilization';
 import { Debris } from './Debris';
-import { PLANET_FRAGMENT, PLANET_VERTEX } from './planetShaders';
+import PLANET_FRAGMENT from './shaders/planet.frag.glsl?raw';
+import PLANET_VERTEX from './shaders/planet.vert.glsl?raw';
 
 export const PLANET_RADIUS = 0.022;
 // Apparent radius, in pixels, over which the marker of a distant planet gives way to its body.

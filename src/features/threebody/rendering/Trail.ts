@@ -10,6 +10,8 @@ import {
   type Vector2,
   type Vector3,
 } from 'three';
+import VERTEX_SHADER from './shaders/trail.vert.glsl?raw';
+import FRAGMENT_SHADER from './shaders/trail.frag.glsl?raw';
 
 // Full width of the ribbon in CSS pixels, including its soft edge.
 const WIDTH = 3.6;
@@ -22,51 +24,6 @@ export interface TrailViewport {
   resolution: { value: Vector2 };
   pixelRatio: { value: number };
 }
-
-const VERTEX_SHADER = /* glsl */ `
-  uniform vec2 resolution;
-  uniform float pixelRatio;
-  uniform float width;
-  uniform float count;
-  attribute vec3 previous;
-  attribute vec3 next;
-  varying float vAcross;
-  varying float vAge;
-
-  vec2 onScreen(vec4 clip) {
-    return clip.xy / max(clip.w, 0.001) * resolution * 0.5;
-  }
-
-  void main() {
-    mat4 transform = projectionMatrix * modelViewMatrix;
-    vec4 clip = transform * vec4(position, 1.0);
-    vec2 along = onScreen(transform * vec4(next, 1.0)) - onScreen(transform * vec4(previous, 1.0));
-    vec2 direction = length(along) > 0.0001 ? normalize(along) : vec2(1.0, 0.0);
-
-    vAcross = (gl_VertexID % 2 == 0) ? -1.0 : 1.0;
-    // 0 at the oldest point, 1 at the star.
-    vAge = float(gl_VertexID / 2) / max(count - 1.0, 1.0);
-    // The ribbon narrows toward its tail.
-    float halfWidth = 0.5 * width * pixelRatio * (0.45 + 0.55 * vAge);
-    vec2 offset = vec2(-direction.y, direction.x) * vAcross * halfWidth;
-    clip.xy += offset / (resolution * 0.5) * clip.w;
-    gl_Position = clip;
-  }
-`;
-
-// A fine soft line that thins out of sight, like a long exposure of a moving light. Blended
-// normally, so crossing trails never flare.
-const FRAGMENT_SHADER = /* glsl */ `
-  uniform vec3 color;
-  uniform float opacity;
-  varying float vAcross;
-  varying float vAge;
-
-  void main() {
-    float edge = 1.0 - smoothstep(0.15, 1.0, abs(vAcross));
-    gl_FragColor = vec4(color, edge * opacity * pow(vAge, 1.5));
-  }
-`;
 
 export class Trail {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;

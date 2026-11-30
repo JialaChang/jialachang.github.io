@@ -8,6 +8,8 @@ import {
 } from 'three';
 import { createRandom, type Random } from '@/math/random';
 import { GALACTIC_NORMAL } from './galaxy';
+import VERTEX_SHADER from './shaders/stars.vert.glsl?raw';
+import FRAGMENT_SHADER from './shaders/stars.frag.glsl?raw';
 
 const SCATTERED_STARS = 9000;
 // Crowded toward the galactic plane.
@@ -23,26 +25,6 @@ const TINTS: [number, number, number][] = [
   [0.8, 0.87, 1],
   [1, 0.9, 0.78],
 ];
-
-const VERTEX_SHADER = /* glsl */ `
-  uniform float pixelRatio;
-  attribute float size;
-  attribute vec3 tint;
-  varying vec3 vTint;
-  void main() {
-    vTint = tint;
-    gl_PointSize = size * pixelRatio;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const FRAGMENT_SHADER = /* glsl */ `
-  varying vec3 vTint;
-  void main() {
-    float distance = length(gl_PointCoord - 0.5) * 2.0;
-    gl_FragColor = vec4(vTint, 1.0 - smoothstep(0.2, 1.0, distance));
-  }
-`;
 
 // A normally distributed value with unit deviation.
 const gaussian = (random: Random) =>

@@ -16,6 +16,12 @@ import {
 } from 'three';
 import { createRandom } from '@/math/random';
 import { GALACTIC_NORMAL } from './galaxy';
+import VERTEX_SHADER from './shaders/sky.vert.glsl?raw';
+import NOISE from './shaders/skyNoise.glsl?raw';
+import LANES from './shaders/skyLanes.glsl?raw';
+import MILKY_WAY from './shaders/milkyWay.frag.glsl?raw';
+import NEBULA from './shaders/nebula.frag.glsl?raw';
+import GALAXY from './shaders/galaxy.frag.glsl?raw';
 
 // Fine enough for the arms of a distant galaxy to show.
 const FACE_SIZE = 1024;
@@ -100,147 +106,10 @@ const NEBULAE: Nebula[] = [
 
 const unit = ([x, y, z]: [number, number, number]) => new Vector3(x, y, z).normalize();
 
-const VERTEX_SHADER = /* glsl */ `
-  varying vec3 vDirection;
-  void main() {
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vDirection = world.xyz;
-    gl_Position = projectionMatrix * viewMatrix * world;
-  }
-`;
-
-// Everything is sampled by direction, so no seam shows. Colours are linear light, where very
-// small values are still plainly visible.
-const NOISE = /* glsl */ `
-  varying vec3 vDirection;
-
-  float hash(vec3 p) {
-    p = fract(p * 0.3183099 + 0.1);
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-
-  float noise(vec3 x) {
-    vec3 i = floor(x);
-    vec3 f = fract(x);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x),
-          mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-      mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
-          mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
-      f.z);
-  }
-
-  float fbm(vec3 p) {
-    float sum = 0.0;
-    float amplitude = 0.5;
-    for (int i = 0; i < 6; i++) {
-      sum += amplitude * noise(p);
-      p *= 2.07;
-      amplitude *= 0.5;
-    }
-    return sum;
-  }
-`;
-
-// Thin branching lanes, from the creases of the noise.
-const LANES = /* glsl */ `
-  float lanes(vec3 p) {
-    return 1.0 - abs(2.0 * fbm(p) - 1.0);
-  }
-`;
-
-// The milky way and the near black behind it.
-const BAND_SHADER = /* glsl */ `
-  uniform vec3 normalOfPlane;
-  uniform vec3 centre;
-  ${NOISE}
-  ${LANES}
-
-  vec3 milkyWay(vec3 d) {
-    float core = exp(-pow(distance(d, centre) / 0.55, 2.0));
-    // The band wanders and swells toward the centre.
-    float height = dot(d, normalOfPlane) + 0.12 * (fbm(d * 2.6) - 0.5);
-    float band = exp(-pow(height / (0.15 + 0.1 * core), 2.0));
-    float clouds = smoothstep(0.32, 0.78, fbm(d * 6.0));
-    float rift = exp(-pow(height / (0.06 + 0.03 * core), 2.0));
-    float dust = smoothstep(0.42, 0.68, fbm(d * 8.0 + 11.0)) * rift +
-      0.7 * smoothstep(0.78, 0.97, lanes(d * 13.0 + 5.0)) * band;
-    // Countless stars too faint to draw one by one.
-    float grain = pow(noise(d * 460.0), 7.0) + 0.5 * pow(noise(d * 230.0 + 9.0), 6.0);
-    vec3 tone = mix(vec3(0.62, 0.72, 1.0), vec3(1.0, 0.74, 0.48), smoothstep(0.05, 0.8, core));
-    float light = 0.0007 + 0.0042 * clouds + 0.03 * grain * (0.3 + clouds);
-    return tone * band * light * (1.0 + 1.9 * core) * (1.0 - 0.9 * min(dust, 1.0));
-  }
-
-  void main() {
-    vec3 d = normalize(vDirection);
-    gl_FragColor = vec4(vec3(0.0002, 0.00025, 0.0004) + milkyWay(d), 1.0);
-  }
-`;
-
-// Faint gas: ragged clouds drawn out into filaments and cut by dark dust.
-const NEBULA_SHADER = /* glsl */ `
-  uniform vec3 at;
-  uniform vec3 tint;
-  uniform float radius;
-  uniform float seed;
-  ${NOISE}
-  ${LANES}
-
-  vec3 nebula(vec3 d) {
-    float reach = distance(d, at) / radius;
-    if (reach > ${NEBULA_REACH.toFixed(1)}) return vec3(0.0);
-    vec3 p = d + seed;
-    float ragged = reach + 1.4 * (fbm(p * 4.0) - 0.5);
-    float body = exp(-ragged * ragged * 1.8) * (1.0 - smoothstep(1.3, ${NEBULA_REACH.toFixed(1)}, reach));
-    vec3 warp = vec3(fbm(p * 6.0), fbm(p * 6.0 + 5.2), fbm(p * 6.0 + 9.7)) - 0.5;
-    float cloud = smoothstep(0.34, 0.82, fbm(p * 8.0 + warp * 3.0));
-    float wisp = pow(lanes(p * 7.0 + warp * 2.5), 7.0);
-    float dust = smoothstep(0.48, 0.72, fbm(p * 13.0 + 3.0));
-    vec3 hue = mix(tint, vec3(0.8, 0.84, 0.95), 0.5 * wisp * cloud);
-    float light = 0.017 * cloud + 0.03 * wisp * (0.3 + cloud);
-    return hue * body * light * (1.0 - 0.75 * dust);
-  }
-
-  void main() {
-    gl_FragColor = vec4(nebula(normalize(vDirection)), 1.0);
-  }
-`;
-
-const GALAXY_SHADER = /* glsl */ `
-  uniform vec3 at;
-  uniform vec4 shape;
-  uniform float spiral;
-  ${NOISE}
-
-  vec3 galaxy(vec3 d) {
-    vec3 side = normalize(cross(at, vec3(0.0, 1.0, 0.0)));
-    vec3 up = cross(side, at);
-    vec2 sky = vec2(dot(d, side), dot(d, up));
-    float c = cos(shape.z);
-    float s = sin(shape.z);
-    vec2 disc = mat2(c, -s, s, c) * sky;
-    disc.y /= shape.y;
-    float r = length(disc) / shape.x;
-    if (r > ${GALAXY_REACH.toFixed(1)}) return vec3(0.0);
-
-    // Two arms winding logarithmically out from the core.
-    float winding = atan(disc.y, disc.x) * 2.0 - log(r + 0.04) * 7.0;
-    float arms = mix(0.45, pow(0.5 + 0.5 * cos(winding), 2.0), spiral);
-    float clumps = fbm(d * 260.0);
-    float outer = exp(-r * 3.2) * (0.2 + 1.1 * arms * (0.35 + clumps)) *
-      (1.0 - smoothstep(1.0, ${GALAXY_REACH.toFixed(1)}, r));
-    float core = exp(-r * r * 38.0);
-    vec3 light = vec3(0.5, 0.65, 1.0) * outer * 0.17 + vec3(1.0, 0.86, 0.64) * core * 0.42;
-    return light * shape.w;
-  }
-
-  void main() {
-    gl_FragColor = vec4(galaxy(normalize(vDirection)), 1.0);
-  }
-`;
+// The shared noise goes in front of each kind's own shader.
+const BAND_SHADER = [NOISE, LANES, MILKY_WAY].join('\n');
+const NEBULA_SHADER = [NOISE, LANES, NEBULA].join('\n');
+const GALAXY_SHADER = [NOISE, GALAXY].join('\n');
 
 // A flat card facing the viewer, just wide enough to hold everything within `reach` of a
 // direction, measured as straight-line distance on the unit sphere.
@@ -249,10 +118,13 @@ function createPatch(
   direction: Vector3,
   reach: number,
   fragmentShader: string,
+  // How far the shader draws, in multiples of the object's size: its `REACH`.
+  reachScale: number,
   uniforms: Record<string, IUniform>,
 ): Mesh<PlaneGeometry, ShaderMaterial> {
   const material = new ShaderMaterial({
     uniforms: { at: { value: direction }, ...uniforms },
+    defines: { REACH: reachScale.toFixed(1) },
     vertexShader: VERTEX_SHADER,
     fragmentShader,
     transparent: true,
@@ -288,14 +160,14 @@ export function createDeepSky(renderer: WebGLRenderer) {
     }),
   );
   const nebulae = NEBULAE.map(({ direction, radius, tint }, i) =>
-    createPatch(card, unit(direction), radius * NEBULA_REACH, NEBULA_SHADER, {
+    createPatch(card, unit(direction), radius * NEBULA_REACH, NEBULA_SHADER, NEBULA_REACH, {
       tint: { value: new Vector3(...tint) },
       radius: { value: radius },
       seed: { value: i * 3.7 },
     }),
   );
   const galaxies = [...NEAR_GALAXIES, ...createFieldGalaxies()].map(({ direction, shape, arms }) =>
-    createPatch(card, unit(direction), shape[0] * GALAXY_REACH, GALAXY_SHADER, {
+    createPatch(card, unit(direction), shape[0] * GALAXY_REACH, GALAXY_SHADER, GALAXY_REACH, {
       shape: { value: new Vector4(...shape) },
       spiral: { value: arms },
     }),
