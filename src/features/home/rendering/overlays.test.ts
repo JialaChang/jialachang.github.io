@@ -46,4 +46,11 @@ describe('target label', () => {
       box.bottom <= other.top;
     expect(apart).toBe(true);
   });
+
+  it('keeps clear of the title in the top-left corner', () => {
+    const title = { left: 0, top: 0, right: 220, bottom: 140 };
+    // Left of the star and above it, so it would go up and to the left.
+    const box = place([title], 190, 200);
+    expect(box.left).toBeGreaterThanOrEqual(title.right);
+  });
 });

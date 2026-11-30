@@ -1,16 +1,27 @@
 import { collectorPoint, createSwarm, OUTER, TRUSSES } from '../system/dysonSwarm';
 import { createFbm, smoothstep } from '@/math/noise';
-import { createSprite } from './sprites';
+import {
+  CORONA_REACH,
+  createCorona,
+  createGlow,
+  createProminenceImage,
+  GLOW_REACH,
+  PROMINENCE_REACH,
+} from './corona';
 
 const TAU = Math.PI * 2;
 // The star can be inspected close up, so its surface needs some resolution.
 const SURFACE_SIZE = 256;
 
 const TRUSS_STEPS = 160;
-// Reach of the widest halo layer, in star radii.
-const HALO_REACH = 9;
-const HALO_SIZE = 512;
-const STREAMERS = 24;
+// Turns per second of the two corona layers, which turn opposite ways so the rays shimmer
+// rather than wheel round together.
+const CORONA_SPIN = [0.006, -0.0045] as const;
+const CORONA_OPACITY = 0.62;
+// Radians per second.
+const SURFACE_SPIN = 0.03;
+// How far, and how fast, the corona swells and settles.
+const BREATH = { depth: 0.015, speed: 0.9 };
 
 const PANEL_TRANSIT = 'rgba(52,26,14,0.95)';
 const PANEL_SHADOW = 'rgba(132,108,92,0.5)';
@@ -59,52 +70,14 @@ function createPhotosphere(seed: number): HTMLCanvasElement {
   return canvas;
 }
 
-// Three layers of light around the star, flattened into one image.
-function createHalo(): HTMLCanvasElement {
-  return createSprite(HALO_SIZE, HALO_SIZE, (context) => {
-    const centre = HALO_SIZE / 2;
-    const radius = centre / HALO_REACH;
-    for (const [reach, alpha] of [
-      [HALO_REACH, 0.1],
-      [4, 0.2],
-      [1.9, 0.5],
-    ] as const) {
-      const outer = radius * reach;
-      const gradient = context.createRadialGradient(
-        centre,
-        centre,
-        radius * 0.8,
-        centre,
-        centre,
-        outer,
-      );
-      gradient.addColorStop(0, `rgba(255,186,118,${alpha})`);
-      gradient.addColorStop(0.35, `rgba(255,150,86,${alpha * 0.28})`);
-      gradient.addColorStop(1, 'rgba(255,130,70,0)');
-      context.fillStyle = gradient;
-      context.fillRect(0, 0, HALO_SIZE, HALO_SIZE);
-    }
-  });
-}
-
-// One coronal streamer, fading from left to right.
-function createStreamer(): HTMLCanvasElement {
-  return createSprite(64, 1, (context) => {
-    const gradient = context.createLinearGradient(0, 0, 64, 0);
-    gradient.addColorStop(0, 'rgba(255,196,130,0.18)');
-    gradient.addColorStop(1, 'rgba(255,196,130,0)');
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 64, 1);
-  });
-}
-
 export class PrimaryStar {
   private readonly photosphere = createPhotosphere(71);
   // A second layer turning the other way makes the granulation seem to churn.
   private readonly churn = createPhotosphere(113);
   private readonly swarm = createSwarm();
-  private readonly halo = createHalo();
-  private readonly streamer = createStreamer();
+  private readonly glow = createGlow(29);
+  private readonly coronas = [createCorona(41), createCorona(83)];
+  private readonly prominences = createProminenceImage(59);
 
   radius({ scale, zoom }: StarFrame): number {
     return scale * 0.06 * zoom ** 0.6;
@@ -113,31 +86,39 @@ export class PrimaryStar {
   // How far from its centre the star and its collectors draw anything.
   reach(frame: StarFrame): number {
     const swarm = frame.scale * OUTER * frame.zoom ** 0.6 * 1.05;
-    return Math.max(this.radius(frame) * HALO_REACH, swarm);
+    return Math.max(this.radius(frame) * GLOW_REACH, swarm);
   }
 
   drawBody(context: CanvasRenderingContext2D, frame: StarFrame): void {
     const { x, y, time } = frame;
     const radius = this.radius(frame);
 
-    const halo = radius * HALO_REACH;
-    context.drawImage(this.halo, x - halo, y - halo, halo * 2, halo * 2);
-
-    // Coronal streamers that slowly lengthen and recede.
-    const width = Math.max(0.5, radius * 0.05);
-    for (let i = 0; i < STREAMERS; i++) {
-      const angle = (i / STREAMERS) * TAU + Math.sin(i * 7.3) * 0.08 + time * 0.012;
-      const length = radius * (1.7 + 1.3 * Math.abs(Math.sin(i * 2.7 + time * 0.25)));
-      context.save();
-      context.translate(x, y);
-      context.rotate(angle);
-      context.drawImage(this.streamer, radius, -width / 2, length - radius, width);
-      context.restore();
-    }
+    context.save();
+    context.translate(x, y);
+    // Light adds up, like the glare of a real star.
+    context.globalCompositeOperation = 'lighter';
+    const glow = radius * GLOW_REACH;
+    context.drawImage(this.glow, -glow, -glow, glow * 2, glow * 2);
+    const opacity = context.globalAlpha;
+    context.globalAlpha = opacity * CORONA_OPACITY;
+    this.coronas.forEach((corona, index) => {
+      const swell = 1 + BREATH.depth * Math.sin(time * BREATH.speed + index * 2.4);
+      const reach = radius * CORONA_REACH * swell;
+      const turn = time * CORONA_SPIN[index]! * TAU;
+      context.rotate(turn);
+      context.drawImage(corona, -reach, -reach, reach * 2, reach * 2);
+      context.rotate(-turn);
+    });
+    // Rooted in the surface, so they turn with it; the disc then hides their far side.
+    context.globalAlpha = opacity;
+    context.rotate(time * SURFACE_SPIN);
+    const prominence = radius * PROMINENCE_REACH;
+    context.drawImage(this.prominences, -prominence, -prominence, prominence * 2, prominence * 2);
+    context.restore();
 
     context.save();
     context.translate(x, y);
-    context.rotate(time * 0.03);
+    context.rotate(time * SURFACE_SPIN);
     context.drawImage(this.photosphere, -radius, -radius, radius * 2, radius * 2);
     context.rotate(-time * 0.075);
     context.globalAlpha *= 0.45;

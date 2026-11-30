@@ -202,24 +202,9 @@ function drawArtificialSun(
   if (detailed) rings(0, Math.PI);
 }
 
-// Warm light from the artificial suns on the side the star never reaches.
-function drawNightGlow(context: CanvasRenderingContext2D, { x, y, radius, light }: PlanetFrame) {
-  const fromX = x - Math.cos(light) * radius * 0.95;
-  const fromY = y - Math.sin(light) * radius * 0.95;
-  const gradient = context.createRadialGradient(fromX, fromY, 0, fromX, fromY, radius * 1.3);
-  gradient.addColorStop(0, 'rgba(255,184,112,0.24)');
-  gradient.addColorStop(1, 'rgba(255,184,112,0)');
-  context.fillStyle = gradient;
-  context.beginPath();
-  context.arc(x, y, radius, 0, TAU);
-  context.fill();
-}
-
 // The suns and the figure eight they fly, which stays clear of the planet's disc.
 function drawArtificialSuns(context: CanvasRenderingContext2D, frame: PlanetFrame): void {
   const { x, y, radius, time, light } = frame;
-  drawNightGlow(context, frame);
-
   context.strokeStyle = 'rgba(255,220,180,0.2)';
   context.lineWidth = Math.max(0.4, radius * 0.005);
   context.beginPath();

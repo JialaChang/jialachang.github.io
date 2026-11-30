@@ -31,3 +31,21 @@ export function eightPoint(phase: number, light: number): Offset {
 export function artificialSunPositions(time: number, light: number): Offset[] {
   return [0, 1, 2].map((index) => eightPoint(time * SPEED + (index * Math.PI * 2) / 3, light));
 }
+
+// The suns in space, in planet radii, with z towards the viewer. The eight is drawn flat on
+// screen, so each sun is given part of the depth of the direction away from the star: where
+// the star lights the face we see, the suns hang a little behind the planet.
+export function artificialSunLamps(
+  time: number,
+  light: number,
+  lightDepth: number,
+): [number, number, number][] {
+  const flat = Math.sqrt(1 - lightDepth * lightDepth);
+  // Half the true depth: the suns are meant to light the night side we see, not only graze
+  // its edge.
+  const slope = (-0.5 * lightDepth) / Math.max(flat, 0.2);
+  return artificialSunPositions(time, light).map(({ x, y }) => {
+    const away = -(x * Math.cos(light) + y * Math.sin(light));
+    return [x, y, away * slope];
+  });
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artificialSunPositions, HALO_SIZE } from './artificialSuns';
+import { artificialSunLamps, artificialSunPositions, HALO_SIZE } from './artificialSuns';
 
 const times = Array.from({ length: 400 }, (_, i) => i * 0.1);
 
@@ -36,5 +36,12 @@ describe('artificial suns', () => {
     const [first] = artificialSunPositions(lap / 3, 0);
     expect(first!.x).toBeCloseTo(second!.x);
     expect(first!.y).toBeCloseTo(second!.y);
+  });
+
+  it('hang behind the planet when the star lights the face we see', () => {
+    for (const time of times) {
+      for (const [, , z] of artificialSunLamps(time, 1, 0.4)) expect(z).toBeLessThan(0);
+      for (const [, , z] of artificialSunLamps(time, 1, -0.4)) expect(z).toBeGreaterThan(0);
+    }
   });
 });

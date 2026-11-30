@@ -2,7 +2,11 @@
 import { useTemplateRef } from 'vue';
 import { useClock } from '../composables/useClock';
 import { PLANETS } from '../system/starSystem';
+import type { Box } from '../rendering/overlays';
 import { GATE, STAR, type TargetId } from '../system/targets';
+
+// Room kept between the title and any label on the canvas.
+const MARGIN = 8;
 
 defineProps<{ selected: TargetId | null }>();
 const emit = defineEmits<{ select: [target: TargetId]; highlight: [target: TargetId | null] }>();
@@ -15,8 +19,25 @@ const entries: { id: TargetId; text: string }[] = [
 
 const { time, date } = useClock();
 const buttons = useTemplateRef<HTMLButtonElement[]>('buttons');
+const observed = useTemplateRef('observed');
+const heading = useTemplateRef('heading');
 
 defineExpose({
+  // The visible title, which canvas labels keep clear of. The hidden list below it still takes
+  // up layout space, so the header's own box would be too tall.
+  box(): Box | null {
+    const rects = [observed.value, heading.value].map((element) =>
+      element?.getBoundingClientRect(),
+    );
+    if (!rects[0] || !rects[1]) return null;
+    const [a, b] = rects as DOMRect[];
+    return {
+      left: Math.min(a.left, b.left) - MARGIN,
+      top: Math.min(a.top, b.top) - MARGIN,
+      right: Math.max(a.right, b.right) + MARGIN,
+      bottom: Math.max(a.bottom, b.bottom) + MARGIN,
+    };
+  },
   focusTarget(target: TargetId) {
     const index = entries.findIndex(({ id }) => id === target);
     buttons.value?.[index]?.focus({ preventScroll: true });
@@ -26,8 +47,8 @@ defineExpose({
 
 <template>
   <header class="system-title" :class="{ hidden: selected !== null }" :inert="selected !== null">
-    <div class="observed">觀測時間 {{ time }} · {{ date }}</div>
-    <h1>Starle Web</h1>
+    <div ref="observed" class="observed">觀測時間 {{ time }} · {{ date }}</div>
+    <h1 ref="heading">Starle Web</h1>
     <!-- The canvas is the visible navigation; this serves keyboards and screen readers. -->
     <nav aria-label="頁面">
       <button

@@ -17,6 +17,10 @@ let openedFromList = false;
 const title = useTemplateRef('title');
 const dashboard = useTemplateRef('dashboard');
 const linkX = () => dashboard.value?.left() ?? null;
+const reserved = () => {
+  const box = title.value?.box();
+  return box ? [box] : [];
+};
 
 function open(target: TargetId, fromList: boolean): void {
   openedFromList = fromList;
@@ -44,6 +48,7 @@ useWindowEvent('keydown', (event) => {
       :focus="selected"
       :highlighted="highlighted"
       :link-x="linkX"
+      :reserved="reserved"
       @select="open($event, false)"
     />
     <SystemTitle

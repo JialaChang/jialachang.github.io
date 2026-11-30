@@ -1,6 +1,7 @@
 import { onMounted, onUnmounted, ref, watch, type Ref } from 'vue';
 import { useFrameThrottle } from '@/composables/useFrameThrottle';
 import { useWindowEvent } from '@/composables/useWindowEvent';
+import type { Box } from '../rendering/overlays';
 import { SystemRenderer } from '../rendering/SystemRenderer';
 import { ResolutionGovernor } from '../system/resolution';
 import type { TargetId } from '../system/targets';
@@ -13,6 +14,7 @@ export interface StarSystemOptions {
   focus: () => TargetId | null;
   highlighted: () => TargetId | null;
   linkX: () => number | null;
+  reserved: () => Box[];
 }
 
 type CanvasRef = Readonly<Ref<HTMLCanvasElement | null>>;
@@ -57,6 +59,7 @@ export function useStarSystem(
         y: offset.value.y / window.innerHeight,
       },
       linkX: options.linkX(),
+      reserved: options.reserved(),
     });
     if (animate || renderer.isPreparing) requestDraw();
   }

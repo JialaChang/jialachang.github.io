@@ -12,7 +12,7 @@ export const GATE = {
   distance: 2.2,
   angle: -0.95,
   // Half the height of the ring, as a multiple of the system scale.
-  size: 0.11,
+  size: 0.065,
 } as const;
 
 export const STAR = {

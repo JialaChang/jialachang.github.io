@@ -14,10 +14,14 @@ uniform vec3 uAtmosphere;
 uniform float uAir;         // atmosphere density
 uniform vec4 uRing;         // radius, width, squash, tilt; radius 0 for none
 uniform vec3 uSegments;     // count, solid share, rotation
+uniform int uLampCount;     // artificial suns lighting the night side
+uniform vec3 uLamps[3];     // their positions, in planet radii with z towards the viewer
 out vec4 outColor;
 
 const float PI = 3.14159265359;
 const float AXIAL_TILT = -0.2;
+const vec3 LAMP_COLOR = vec3(1.0, 0.74, 0.46);
+const float LAMP_POWER = 0.62;
 
 // The share of sunlight that the planet's ring lets through to a surface point.
 float ringShade(vec3 point) {
@@ -113,7 +117,23 @@ void main() {
     city = clamp((ground.a - 0.5) * 2.0, 0.0, 1.0);
   }
 
-  vec3 color = albedo * (sunlight + 0.012);
+  // Light from the artificial suns falls off with distance, and brings out the same relief
+  // on the night side as the star does by day.
+  float lamplight = 0.0;
+  for (int i = 0; i < 3; i++) {
+    if (i >= uLampCount) break;
+    vec3 toLamp = uLamps[i] - normal;
+    float squared = dot(toLamp, toLamp);
+    vec3 direction = toLamp * inversesqrt(squared);
+    // Light wraps a little past the horizon, as it would through the planet's dusty air.
+    float horizon = smoothstep(-0.25, 0.2, dot(normal, direction));
+    // Softer than the inverse square, so the light reaches well across the night side.
+    lamplight += (0.15 + max(dot(shaded, direction), 0.0)) * horizon / (0.35 + squared);
+  }
+  // The star outshines them by day.
+  vec3 lamps = LAMP_COLOR * lamplight * LAMP_POWER * (1.0 - 0.85 * day);
+
+  vec3 color = albedo * (sunlight + 0.012 + lamps);
   // Sunlight reddens as it grazes the day-night line.
   float dusk = exp(-pow((flatFacing - 0.04) / 0.15, 2.0)) * uAir;
   color *= mix(vec3(1.0), vec3(1.2, 0.78, 0.55), dusk * 0.7);

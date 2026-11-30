@@ -1,3 +1,4 @@
+import { artificialSunLamps } from '../../system/artificialSuns';
 import { RINGS } from '../../system/rings';
 import type { Planet, PlanetKind } from '../../system/starSystem';
 import type { PlanetFrame } from '../planetFrame';
@@ -143,6 +144,9 @@ export class PlanetLayer {
         ring?.fill ?? 1,
         time * (ring?.turnRate ?? 0),
       );
+      const lamps = planet.kind === 'desert' ? artificialSunLamps(time, light, lightDepth) : [];
+      gl.uniform1i(uniform('uLampCount'), lamps.length);
+      if (lamps.length > 0) gl.uniform3fv(uniform('uLamps'), lamps.flat());
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     return true;

@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue';
 import { useStarSystem } from '../composables/useStarSystem';
+import type { Box } from '../rendering/overlays';
 import type { TargetId } from '../system/targets';
 
 const props = defineProps<{
   focus: TargetId | null;
   highlighted: TargetId | null;
   linkX: () => number | null;
+  // Areas covered by the page's own text, which labels keep clear of.
+  reserved: () => Box[];
 }>();
 const emit = defineEmits<{ select: [target: TargetId] }>();
 
@@ -22,6 +25,7 @@ const { hovered, targetAt } = useStarSystem(
     focus: () => props.focus,
     highlighted: () => props.highlighted,
     linkX: () => props.linkX(),
+    reserved: () => props.reserved(),
   },
 );
 

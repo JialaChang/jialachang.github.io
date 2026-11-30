@@ -42,6 +42,8 @@ export interface FrameInput {
   pointer: { x: number; y: number };
   // Left edge of the dashboard, where the leader line ends.
   linkX: number | null;
+  // Areas covered by the page's own text, which labels keep clear of.
+  reserved: readonly Box[];
 }
 
 export interface Layers {
@@ -134,7 +136,7 @@ export class SystemRenderer {
     this.planetLayer?.dispose();
   }
 
-  render({ delta, animate, focus, highlighted, pointer, linkX }: FrameInput): void {
+  render({ delta, animate, focus, highlighted, pointer, linkX, reserved }: FrameInput): void {
     const { viewport, camera, layout } = this;
     const { far, near } = this.layers;
     const { scale, tilt } = layout;
@@ -270,7 +272,7 @@ export class SystemRenderer {
     drawStructures(near, visible, 'front');
 
     // Labels go on top of every body so none of them is hidden.
-    this.drawLabels(highlighted, focus, star);
+    this.drawLabels(highlighted, focus, star, reserved);
 
     if (focus !== null && this.focusAmount > 0.05) {
       drawTargetLock(
@@ -297,16 +299,29 @@ export class SystemRenderer {
     return scale * OUTER * zoom ** 0.6;
   }
 
-  private drawLabels(highlighted: TargetId | null, focus: TargetId | null, star: StarFrame): void {
+  private drawLabels(
+    highlighted: TargetId | null,
+    focus: TargetId | null,
+    star: StarFrame,
+    reserved: readonly Box[],
+  ): void {
     this.labels.clear();
     const alpha = 1 - this.focusAmount;
     if (alpha <= 0.02) return;
-    const draw = (
-      id: TargetId,
-      anchor: typeof this.gate,
-      options?: { clearance: number; avoid: Box[] },
-    ) => {
+    const discs = this.planetFrames.map(({ x, y, radius }) => ({
+      left: x - radius,
+      right: x + radius,
+      top: y - radius,
+      bottom: y + radius,
+    }));
+    const draw = (id: TargetId, anchor: typeof this.gate, clearance?: number) => {
       const { name, caption } = targetInfo(id);
+      // Each label keeps clear of the title, the planets and the labels placed before it.
+      const avoid = [
+        ...reserved,
+        ...discs.filter((_, index) => index !== id),
+        ...this.labels.values(),
+      ];
       const box = drawTargetLabel(this.layers.near, { title: name, caption }, anchor, {
         highlighted: highlighted === id && focus === null,
         alpha,
@@ -314,7 +329,8 @@ export class SystemRenderer {
         star,
         time: this.time,
         write: this.texts.write,
-        ...options,
+        clearance,
+        avoid,
       });
       this.labels.set(id, box);
     };
@@ -323,16 +339,7 @@ export class SystemRenderer {
     draw('gate', this.gate);
     // The star's label comes last: its leader runs out past the swarm, to whichever corner
     // is free of the other names and planets.
-    const discs = this.planetFrames.map(({ x, y, radius }) => ({
-      left: x - radius,
-      right: x + radius,
-      top: y - radius,
-      bottom: y + radius,
-    }));
-    draw('star', this.starBody, {
-      clearance: this.swarmReach(star) * 0.78,
-      avoid: [...this.labels.values(), ...discs],
-    });
+    draw('star', this.starBody, this.swarmReach(star) * 0.78);
   }
 
   private moveCamera(focus: TargetId | null, target: [number, number], ease: number): void {
