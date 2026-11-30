@@ -3,7 +3,7 @@ import { sideOf } from '../../data/war/factions';
 import type { Game } from '../Game';
 import { isMunicipalityId } from '../Province';
 import { joinedByLine, lineEdgesAt } from '../../data/map/routes';
-import { hostOf, japaneseTrunk } from '../supply';
+import { hostOf, japaneseTrunk } from '../economy/supply';
 import type { ProvinceId } from '../types';
 import {
   distancesTo,

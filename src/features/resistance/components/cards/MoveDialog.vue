@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { sideOf } from '../../data/war/factions';
 import { crossesRiver, TERRAIN_DEFENCE, TERRAIN_NAME, terrainOf } from '../../data/map/provinces';
-import { RIVER_BONUS } from '../../model/combat';
+import { RIVER_BONUS } from '../../model/battle/combat';
 import type { Province } from '../../model/Province';
 
 const props = defineProps<{

@@ -1,6 +1,6 @@
-import { FACTIONS } from '../data/war/factions';
-import { ALLIES, CCP_FRONT, DEFECT_AT, JOIN_AT } from '../data/war/unitedFront';
-import type { NationId, WarlordId } from './types';
+import { FACTIONS } from '../../data/war/factions';
+import { ALLIES, CCP_FRONT, DEFECT_AT, JOIN_AT } from '../../data/war/unitedFront';
+import type { NationId, WarlordId } from '../types';
 
 // Who can come into the front: the regional armies, and 中共.
 export type FrontMember = WarlordId | 'ccp';

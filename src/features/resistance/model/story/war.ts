@@ -4,17 +4,17 @@ import {
   POSTURE_HOLD,
   RESOLVE_START,
   type Posture,
-} from '../data/war/diplomacy';
-import { LANDING_TROOPS } from '../data/war/campaigns';
-import { FACTIONS, sideOf } from '../data/war/factions';
-import { openFront, type FrontStrengths } from './borderFronts';
+} from '../../data/war/diplomacy';
+import { LANDING_TROOPS } from '../../data/war/campaigns';
+import { FACTIONS, sideOf } from '../../data/war/factions';
+import { openFront, type FrontStrengths } from '../abroad/borderFronts';
 import { EVENT_RULES } from './events';
-import type { Game } from './Game';
-import type { Bands } from './guerrillas';
-import type { Province } from './Province';
+import type { Game } from '../Game';
+import type { Bands } from '../politics/guerrillas';
+import type { Province } from '../Province';
 import { bordersJapan, japanAdvancing, japanHolds, menaced, OLD_OCCUPATION } from './situation';
-import type { BulletinId, NationId, ProvinceId } from './types';
-import { createFrontState, type FrontState } from './unitedFront';
+import type { BulletinId, NationId, ProvinceId } from '../types';
+import { createFrontState, type FrontState } from '../politics/unitedFront';
 
 // What the war's events have changed so far.
 export interface WarState {
@@ -50,6 +50,17 @@ export interface WarState {
   retaken: Set<ProvinceId>;
   // Capitals the government chose to hold to the last rather than leave in good time.
   stoodAt: ProvinceId[];
+  // Troops from the sea, who attack when Japan next moves.
+  landings: Landing[];
+  // Whole units of Japanese reinforcement are shipped as they add up; the rest waits.
+  shipment: number;
+}
+
+export interface Landing {
+  toId: ProvinceId;
+  troops: number;
+  // How many times the fleet has already been beaten off.
+  tries: number;
 }
 
 export interface Levy {
@@ -85,6 +96,8 @@ export const createWarState = (): WarState => ({
   greatVictory: false,
   retaken: new Set(),
   stoodAt: [],
+  landings: [],
+  shipment: 0,
 });
 
 function levyApplies({ who }: Levy, owner: NationId): boolean {

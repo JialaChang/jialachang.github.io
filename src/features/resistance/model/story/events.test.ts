@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BULLETINS } from '../data/news/bulletins';
+import { BULLETINS } from '../../data/news/bulletins';
 import { DECISIONS, GREAT_VICTORY } from './events';
-import { Game } from './Game';
-import { readNews } from './simulate';
-import type { BulletinId, ChoiceId } from './types';
+import { Game } from '../Game';
+import { readNews } from '../simulate';
+import type { BulletinId, ChoiceId } from '../types';
 import { recruitFactor, RULES } from './war';
 
 const newGame = () => new Game({ seed: 11 });

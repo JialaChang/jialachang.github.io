@@ -1,7 +1,7 @@
 import type { Random } from '@/math/random';
-import { sideOf } from '../data/war/factions';
-import type { Game } from './Game';
-import type { GameEvent, ProvinceId } from './types';
+import { sideOf } from '../../data/war/factions';
+import type { Game } from '../Game';
+import type { GameEvent, ProvinceId } from '../types';
 
 // Where the 八路軍 works behind the lines, and where the 新四軍 does from 1938.
 const NORTH: ProvinceId[] = ['hebei', 'shanxi', 'shandong', 'chahar', 'suiyuan', 'henan'];

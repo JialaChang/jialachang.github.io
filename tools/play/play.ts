@@ -9,7 +9,7 @@ import { sideOf } from '../../src/features/resistance/data/war/factions';
 import { computerOrders } from '../../src/features/resistance/model/ai';
 import { enemyNeighbours, readyUnits } from '../../src/features/resistance/model/ai/planning';
 import { Game } from '../../src/features/resistance/model/Game';
-import { japaneseTrunk } from '../../src/features/resistance/model/supply';
+import { japaneseTrunk } from '../../src/features/resistance/model/economy/supply';
 import type {
   ChoiceId,
   GameEvent,

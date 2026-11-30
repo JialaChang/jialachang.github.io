@@ -9,7 +9,7 @@ import { DORMANT_MUNICIPALITY } from '../../data/war/scenario';
 import { RIVER_PATHS } from '../../data/map/riverPaths';
 import { PORTS, RAILWAYS } from '../../data/map/routes';
 import type { Game } from '../../model/Game';
-import { supplyStatus } from '../../model/supply';
+import { supplyStatus } from '../../model/economy/supply';
 import type { NationId, Order, ProvinceId, ProvinceShape } from '../../model/types';
 import { provinceBorderPath } from './provinceBorders';
 import { starPath } from './starPath';

@@ -1,5 +1,5 @@
 import { sideOf } from '../../data/war/factions';
-import { threatsTo } from '../borderFronts';
+import { threatsTo } from '../abroad/borderFronts';
 import type { Game } from '../Game';
 import type { Province } from '../Province';
 import type { NationId, Order, ProvinceId } from '../types';

@@ -1,11 +1,11 @@
-import { ADJACENCY } from '../data/map/mapData';
-import { LANDING_SITES, sideOf } from '../data/war/factions';
-import { joinedByLine, lineEdgesAt } from '../data/map/routes';
-import { ALLIES } from '../data/war/unitedFront';
-import type { Game } from './Game';
-import { isMunicipalityId } from './Province';
-import type { NationId, ProvinceId } from './types';
-import { inFront, isWarlord, WARLORD_IDS } from './unitedFront';
+import { ADJACENCY } from '../../data/map/mapData';
+import { LANDING_SITES, sideOf } from '../../data/war/factions';
+import { joinedByLine, lineEdgesAt } from '../../data/map/routes';
+import { ALLIES } from '../../data/war/unitedFront';
+import type { Game } from '../Game';
+import { isMunicipalityId } from '../Province';
+import type { GameEvent, NationId, ProvinceId } from '../types';
+import { inFront, isWarlord, WARLORD_IDS } from '../politics/unitedFront';
 
 // What being cut off costs: strength in battle, and the share of troops lost each month.
 export const CUT_OFF_QUALITY = 0.8;
@@ -103,4 +103,30 @@ export type SupplyStatus = 'ok' | 'cut' | 'neutral';
 export function supplyStatus(game: Game, id: ProvinceId, supplied: Set<ProvinceId>): SupplyStatus {
   if (game.get(id).owner === 'neutral') return 'neutral';
   return supplied.has(id) ? 'ok' : 'cut';
+}
+
+// Troops cut off from their sources waste away.
+export function starve(game: Game): GameEvent[] {
+  const supplied = suppliedProvinces(game);
+  const lost = { resistance: [] as string[], japan: [] as string[] };
+  const total = { resistance: 0, japan: 0 };
+  for (const province of game.provinces.values()) {
+    const side = sideOf(province.owner);
+    if (side === 'neutral' || supplied.has(province.id)) continue;
+    let loss = 0;
+    for (const [, force] of province.garrisons()) {
+      const wasted = Math.floor(force.army * CUT_OFF_ATTRITION);
+      force.army -= wasted;
+      loss += wasted;
+    }
+    if (loss <= 0) continue;
+    lost[side].push(province.name);
+    total[side] += loss;
+  }
+  return (['resistance', 'japan'] as const)
+    .filter((side) => total[side] > 0)
+    .map((side) => ({
+      kind: 'retreat',
+      text: `${side === 'japan' ? '日軍' : '我軍'}補給斷絕：${lost[side].join('、')}減員 ${total[side]} 萬。`,
+    }));
 }

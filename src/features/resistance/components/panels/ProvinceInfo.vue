@@ -3,9 +3,9 @@ import { computed } from 'vue';
 import { FACTIONS } from '../../data/war/factions';
 import { SUPPLY_NAME } from '../../data/map/mapViews';
 import { MANPOWER, TERRAIN_NAME, terrainOf } from '../../data/map/provinces';
-import { threatsTo } from '../../model/borderFronts';
+import { threatsTo } from '../../model/abroad/borderFronts';
 import type { Game } from '../../model/Game';
-import { supplyStatus } from '../../model/supply';
+import { supplyStatus } from '../../model/economy/supply';
 import type { ProvinceId } from '../../model/types';
 
 const props = defineProps<{ game: Game; provinceId: ProvinceId | null }>();

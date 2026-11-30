@@ -7,7 +7,7 @@ import { PROVINCE_INTRO, REGIONS } from '../../data/news/provinceIntros';
 import { MANPOWER, TERRAIN_NAME, terrainOf } from '../../data/map/provinces';
 import { PROVINCE_NAME } from '../../data/war/scenario';
 import type { Game } from '../../model/Game';
-import { supplyStatus } from '../../model/supply';
+import { supplyStatus } from '../../model/economy/supply';
 import type { ProvinceId } from '../../model/types';
 import ProvinceLocator from './ProvinceLocator.vue';
 

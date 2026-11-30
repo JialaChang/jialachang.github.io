@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from './Game';
-import { harass, raiseBands } from './guerrillas';
+import { harass, raiseBands } from './politics/guerrillas';
 import { readNews } from './simulate';
 import type { ProvinceId } from './types';
 

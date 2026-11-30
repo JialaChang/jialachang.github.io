@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Game } from './Game';
-import { readNews } from './simulate';
+import { Game } from '../Game';
+import { readNews } from '../simulate';
 
 const newGame = () => new Game({ seed: 11 });
 

@@ -1,4 +1,4 @@
-import type { ProvinceId } from './types';
+import type { ProvinceId } from '../types';
 
 export type FrontId = 'indochina' | 'burma';
 

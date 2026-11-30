@@ -1,8 +1,8 @@
-import { MANPOWER } from '../data/map/provinces';
-import { sideOf } from '../data/war/factions';
-import type { Game } from './Game';
+import { MANPOWER } from '../../data/map/provinces';
+import { sideOf } from '../../data/war/factions';
+import type { Game } from '../Game';
 import { japanAdvancing, japanHolds, menaced } from './situation';
-import type { BulletinId, ChoiceId, ProvinceId } from './types';
+import type { BulletinId, ChoiceId, ProvinceId } from '../types';
 import type { Rule } from './war';
 
 // A province this populous (in millions) sends refugees on the road when it falls.

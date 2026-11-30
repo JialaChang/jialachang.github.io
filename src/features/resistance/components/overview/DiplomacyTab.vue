@@ -3,12 +3,12 @@ import { computed } from 'vue';
 import { FACTIONS } from '../../data/war/factions';
 import { PROVINCE_NAME } from '../../data/war/scenario';
 import { JOIN_AT } from '../../data/war/unitedFront';
-import { BORDER_FRONTS } from '../../model/borderFronts';
+import { BORDER_FRONTS } from '../../model/abroad/borderFronts';
 import type { Game } from '../../model/Game';
 import { dateLabel } from '../../data/war/calendar';
 import { POSTURE_HOLD, POSTURE_NAME, type Posture } from '../../data/war/diplomacy';
 import type { ProvinceId } from '../../model/types';
-import { WARLORD_IDS } from '../../model/unitedFront';
+import { WARLORD_IDS } from '../../model/politics/unitedFront';
 
 const props = defineProps<{ game: Game }>();
 const emit = defineEmits<{ posture: [posture: Posture] }>();

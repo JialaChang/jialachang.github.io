@@ -1,7 +1,7 @@
 // How the war stands, for news that only makes sense when it stands a certain way.
-import { sideOf } from '../data/war/factions';
-import type { Game } from './Game';
-import type { ProvinceId } from './types';
+import { sideOf } from '../../data/war/factions';
+import type { Game } from '../Game';
+import type { ProvinceId } from '../types';
 
 // Held since before the war.
 export const OLD_OCCUPATION: ProvinceId[] = [

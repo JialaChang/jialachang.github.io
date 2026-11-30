@@ -1,4 +1,4 @@
-import type { SupplyStatus } from '../../model/supply';
+import type { SupplyStatus } from '../../model/economy/supply';
 import type { ProvinceId } from '../../model/types';
 import { MANPOWER } from './provinces';
 
