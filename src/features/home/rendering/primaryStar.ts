@@ -1,4 +1,5 @@
 import { collectorPoint, createSwarm, OUTER, TRUSSES } from '../system/dysonSwarm';
+import { paintSquare } from '@/graphics/paintImage';
 import { createFbm, smoothstep } from '@/math/noise';
 import {
   CORONA_REACH,
@@ -37,37 +38,20 @@ export interface StarFrame {
 
 // Convection cells on the photosphere, with the limb darkening of a real star.
 function createPhotosphere(seed: number): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = SURFACE_SIZE;
-  canvas.height = SURFACE_SIZE;
-  const context = canvas.getContext('2d');
-  if (!context) return canvas;
   const cells = createFbm(seed);
-  const image = context.createImageData(SURFACE_SIZE, SURFACE_SIZE);
-  const half = SURFACE_SIZE / 2;
-
-  for (let row = 0; row < SURFACE_SIZE; row++) {
-    for (let column = 0; column < SURFACE_SIZE; column++) {
-      const x = (column + 0.5 - half) / half;
-      const y = (row + 0.5 - half) / half;
-      const distance = Math.hypot(x, y);
-      if (distance >= 1) continue;
-      const z = Math.sqrt(1 - distance * distance);
-      const n = smoothstep(0.3, 0.72, cells(x * 6, y * 6, z * 6, 4));
-      const limb = 0.55 + 0.45 * z;
-      image.data.set(
-        [
-          255 * (0.9 + 0.1 * n) * Math.min(1, limb + 0.12),
-          (172 + 74 * n) * limb,
-          (96 + 108 * n) * limb * limb,
-          255 * smoothstep(1, 0.95, distance),
-        ],
-        (row * SURFACE_SIZE + column) * 4,
-      );
-    }
-  }
-  context.putImageData(image, 0, 0);
-  return canvas;
+  return paintSquare(SURFACE_SIZE, 1, (x, y, pixel) => {
+    const distance = Math.hypot(x, y);
+    if (distance >= 1) return;
+    const z = Math.sqrt(1 - distance * distance);
+    const n = smoothstep(0.3, 0.72, cells(x * 6, y * 6, z * 6, 4));
+    const limb = 0.55 + 0.45 * z;
+    pixel.set([
+      255 * (0.9 + 0.1 * n) * Math.min(1, limb + 0.12),
+      (172 + 74 * n) * limb,
+      (96 + 108 * n) * limb * limb,
+      255 * smoothstep(1, 0.95, distance),
+    ]);
+  });
 }
 
 export class PrimaryStar {

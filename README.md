@@ -54,6 +54,7 @@ npm run dev
     ├── components/         ← 跨頁共用元件
     ├── composables/        ← 跨頁共用邏輯
     ├── math/               ← 跨頁共用運算（亂數、雜訊與鏡頭）
+    ├── graphics/           ← 預先畫好的圖（光點、恆星表面、日冕、星雲）
     ├── styles/             ← 主題色與共用樣式
     └── features/           ← 每頁一個資料夾，含頁面元件與專用程式
         ├── home/           ← 主頁

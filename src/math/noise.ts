@@ -2,6 +2,10 @@ import { createRandom } from './random';
 
 export type Fbm = (x: number, y: number, z: number, octaves: number) => number;
 
+export function mix(from: number, to: number, t: number): number {
+  return from + (to - from) * t;
+}
+
 export function smoothstep(from: number, to: number, value: number): number {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
   return t * t * (3 - 2 * t);
@@ -20,7 +24,6 @@ export function createFbm(seed: number): Fbm {
   const values = Float32Array.from({ length: 256 }, random);
   const lattice = (x: number, y: number, z: number) =>
     values[table[table[table[x & 255]! + (y & 255)]! + (z & 255)]!]!;
-  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
   const ease = (t: number) => t * t * (3 - 2 * t);
 
   function noise(x: number, y: number, z: number): number {

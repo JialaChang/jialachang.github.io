@@ -1,5 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
-import { createFbm, smoothstep } from '@/math/noise';
+import { paintSquare, type PixelShader } from '@/graphics/paintImage';
+import { createFbm, mix, smoothstep } from '@/math/noise';
 import { createRandom } from '@/math/random';
 import type { StarMeta } from '../data/stars';
 
@@ -12,45 +13,15 @@ export const CORONA_REACH = 4;
 const ANGLE_SAMPLES = 1024;
 const PROMINENCES = 5;
 
-function createCanvas(size: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('2D canvas context is unavailable');
-  return { canvas, context };
-}
-
-const mix = (from: number, to: number, t: number) => from + (to - from) * t;
-
 function toTexture(canvas: HTMLCanvasElement): CanvasTexture {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
 }
 
-// Fills a square image pixel by pixel. Coordinates run from -reach to reach.
-function paint(
-  size: number,
-  reach: number,
-  shade: (x: number, y: number, pixel: Uint8ClampedArray) => void,
-): CanvasTexture {
-  const { canvas, context } = createCanvas(size);
-  const image = context.createImageData(size, size);
-  const half = size / 2;
-  for (let row = 0; row < size; row++) {
-    for (let column = 0; column < size; column++) {
-      const offset = (row * size + column) * 4;
-      shade(
-        ((column + 0.5 - half) / half) * reach,
-        ((row + 0.5 - half) / half) * reach,
-        image.data.subarray(offset, offset + 4),
-      );
-    }
-  }
-  context.putImageData(image, 0, 0);
-  return toTexture(canvas);
-}
+// A square image worked out pixel by pixel, with coordinates from -reach to reach.
+const paint = (size: number, reach: number, shade: PixelShader<[x: number, y: number]>) =>
+  toTexture(paintSquare(size, reach, shade));
 
 // A finely churning surface on a disc, saturated almost to the edge like a filtered
 // photograph of the Sun. Painted once, so it costs no more than any other image afterwards.

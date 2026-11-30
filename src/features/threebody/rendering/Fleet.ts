@@ -12,6 +12,7 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { radialGlowSprite } from '@/graphics/sprites';
 import { smoothstep } from '@/math/noise';
 import type { DeparturePath } from './departurePath';
 import { Trail, type TrailViewport } from './Trail';
@@ -46,19 +47,14 @@ function createHull(): BufferGeometry {
   return hull;
 }
 
-function createGlowTexture(): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('2D canvas context is unavailable');
-  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gradient.addColorStop(0, 'rgb(240 250 255)');
-  gradient.addColorStop(0.25, 'rgb(130 195 255 / 0.65)');
-  gradient.addColorStop(1, 'rgb(70 130 255 / 0)');
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 64, 64);
-  return new CanvasTexture(canvas);
-}
+const createGlowTexture = () =>
+  new CanvasTexture(
+    radialGlowSprite(64, [
+      [0, 'rgb(240 250 255)'],
+      [0.25, 'rgb(130 195 255 / 0.65)'],
+      [1, 'rgb(70 130 255 / 0)'],
+    ]),
+  );
 
 interface Ship {
   group: Group;

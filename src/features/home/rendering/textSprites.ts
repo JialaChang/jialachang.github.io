@@ -1,4 +1,4 @@
-import { createSprite } from './sprites';
+import { createSprite } from '@/graphics/sprites';
 
 export interface TextStyle {
   font: string;

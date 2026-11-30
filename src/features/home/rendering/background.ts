@@ -1,3 +1,4 @@
+import { paintImage } from '@/graphics/paintImage';
 import { createFbm, smoothstep } from '@/math/noise';
 import { generateStars, SKY_MARGIN, type Star } from '../system/starCatalog';
 import type { Viewport } from '../system/viewport';
@@ -8,42 +9,23 @@ const HALO_THRESHOLD = 0.88;
 const NEBULA_WIDTH = 440;
 const NEBULA_HEIGHT = 260;
 
-function createCanvas(width: number, height: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  return { canvas, context: canvas.getContext('2d') };
-}
-
 // A faint, cold cloud in one corner: this system's own sky rather than the Milky Way.
 // Rendered small on purpose; upscaling it is what keeps it soft.
 function createNebula(): HTMLCanvasElement {
-  const { canvas, context } = createCanvas(NEBULA_WIDTH, NEBULA_HEIGHT);
-  if (!context) return canvas;
   const density = createFbm(7);
   const warmth = createFbm(19);
   const dust = createFbm(31);
-  const image = context.createImageData(NEBULA_WIDTH, NEBULA_HEIGHT);
-
-  for (let y = 0; y < NEBULA_HEIGHT; y++) {
-    for (let x = 0; x < NEBULA_WIDTH; x++) {
-      const u = x / NEBULA_WIDTH;
-      const v = y / NEBULA_HEIGHT;
-      const falloff = Math.max(0, 1 - Math.hypot((u - 0.22) * 1.3, (v - 0.3) * 1.8));
-      const warm = smoothstep(0.45, 0.7, warmth(u * 3, v * 3, 0, 3));
-      // Warping the sample position breaks the cloud into filaments.
-      const bend = warmth(u * 6 + 4, v * 6, 0, 4) * 2.2;
-      const cloud = smoothstep(0.3, 0.68, density(u * 4 + bend, v * 4 + bend, 0, 6) * falloff);
-      const lanes = 1 - 0.85 * smoothstep(0.48, 0.7, dust(u * 9 + bend, v * 9, 0, 5));
-      const alpha = 255 * cloud * lanes * 0.24;
-      image.data.set(
-        [70 + 58 * warm, 92 + 4 * warm, 128 - 44 * warm, alpha],
-        (y * NEBULA_WIDTH + x) * 4,
-      );
-    }
-  }
-  context.putImageData(image, 0, 0);
-  return canvas;
+  return paintImage(NEBULA_WIDTH, NEBULA_HEIGHT, (x, y, pixel) => {
+    const u = x / NEBULA_WIDTH;
+    const v = y / NEBULA_HEIGHT;
+    const falloff = Math.max(0, 1 - Math.hypot((u - 0.22) * 1.3, (v - 0.3) * 1.8));
+    const warm = smoothstep(0.45, 0.7, warmth(u * 3, v * 3, 0, 3));
+    // Warping the sample position breaks the cloud into filaments.
+    const bend = warmth(u * 6 + 4, v * 6, 0, 4) * 2.2;
+    const cloud = smoothstep(0.3, 0.68, density(u * 4 + bend, v * 4 + bend, 0, 6) * falloff);
+    const lanes = 1 - 0.85 * smoothstep(0.48, 0.7, dust(u * 9 + bend, v * 9, 0, 5));
+    pixel.set([70 + 58 * warm, 92 + 4 * warm, 128 - 44 * warm, 255 * cloud * lanes * 0.24]);
+  });
 }
 
 // How far each layer shifts, in pixels per viewport of pointer travel. The pointer stays within

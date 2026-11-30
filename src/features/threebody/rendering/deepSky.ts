@@ -17,7 +17,8 @@ import {
 import { createRandom } from '@/math/random';
 import { GALACTIC_NORMAL } from './galaxy';
 import VERTEX_SHADER from './shaders/sky.vert.glsl?raw';
-import NOISE from './shaders/skyNoise.glsl?raw';
+import SKY_NOISE from './shaders/skyNoise.glsl?raw';
+import VALUE_NOISE from './shaders/valueNoise.glsl?raw';
 import LANES from './shaders/skyLanes.glsl?raw';
 import MILKY_WAY from './shaders/milkyWay.frag.glsl?raw';
 import NEBULA from './shaders/nebula.frag.glsl?raw';
@@ -107,6 +108,7 @@ const NEBULAE: Nebula[] = [
 const unit = ([x, y, z]: [number, number, number]) => new Vector3(x, y, z).normalize();
 
 // The shared noise goes in front of each kind's own shader.
+const NOISE = [VALUE_NOISE, SKY_NOISE].join('\n');
 const BAND_SHADER = [NOISE, LANES, MILKY_WAY].join('\n');
 const NEBULA_SHADER = [NOISE, LANES, NEBULA].join('\n');
 const GALAXY_SHADER = [NOISE, GALAXY].join('\n');

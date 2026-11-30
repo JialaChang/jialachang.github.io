@@ -11,13 +11,17 @@ import {
   SpriteMaterial,
   Vector3,
 } from 'three';
+import { radialGlowSprite } from '@/graphics/sprites';
 import { smoothstep } from '@/math/noise';
 import type { Outcome } from '../story/civilization';
 import { Debris } from './Debris';
-import PLANET_FRAGMENT from './shaders/planet.frag.glsl?raw';
+import PLANET_SURFACE from './shaders/planet.frag.glsl?raw';
 import PLANET_VERTEX from './shaders/planet.vert.glsl?raw';
+import VALUE_NOISE from './shaders/valueNoise.glsl?raw';
 
 export const PLANET_RADIUS = 0.022;
+// The noise goes in front of the surface shader that samples it.
+const PLANET_FRAGMENT = [VALUE_NOISE, PLANET_SURFACE].join('\n');
 // Apparent radius, in pixels, over which the marker of a distant planet gives way to its body.
 const MARKER_FADE = { from: 3, to: 10 };
 const MARKER_PIXELS = 9;
@@ -41,19 +45,14 @@ export interface PlanetState {
   pixelRadius: number;
 }
 
-function createMarkerTexture(): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('2D canvas context is unavailable');
-  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gradient.addColorStop(0, 'rgb(214 234 255)');
-  gradient.addColorStop(0.2, 'rgb(120 180 255 / 0.8)');
-  gradient.addColorStop(1, 'rgb(90 150 255 / 0)');
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 64, 64);
-  return new CanvasTexture(canvas);
-}
+const createMarkerTexture = () =>
+  new CanvasTexture(
+    radialGlowSprite(64, [
+      [0, 'rgb(214 234 255)'],
+      [0.2, 'rgb(120 180 255 / 0.8)'],
+      [1, 'rgb(90 150 255 / 0)'],
+    ]),
+  );
 
 export class Planet {
   readonly group = new Group();

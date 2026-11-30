@@ -8,7 +8,7 @@ import {
 } from '../system/artificialSuns';
 import { PLANETS, type PlanetKind } from '../system/starSystem';
 import type { PlanetFrame } from './planetFrame';
-import { drawGlow } from './sprites';
+import { drawGlow } from '@/graphics/sprites';
 
 // Each structure draws its far half before the planet and its near half after it.
 export type Layer = 'back' | 'front';

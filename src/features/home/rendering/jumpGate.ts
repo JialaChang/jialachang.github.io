@@ -1,6 +1,6 @@
 import { createRandom } from '@/math/random';
 import { GATE } from '../system/targets';
-import { drawGlow } from './sprites';
+import { drawGlow } from '@/graphics/sprites';
 
 const TAU = Math.PI * 2;
 const TILT = 0.32;

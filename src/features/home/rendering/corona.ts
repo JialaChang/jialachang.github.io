@@ -1,4 +1,5 @@
-import { createFbm, smoothstep } from '@/math/noise';
+import { paintSquare } from '@/graphics/paintImage';
+import { createFbm, mix, smoothstep } from '@/math/noise';
 import { createRandom } from '@/math/random';
 
 const TAU = Math.PI * 2;
@@ -24,8 +25,6 @@ const TAIL: readonly number[] = [255, 132, 70];
 // plasma is densest.
 const PLASMA: readonly number[] = [255, 176, 108];
 const PLASMA_CORE: readonly number[] = [255, 232, 196];
-
-const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
 // The light at `radius` star radii from the centre, before rays and prominences: a bright
 // band hugging the limb, a halo and a long faint tail. `ray` brightens or dims the halo.
@@ -93,36 +92,21 @@ function createRays(seed: number, frequency: number): (angle: number) => number 
   };
 }
 
-// Fills a square image pixel by pixel, with coordinates in star radii from -reach to reach.
 // Light goes in the alpha channel, since the canvas is clear over the sky behind it.
+// Coordinates are in star radii from the centre.
 function paint(
   size: number,
   reach: number,
   seed: number,
   shade: (x: number, y: number) => readonly [number, number, number, number],
 ): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext('2d');
-  if (!context) return canvas;
-  const image = context.createImageData(size, size);
   const random = createRandom(seed);
-  const half = size / 2;
-  for (let row = 0; row < size; row++) {
-    for (let column = 0; column < size; column++) {
-      const [red, green, blue, light] = shade(
-        ((column + 0.5 - half) / half) * reach,
-        ((row + 0.5 - half) / half) * reach,
-      );
-      // Noise below one step hides the rings of so gentle a gradient.
-      const alpha = Math.min(255, light * 255 + random() - 0.5);
-      if (alpha <= 0) continue;
-      image.data.set([red, green, blue, alpha], (row * size + column) * 4);
-    }
-  }
-  context.putImageData(image, 0, 0);
-  return canvas;
+  return paintSquare(size, reach, (x, y, pixel) => {
+    const [red, green, blue, light] = shade(x, y);
+    // Noise below one step hides the rings of so gentle a gradient.
+    const alpha = Math.min(255, light * 255 + random() - 0.5);
+    if (alpha > 0) pixel.set([red, green, blue, alpha]);
+  });
 }
 
 // Colour weighted by how much each part contributes.
